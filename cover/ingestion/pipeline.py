@@ -326,6 +326,20 @@ def _persist_extraction(
         else:
             rid = store.add_review("extraction", "no_line_items_extracted", "order", order_id, payload={"email_kind": email_kind})
             review_ids.append(rid)
+    if "total_mismatch" in issues:
+        item_sum = sum(int(i.get("unit_price_cents") or 0) * int(i.get("quantity") or 1) for i in existing_items)
+        rid = store.add_review(
+            "extraction",
+            "total_mismatch",
+            "order",
+            order_id,
+            payload={
+                "items_sum_cents": item_sum,
+                "total_cents": extraction.get("total_cents"),
+                "detail": (extraction.get("evidence") or {}).get("totals_check"),
+            },
+        )
+        review_ids.append(rid)
 
     # Deadlines: only when we have a purchase date + at least one line item.
     order = store.get_order(order_id) or order
@@ -394,6 +408,7 @@ def ingest_eml_bytes(
             store.audit(actor, "ingestion.document.rejected", "document", att["filename"], {"error": str(exc)})
             continue
         segments.append("\n".join(extracted["pages"]))
+        archived_path = store.archive_document(att["data"], sha, ".pdf")
         pending_documents.append(
             {
                 "sha256": sha,
@@ -401,7 +416,7 @@ def ingest_eml_bytes(
                 "kind": "invoice_pdf",
                 "source": "email_attachment",
                 "size_bytes": len(att["data"]),
-                "stored_path": None,
+                "stored_path": archived_path,
             }
         )
 
@@ -428,7 +443,7 @@ def ingest_eml_bytes(
         "kind": "email",
         "source": "eml",
         "size_bytes": len(data),
-        "stored_path": stored_path,
+        "stored_path": stored_path or store.archive_document(data, email_sha, ".eml"),
     }
     summary = _persist_extraction(
         store,
@@ -489,6 +504,8 @@ def ingest_pdf_bytes(
     if extraction["email_kind"] not in ("invoice", "order_confirmation"):
         extraction["email_kind"] = "invoice"
     email_kind = extraction["email_kind"]
+    if stored_path is None:
+        stored_path = store.archive_document(data, sha, ".pdf")
     doc = {
         "sha256": sha,
         "filename": filename,

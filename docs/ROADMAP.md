@@ -51,7 +51,7 @@ Order of work:
 
 Order of work:
 
-1. **P2-01 Sandboxed document parsing (`Q10`)** — PDF/image intake with size/type/page limits, isolated subprocess, no JS/macros/embedded files; SHA-256 storage; attachment hash/near-hash dedupe.
+1. **P2-01 Sandboxed document parsing (`Q10`)** — PDF intake with size/type/page limits, isolated subprocess, active-content marker rejection; SHA-256 storage + byte-for-byte archive under `documents/` for file-backed DBs; attachment hash dedupe.
 2. **P2-02 Deterministic parsers** — 2–3 merchants (e.g., Amazon.in, Flipkart + one more) from fixtures, plus generic fallback; extraction schema with per-field confidence + evidence snippet; arithmetic cross-check (line totals vs invoice total).
 3. **P2-03 Product normalization** — SKU/name dedupe + keyword category classification done; full catalog normalization (GTIN/SKU/model precedence, fuzzy matching, remembered user corrections) remains **TODO P2-17**; low-confidence category → flagged fallback.
 4. **P2-04 Order clustering & dedupe (`Q17 round 1` / entity resolution)** — `(merchant, order_id)` → `(merchant, invoice_no)` → fuzzy composite; confirmation/shipping/delivery/invoice emails become events + documents under one `Order`; conflicts shown, never silently resolved.
@@ -73,7 +73,7 @@ Order of work:
 
 Order of work:
 
-1. **P3-01 Reminder outbox + worker** — durable rows, atomic claim + lease, idempotency key `(deadline_version, reminder_type, channel)`, catch-up sweep on startup, T-3 / T-1 / DUE schedule; pluggable sender with JSONL sink adapter + deterministic Message-ID; **ICS calendar export remains TODO P3-11**.
+1. **P3-01 Reminder outbox + worker** — durable rows, atomic claim + lease, idempotency key `(deadline_version, reminder_type, channel)`, catch-up sweep on startup, T-3 / T-1 / DUE schedule; pluggable sender with JSONL sink + `SmtpSender` adapter and deterministic Message-ID; `.ics` calendar export with alarms (`cover reminder ics`).
 2. **P3-02 Fault-injection suite (`Q14`)** — kill worker at stages (a) before claim, (b) after claim before send, (c) after send before commit, (d) after sent commit, (e) mid-batch; assert lost = 0 always; duplicates = 0 except the documented post-send/pre-commit window handled with provider idempotency keys / labelled duplicates; randomized runs in CI.
 3. **P3-03 Correction & policy-change notices (`Q2`)** — user-facing what-changed / why / old→new / reminders already sent; urgent path when a corrected deadline moves earlier; "potentially missed due to correction" state.
 4. **P3-04 Claim packet generator (`Q15`, `Q28`, `Q29`)** — evidence manifest PDF (original invoice unchanged + quoted terms with page refs + serial/photo slots + drafted claim email + portal checklist); entitlement selection rationale; refusal → appeal draft + escalation guide; claim outcome log. Do not claim improved approval rate without pilot evidence.
@@ -140,4 +140,4 @@ Order of work:
 | WeasyPrint/ReportLab packets | PyMuPDF packet builder | appends original invoice PDF bytes unchanged and hashes them |
 | Live scheduled monitor | semantic diff + review callable via CLI/web; bounded HTTP(S) or local snapshot fetch | autonomous scheduler remains P2-12 |
 
-Open gaps introduced by the build are tracked in `TODO.md` (P2-11 … P2-18, P3-06 … P3-13, P4-01 … P4-11).
+Open gaps introduced by the build are tracked in `TODO.md` (P2-11 … P2-14, P2-17, P2-18, P3-06 … P3-13, P4-01 … P4-11).

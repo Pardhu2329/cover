@@ -274,6 +274,9 @@ class Store:
         if self.path != ":memory:":
             parent = os.path.dirname(os.path.abspath(self.path))
             os.makedirs(parent, exist_ok=True)
+            self.document_dir: str | None = os.path.join(parent, "documents")
+        else:
+            self.document_dir = None
         self.conn = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
@@ -344,6 +347,21 @@ class Store:
             self.conn.close()
         except sqlite3.Error:
             pass
+
+    def archive_document(self, data: bytes, sha256: str, ext: str = ".pdf") -> str | None:
+        """Persist original document bytes next to a file-backed DB (deduped by hash).
+
+        Returns the archived path, or None for in-memory databases. Content is
+        stored byte-for-byte so claim packets can append originals unchanged.
+        """
+        if not self.document_dir:
+            return None
+        os.makedirs(self.document_dir, exist_ok=True)
+        path = os.path.join(self.document_dir, f"{sha256}{ext}")
+        if not os.path.exists(path):
+            with open(path, "wb") as fh:
+                fh.write(data)
+        return os.path.abspath(path)
 
     # -- audit / review -----------------------------------------------------
     def audit(

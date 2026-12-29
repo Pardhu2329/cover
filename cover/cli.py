@@ -27,6 +27,8 @@ from .policies import (
 )
 from .reminders import (
     JsonlFileSink,
+    SmtpSender,
+    build_ics,
     list_reminders,
     process_due,
     schedule_reminders,
@@ -640,19 +642,46 @@ def reminder_list(ctx, state):
 
 @reminder.command("run")
 @click.option("--now", default=None, help="Reference time ISO (default now)")
-@click.option("--sink", "sink_path", default="outbox.jsonl", show_default=True, help="JSONL file where outgoing reminders are recorded")
+@click.option("--sink", "sink_path", default="outbox.jsonl", show_default=True, help="JSONL file where outgoing reminders are recorded (ignored when --smtp-host is set)")
 @click.option("--worker-id", default="cli-worker", show_default=True)
 @click.option("--lease-seconds", type=int, default=300, show_default=True)
+@click.option("--smtp-host", default=None, envvar="COVER_SMTP_HOST", help="Send via SMTP instead of the JSONL sink")
+@click.option("--smtp-port", type=int, default=587, show_default=True)
+@click.option("--smtp-user", default=None, envvar="COVER_SMTP_USER")
+@click.option("--smtp-password", default=None, envvar="COVER_SMTP_PASSWORD")
+@click.option("--smtp-from", default="cover@localhost", envvar="COVER_SMTP_FROM", show_default=True)
+@click.option("--smtp-to", default=None, envvar="COVER_SMTP_TO", help="Comma-separated recipient(s); defaults to --smtp-from")
+@click.option("--no-starttls", is_flag=True, help="Disable STARTTLS on the SMTP connection")
 @click.pass_context
-def reminder_run(ctx, now, sink_path, worker_id, lease_seconds):
+def reminder_run(ctx, now, sink_path, worker_id, lease_seconds, smtp_host, smtp_port, smtp_user, smtp_password, smtp_from, smtp_to, no_starttls):
     store = _get_store(ctx)
-    sink = JsonlFileSink(sink_path)
+    if smtp_host:
+        recipients = [s.strip() for s in (smtp_to or smtp_from).split(",") if s.strip()]
+        sink = SmtpSender(smtp_host, port=smtp_port, username=smtp_user, password=smtp_password, sender=smtp_from, recipients=recipients, use_starttls=not no_starttls)
+        sink_label = f"smtp://{smtp_host}:{smtp_port}"
+    else:
+        sink = JsonlFileSink(sink_path)
+        sink_label = os.path.abspath(sink_path)
     res = process_due(store, sink, now=now, worker_id=worker_id, lease_seconds=lease_seconds, actor="cli")
-    click.echo(f"worker {worker_id}: claims={res['claims']} sent={len(res['sent'])} failed={len(res['failed'])} sink={os.path.abspath(sink_path)}")
+    click.echo(f"worker {worker_id}: claims={res['claims']} sent={len(res['sent'])} failed={len(res['failed'])} sink={sink_label}")
     for s in res["sent"]:
         click.echo(f"  sent {s['kind']} {s['reminder_type']} idempotency_key={s['idempotency_key']} attempt={s['attempts']}")
     for f in res["failed"]:
         click.echo(f"  FAILED {f['reminder_id']}: {f['error']}")
+    store.close()
+
+
+@reminder.command("ics")
+@click.option("--out", "out_path", default="cover_deadlines.ics", show_default=True)
+@click.pass_context
+def reminder_ics(ctx, out_path):
+    """Export current deadlines as an RFC 5545 all-day calendar (.ics) with alarms."""
+    store = _get_store(ctx)
+    text = build_ics(store)
+    with open(out_path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+    n_events = text.count("BEGIN:VEVENT")
+    click.echo(f"wrote {n_events} deadline events to {os.path.abspath(out_path)}")
     store.close()
 
 

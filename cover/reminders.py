@@ -122,6 +122,162 @@ def list_reminders(store: Store, state: str | None = None) -> list[dict[str, Any
     return store.all(sql + " ORDER BY r.due_at, r.id")
 
 
+class SmtpSender:
+    """Real SMTP sender adapter with a deterministic Message-ID per idempotency key.
+
+    Unit-tested with an injected fake SMTP factory; a live mailbox send is not part
+    of the automated test suite. On a retry after the post-send/pre-commit crash
+    window the same RFC Message-ID is reused, so mail clients/providers that dedupe
+    on Message-ID can suppress the second copy.
+    """
+
+    def __init__(
+        self,
+        host: str,
+        port: int = 587,
+        username: str | None = None,
+        password: str | None = None,
+        sender: str = "cover@localhost",
+        recipients: list[str] | None = None,
+        use_starttls: bool = True,
+        timeout: int = 15,
+        smtp_factory: Any = None,
+    ) -> None:
+        self.host = host
+        self.port = int(port)
+        self.username = username
+        self.password = password or ""
+        self.sender = sender
+        self.recipients = list(recipients or [sender])
+        self.use_starttls = use_starttls
+        self.timeout = timeout
+        self._smtp_factory = smtp_factory
+
+    def message_id_for(self, key: str) -> str:
+        domain = self.sender.split("@")[-1] or "cover.local"
+        return f"<{hashlib.sha1(key.encode('utf-8')).hexdigest()[:16]}@{domain}>"
+
+    def __call__(self, payload: dict[str, Any]) -> str:
+        from email.message import EmailMessage
+
+        key = payload["idempotency_key"]
+        message_id = self.message_id_for(key)
+        msg = EmailMessage()
+        msg["From"] = self.sender
+        msg["To"] = ", ".join(self.recipients)
+        msg["Subject"] = payload["subject"]
+        msg["Message-ID"] = message_id
+        msg["Idempotency-Key"] = key
+        msg["X-COVER-Reminder-Id"] = payload["reminder_id"]
+        msg.set_content(payload["body"])
+        factory = self._smtp_factory
+        if factory is None:
+            import smtplib
+
+            factory = smtplib.SMTP
+        smtp = factory(self.host, self.port, timeout=self.timeout)
+        try:
+            if self.use_starttls and hasattr(smtp, "starttls"):
+                smtp.starttls()
+            if self.username:
+                smtp.login(self.username, self.password)
+            smtp.send_message(msg)
+        finally:
+            try:
+                smtp.quit()
+            except Exception:  # noqa: BLE001
+                pass
+        return message_id
+
+
+def _ics_escape(text: Any) -> str:
+    s = str(text or "")
+    s = s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+    s = s.replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
+    return s
+
+
+def _ics_fold(line: str) -> str:
+    """Fold content lines to <=75 octets per RFC 5545 (continuation lines start with one space)."""
+    if len(line.encode("utf-8")) <= 75:
+        return line
+    out: list[str] = []
+    current = b""
+    limit = 75
+    for ch in line:
+        b = ch.encode("utf-8")
+        if len(current) + len(b) > limit:
+            out.append(current.decode("utf-8"))
+            current = b" " + b
+        else:
+            current += b
+    if current:
+        out.append(current.decode("utf-8"))
+    return "\r\n".join(out)
+
+
+def build_ics(store: Store) -> str:
+    """Build an RFC 5545 all-day calendar export for current deadlines with a due date.
+
+    Portable fallback when the reminder worker cannot run (machine off): the user's
+    phone/cloud calendar holds the events and alarms even if COVER is offline.
+    """
+    stamp = datetime.fromisoformat(utcnow()).strftime("%Y%m%dT%H%M%SZ")
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//COVER//Deadlines//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:COVER deadlines",
+    ]
+    count = 0
+    for d in store.current_deadlines():
+        if not d.get("due_date"):
+            continue
+        due = date.fromisoformat(str(d["due_date"])[:10])
+        fmt = lambda dt: dt.strftime("%Y%m%d")  # noqa: E731
+        summary = f"COVER: {d['kind']} deadline - {d.get('raw_name') or d['line_item_id']}"
+        desc_parts = [
+            f"Due: {due.isoformat()}",
+            f"Status: {d['status']}",
+            f"Product: {d.get('raw_name') or ''}",
+            f"Merchant: {d.get('merchant') or ''} | Order: {d.get('order_ref') or ''}",
+            f"Policy: {d.get('policy_version_id') or 'n/a'}",
+        ]
+        if d.get("notice"):
+            desc_parts.append(f"Note: {d['notice']}")
+        desc = "\n".join(desc_parts)
+        lines.extend(
+            [
+                "BEGIN:VEVENT",
+                f"UID:{d['id']}@cover.local",
+                f"DTSTAMP:{stamp}",
+                f"DTSTART;VALUE=DATE:{fmt(due)}",
+                f"DTEND;VALUE=DATE:{fmt(due + timedelta(days=1))}",
+                f"SUMMARY:{_ics_escape(summary)}",
+                f"DESCRIPTION:{_ics_escape(desc)}",
+                f"CATEGORIES:COVER,{_ics_escape(d['kind'])}",
+                f"X-COVER-STATUS:{_ics_escape(d['status'])}",
+                f"X-COVER-POLICY:{_ics_escape(d.get('policy_version_id') or '')}",
+                "BEGIN:VALARM",
+                "TRIGGER:-P3D",
+                "ACTION:DISPLAY",
+                f"DESCRIPTION:{_ics_escape('COVER: 3 days left - ' + summary)}",
+                "END:VALARM",
+                "BEGIN:VALARM",
+                "TRIGGER:-P1D",
+                "ACTION:DISPLAY",
+                f"DESCRIPTION:{_ics_escape('COVER: 1 day left - ' + summary)}",
+                "END:VALARM",
+                "END:VEVENT",
+            ]
+        )
+        count += 1
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(_ics_fold(ln) for ln in lines) + "\r\n"
+
+
 # ---------------------------------------------------------------------------
 # Payload building
 # ---------------------------------------------------------------------------

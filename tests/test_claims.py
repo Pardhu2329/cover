@@ -12,7 +12,10 @@ from cover.entitlements import add_entitlement
 from cover.ingestion.pipeline import ingest_pdf_bytes
 from cover.util import sha256_file
 
+from conftest import FIXTURES
+
 PURCHASE_DATE = "2026-06-01"
+FIXTURES_PACK = FIXTURES / "policy_pack" / "core.yaml"
 
 
 def _make_pdf(path, lines):
@@ -63,6 +66,57 @@ def make_laptop_with_entitlements(store, tmp_path):
     add_entitlement(store, li["id"], "adp", "CarePlus", 12, clause="Accidental Damage Protection: covers accidental damage and liquid spills only; excludes manufacturing defects.", deductible_cents=250000)
     add_entitlement(store, li["id"], "seller", "Marketplace Seller", 6, clause="Seller warranty: 6 months from purchase for defects.")
     return res["order_id"], li, invoice_path, warranty_card
+
+
+def test_email_attachment_invoice_is_archived_and_appended_to_packet(tmp_path):
+    """With a file-backed DB, email-ingested PDF invoices are archived byte-for-byte and appended to claim packets."""
+    from email.message import EmailMessage
+
+    from cover.claims import create_claim
+    from cover.ingestion.pipeline import ingest_eml_bytes
+    from cover.policies import import_policy_pack
+    from cover.store import Store
+
+    db_path = tmp_path / "cov.db"
+    s = Store(str(db_path))
+    import_policy_pack(s, str(FIXTURES_PACK))
+    invoice_path = tmp_path / "src_invoice.pdf"
+    _make_pdf(
+        invoice_path,
+        [
+            "TAX INVOICE",
+            "Amazon.in",
+            "Order ID: 395-1231231-1231231",
+            "Invoice No: IN-ATTACH-1",
+            "Order Date: 2026-06-01",
+            "Delivered: 2026-06-01",
+            "Sold by: Appario Retail (marketplace)",
+            "1. Apple MacBook Air M2 Laptop (SKU: B0B3C2FQ2P)  Qty: 1  Price: Rs. 89,990.00",
+            "Total: Rs. 89,990.00",
+        ],
+    )
+    msg = EmailMessage()
+    msg["From"] = "Amazon.in <order-update@amazon.in>"
+    msg["To"] = "me@example.com"
+    msg["Subject"] = "Invoice for your Amazon.in order #395-1231231-1231231"
+    msg.set_content("Tax invoice attached for Order ID: 395-1231231-1231231\n")
+    msg.add_attachment(invoice_path.read_bytes(), maintype="application", subtype="pdf", filename="invoice_395.pdf")
+    res = ingest_eml_bytes(s, msg.as_bytes(), filename="invoice_mail.eml", as_of="2026-06-05")
+    assert res["status"] == "ok", res
+    li_id = res["line_items_created"][0]
+    doc = s.one("SELECT * FROM documents WHERE order_id=? AND kind='invoice_pdf'", (res["order_id"],))
+    assert doc and doc["stored_path"] and os.path.exists(doc["stored_path"])
+    assert doc["stored_path"].startswith(str(tmp_path / "documents"))
+    assert sha256_file(doc["stored_path"]) == doc["sha256"] == sha256_file(invoice_path)
+
+    add_entitlement(s, li_id, "manufacturer", "Apple", 12, clause="Apple Limited Warranty: 12 months for manufacturing defects.")
+    claim = create_claim(s, li_id, "defect", incident_month=8, description="Motherboard failure", out_dir=str(tmp_path / "claims"))
+    attached = {a["label"]: a for a in claim["manifest"]["attached_files"]}
+    assert "invoice_pdf_original" in attached
+    assert attached["invoice_pdf_original"]["sha256"] == sha256_file(invoice_path)
+    assert attached["invoice_pdf_original"]["pages"] == 1
+    assert claim["manifest"]["packet_pdf"]["appended_pages"] == 1
+    s.close()
 
 
 def test_defect_month8_claim_packet_contains_evidence_and_original_invoice(store, tmp_path):

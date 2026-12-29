@@ -250,6 +250,11 @@ def test_reminder_cli_schedule_run_sink(runner, tmp_path):
     assert r.exit_code == 0
     r = invoke(runner, db, "reminder", "schedule", "--now", "2026-12-15T00:00:00")
     assert r.exit_code == 0 and "scheduled 6 reminders" in r.output
+    ics_path = tmp_path / "deadlines.ics"
+    r = invoke(runner, db, "reminder", "ics", "--out", str(ics_path))
+    assert r.exit_code == 0 and "wrote 2 deadline events" in r.output
+    ics_text = ics_path.read_text(encoding="utf-8")
+    assert "BEGIN:VCALENDAR" in ics_text and ics_text.count("BEGIN:VEVENT") == 2 and "DTSTART;VALUE=DATE:20261221" in ics_text
     sink = tmp_path / "outbox.jsonl"
     r = invoke(runner, db, "reminder", "run", "--now", "2026-12-18T10:00:00", "--sink", str(sink))
     assert r.exit_code == 0 and "claims=1 sent=1 failed=0" in r.output

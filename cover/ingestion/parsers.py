@@ -72,6 +72,15 @@ _CATEGORY_RULES: list[tuple[str, re.Pattern[str], float]] = [
 
 _SKIP_EVIDENCE_PREFIXES = ("subtotal", "tax", "shipping", "discount", "invoice", "order", "delivered", "item")
 
+# If adjustments like tax/discount/shipping appear, line-item sum need not equal the
+# grand total. "Tax invoice" as a document title is deliberately NOT an adjustment.
+_ADJUSTMENT_RE = re.compile(
+    r"(?:\b(?:gst|cgst|sgst|igst|vat)\b|\btax\s*(?:amount|[:=])|\bdiscount\b|\bcoupon\b|"
+    r"\bshipping\s*(?:charge|fee|[:=])|\bdelivery\s*charge\b|\bhandling\s*fee\b|"
+    r"\bconvenience\s*fee\b|\bround(?:ing)?\s*off\b)",
+    re.I,
+)
+
 
 def parse_flexible_date(token: str | None) -> str | None:
     """Parse common invoice date formats → ISO date string (or None)."""
@@ -300,6 +309,11 @@ def extract_invoice(
         issues.append("no_line_items_extracted")
     if merchant == "unknown":
         issues.append("unsupported_merchant")
+    if line_items and total_cents is not None:
+        items_sum = sum(int(i.get("unit_price_cents") or 0) * int(i.get("quantity") or 1) for i in line_items)
+        if items_sum != total_cents and not _ADJUSTMENT_RE.search(text):
+            issues.append("total_mismatch")
+            evidenced["totals_check"] = f"items sum {items_sum} cents != invoice total {total_cents} cents"
 
     email_kind = classify_email(subject, text, attachment_names)
     return {

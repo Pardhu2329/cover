@@ -272,6 +272,32 @@ def test_invoice_no_fallback_matches_existing_order_and_links_doc(store, tmp_pat
     assert any(r["reason"] == "invoice_no_conflict" for r in store.open_reviews("extraction"))
 
 
+def test_total_mismatch_flags_review_unless_adjustments_present(store):
+    # items sum 1500 vs total 2000 with no tax/discount/shipping lines → flagged
+    data = eml_bytes(
+        "Amazon.in <order-update@amazon.in>",
+        "Order confirmed: 440-1111111-2222222",
+        "Order ID: 440-1111111-2222222\nOrder Date: 2026-12-12\nSold by: Appario Retail (marketplace)\n\n1. Echo Dot (5th Gen) Smart Speaker (SKU: B09B8V1LZ3)  Qty: 1  Price: Rs. 1,500.00\nTotal: Rs. 2,000.00\nDelivered on 2026-12-14\n",
+    )
+    r1 = ingest_eml_bytes(store, data, filename="mismatch.eml", as_of=AS_OF)
+    assert r1["status"] == "needs_review"
+    assert "total_mismatch" in r1["issues"]
+    assert any(r["reason"] == "total_mismatch" and r["entity_id"] == r1["order_id"] for r in store.open_reviews("extraction"))
+    # the order still got its item + deadlines from the other facts; mismatch is visible for review
+    assert len(r1["line_items_created"]) == 1 and len(r1["deadlines_created"]) == 2
+
+    # same numbers but GST line explains the difference → not flagged as mismatch
+    data2 = eml_bytes(
+        "Amazon.in <order-update@amazon.in>",
+        "Order confirmed: 441-1111111-3333333",
+        "Order ID: 441-1111111-3333333\nOrder Date: 2026-12-12\nSold by: Appario Retail (marketplace)\n\n1. Echo Dot (5th Gen) Smart Speaker (SKU: B09B8V1LZ3)  Qty: 1  Price: Rs. 1,500.00\nGST: Rs. 500.00\nTotal: Rs. 2,000.00\nDelivered on 2026-12-14\n",
+    )
+    r2 = ingest_eml_bytes(store, data2, filename="adjusted.eml", as_of=AS_OF)
+    assert r2["status"] == "ok"
+    assert "total_mismatch" not in r2["issues"]
+    assert not [r for r in store.open_reviews("extraction") if r["reason"] == "total_mismatch" and r["entity_id"] == r2["order_id"]]
+
+
 def test_delivery_conflict_from_emails_flags_deadline(store):
     # Confirmation declares delivery 2026-12-14; a later delivery email says 2026-12-16.
     base = eml_bytes(

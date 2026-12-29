@@ -315,6 +315,85 @@ def test_flagged_deadline_reminder_carries_verification_warning(store):
     assert "flagged" in payload["body"] or "NEEDS_CONFIRMATION" in payload["body"]
 
 
+def test_build_ics_export_contains_deadlines_and_alarms(store):
+    from cover.reminders import _ics_fold, build_ics
+
+    setup_order(store)
+    ics = build_ics(store)
+    assert ics.startswith("BEGIN:VCALENDAR\r\n") and ics.endswith("END:VCALENDAR\r\n")
+    assert ics.count("BEGIN:VEVENT") == 2  # RETURN + WARRANTY current deadlines
+    assert "DTSTART;VALUE=DATE:20261221" in ics and "DTSTART;VALUE=DATE:20271214" in ics
+    assert "COVER: RETURN deadline - Sony WH-1000XM5" in ics
+    assert "X-COVER-POLICY:amazon_in:audio_headphones@v1" in ics
+    assert "X-COVER-STATUS:RESOLVED" in ics
+    assert ics.count("TRIGGER:-P3D") == 2 and ics.count("TRIGGER:-P1D") == 2
+    assert ics.count("BEGIN:VALARM") == 4 and ics.count("END:VEVENT") == 2
+    # RFC 5545 folding: every physical line <= 75 octets; unfolding restores the content
+    for line in ics.split("\r\n"):
+        assert len(line.encode("utf-8")) <= 75
+    folded = _ics_fold("DESCRIPTION:" + "x" * 200)
+    parts = folded.split("\r\n")
+    assert len(parts) > 1 and all(p.startswith(" ") for p in parts[1:])
+    assert parts[0] + "".join(p[1:] for p in parts[1:]) == "DESCRIPTION:" + "x" * 200
+    # unresolved deadlines (no due date) produce no event
+    s2 = Store(":memory:")
+    from cover.deadlines import compute_deadlines_for_order
+    from cover.orders import add_purchase_from_dict
+
+    out = add_purchase_from_dict(s2, {"merchant": "acme", "order_ref": "NO-POL", "ordered_at": "2026-12-12", "items": [{"name": "Thing", "category": "toys", "price": 10}]})
+    compute_deadlines_for_order(s2, out["order"]["id"], as_of=AS_OF)
+    assert "BEGIN:VEVENT" not in build_ics(s2)
+    s2.close()
+
+
+def test_smtp_sender_adapter_deterministic_message_id(store):
+    from cover.reminders import SmtpSender
+
+    setup_order(store)
+    created = schedule_reminders(store, now="2026-12-15T00:00:00")
+    payload = build_reminder_payload(store, created[0])
+
+    class FakeSMTP:
+        instances = []
+
+        def __init__(self, host, port, timeout=None):
+            self.host, self.port, self.timeout = host, port, timeout
+            self.started_tls = False
+            self.login_creds = None
+            self.sent = []
+            self.quit_called = False
+            FakeSMTP.instances.append(self)
+
+        def starttls(self):
+            self.started_tls = True
+
+        def login(self, user, password):
+            self.login_creds = (user, password)
+
+        def send_message(self, msg):
+            self.sent.append(msg)
+
+        def quit(self):
+            self.quit_called = True
+
+    factory = lambda host, port, timeout=None: FakeSMTP(host, port, timeout)  # noqa: E731
+    sender = SmtpSender("smtp.example.test", 587, username="user", password="secret", sender="cover@example.test", recipients=["me@example.test"], smtp_factory=factory)
+    mid1 = sender(payload)
+    mid2 = sender(payload)
+    assert mid1 == mid2 == sender.message_id_for(payload["idempotency_key"])
+    assert mid1.startswith("<") and mid1.endswith(">")
+    assert len(FakeSMTP.instances) == 2
+    for inst in FakeSMTP.instances:
+        assert inst.host == "smtp.example.test" and inst.port == 587 and inst.timeout == 15
+        assert inst.started_tls is True and inst.login_creds == ("user", "secret") and inst.quit_called is True
+        msg = inst.sent[0]
+        assert msg["Message-ID"] == mid1
+        assert msg["Idempotency-Key"] == payload["idempotency_key"]
+        assert msg["To"] == "me@example.test" and msg["From"] == "cover@example.test"
+        assert "Sony WH-1000XM5" in msg["Subject"]
+        assert "COVER reminder" in msg.get_content()
+
+
 def test_unresolved_deadlines_are_not_scheduled(store):
     out = add_purchase_from_dict(
         store,

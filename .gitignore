@@ -17,6 +17,8 @@ cover.db-shm
 *.db
 *.sqlite
 outbox.jsonl
+cover_deadlines.ics
+documents/
 .cover_snapshots/
 document_archive/
 demo_output/

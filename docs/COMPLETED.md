@@ -34,7 +34,7 @@
 | P1-09 | Click CLI with 30+ commands (purchase, ingest, deadline, policy, entitlement, reminder, claim, reviews, audit, eval, demo, web, status) | `cover/cli.py`, `tests/test_cli.py` (8 tests) |
 | P1-10 | Acceptance demos with assertions: `cover demo kernel` (Q17) and `cover demo policy-change` (Q13) pass all checks; README quickstart | `cover/demo.py`, `tests/test_demos.py`, `cover demo kernel` output |
 
-**Phase 1 exit gate:** passed — 91 tests pass overall; invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
+**Phase 1 exit gate:** passed — 95 tests pass overall (91 at v0.1.0 + 4 hardening additions below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
 
 ---
 
@@ -51,7 +51,7 @@
 | P2-08 | Policy monitor core: semantic extraction, redesign vs change, editorial/material/extraction-failure classification, pending events, review approve/reject → new version + effective date, bounded HTTP(S) fetch or local snapshot read, no rewrite of existing records (core done; scheduling/ops remain P2-12, verified live pack remains P2-13) | `cover/monitor/semantic.py`, `tests/test_monitor.py`, `tests/test_demos.py::test_policy_change_demo_q13` |
 | P2-10 | First evaluation report generated and committed; README/STATUS publish baseline numbers honestly (synthetic n=8: 4 auto-correct, 4 correctly flagged, 0 silent wrong; gates `insufficient_sample`) | `reports/eval_report.md`, `reports/eval_report.json`, `cover eval ...` |
 
-**Partial / not done in Phase 2 (tracked in TODO):** real consented holdout corpus (P2-11), autonomous monitor scheduler (P2-12), live policy verification (P2-13), persisted calibration artifact (P2-14), email-attachment archiving (P2-15), arithmetic cross-check (P2-16), full product catalogue normalization (P2-17), automatic entitlement detection from invoice lines (P2-18). P2-09 is therefore only manual/CLI today.
+**Partial / not done in Phase 2 (tracked in TODO):** real consented holdout corpus (P2-11), autonomous monitor scheduler (P2-12), live policy verification (P2-13), persisted calibration artifact (P2-14), full product catalogue normalization (P2-17), automatic entitlement detection from invoice lines (P2-18). P2-09 is therefore only manual/CLI today. *(Email-attachment archiving P2-15 and arithmetic cross-check P2-16 were completed in the hardening pass below.)*
 
 ---
 
@@ -66,7 +66,20 @@
 | P3-05 | End-to-end claim demo (Q15) with overlapping laptop entitlements: defect month 8 → manufacturer > extended (ADP excluded, seller expired); accidental month 5 → ADP; refusal → appeal draft; generated 4-page packet (2 cover + invoice + warranty card) | `cover/demo.py:run_claim_demo`, `tests/test_demos.py::test_claim_demo_q15`, `cover demo claim` |
 | P3-07 | Packaging/docs: `STATUS.md` implemented/prototype/proposed matrix, README with architecture + evidence + quickstart, CI workflow, `LICENSE`, `.gitignore`, Dockerfile (not built in CI), deterministic fixture builder `scripts/build_fixtures.py`; no demo GIF yet | `STATUS.md`, `README.md`, `.github/workflows/ci.yml`, `Dockerfile` |
 
-**Not done in Phase 3 (tracked in TODO):** real-user pilot (P3-06), pilot evaluation (P3-08), claim-outcome evidence (P3-09), wheel/PyPI/demo-GIF/Docker smoke (P3-10), ICS export (P3-11), real email adapter (P3-12), multi-worker race stress (P3-13).
+**Not done in Phase 3 (tracked in TODO):** real-user pilot (P3-06), pilot evaluation (P3-08), claim-outcome evidence (P3-09), wheel/PyPI/demo-GIF/Docker smoke (P3-10), live SMTP smoke test (P3-12), multi-worker race stress (P3-13). *(ICS export P3-11 and the SMTP adapter half of P3-12 were completed in the hardening pass below.)*
+
+---
+
+## 2026-12-30 — Post-v0.1 hardening pass (DONE)
+
+| ID | Item | Evidence |
+|---|---|---|
+| P2-15 | Original PDF attachments from emails + `.eml` bytes archived byte-for-byte under `documents/` next to a file-backed DB (deduped by SHA-256); claim packets append email-attached invoices unchanged and manifest hashes match | `cover/store.py:archive_document`, `cover/ingestion/pipeline.py`, `tests/test_claims.py::test_email_attachment_invoice_is_archived_and_appended_to_packet` |
+| P2-16 | Arithmetic cross-check: line-item sum × qty vs invoice total; mismatch without tax/GST/discount/shipping adjustment → review item `total_mismatch`; adjusted invoices not falsely flagged | `cover/ingestion/parsers.py`, `cover/ingestion/pipeline.py`, `tests/test_ingestion.py::test_total_mismatch_flags_review_unless_adjustments_present` |
+| P3-11 | RFC 5545 `.ics` export of current deadlines (all-day events, -P3D/-P1D VALARM alarms, status/policy metadata, escaping + 75-octet line folding) + CLI `cover reminder ics --out ...` | `cover/reminders.py:build_ics`, `tests/test_reminders.py::test_build_ics_export_contains_deadlines_and_alarms`, `tests/test_cli.py` |
+| P3-12 (adapter) | `SmtpSender` adapter (STARTTLS, login, deterministic `Message-ID` + `Idempotency-Key` headers, recipient list) wired into `cover reminder run --smtp-host ...`; unit-tested with an injected fake SMTP factory. **Live mailbox smoke test still open** | `cover/reminders.py:SmtpSender`, `cover/cli.py`, `tests/test_reminders.py::test_smtp_sender_adapter_deterministic_message_id` |
+
+Suite after hardening: **95 tests pass**.
 
 ---
 

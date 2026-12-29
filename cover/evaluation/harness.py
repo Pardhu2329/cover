@@ -35,6 +35,7 @@ FLAGGED_REASONS = {
     "no_line_items_extracted",
     "order_date_conflict",
     "invoice_no_conflict",
+    "total_mismatch",
     "unsafe_document",
 }
 
