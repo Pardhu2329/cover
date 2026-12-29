@@ -1,59 +1,128 @@
 {% extends "base.html" %}
 {% block title %}COVER · Deadline {{ deadline.id }}{% endblock %}
 {% block content %}
-<h1>{{ deadline.kind }} deadline for {{ line_item.raw_name if line_item else deadline.line_item_id }}</h1>
-<p class="sub">
-  <span class="pill {{ 'ok' if deadline.status in ('RESOLVED','USER_CONFIRMED') else 'flag' if deadline.status in ('NEEDS_CONFIRMATION','CONFLICT') else 'muted' }}">{{ deadline.status }}</span>
-  due <strong>{{ deadline.due_date or 'unresolved' }}</strong> · id <code>{{ deadline.id }}</code> · version seq {{ deadline.version_seq }} · basis <code>{{ deadline.basis }}</code>
-  {% if deadline.policy_version_id %} · policy <code>{{ deadline.policy_version_id }}</code>{% endif %}
-</p>
+<a class="back-link" href="/">
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+  Back to dashboard
+</a>
 
-{% if deadline.notice %}<div class="panel" style="border-left:4px solid #5b3cc4;">{{ deadline.notice }}</div>{% endif %}
-
-<div class="split">
-  <div>
-    <h2>Rule trace (evidence)</h2>
-    <div class="panel"><pre>{{ trace_json }}</pre></div>
-  </div>
-  <div>
-    <h2>Manual override</h2>
-    <div class="panel">
-      <p class="small muted">Overrides append a new immutable version with a reason; the original row and its rule trace stay intact and the action is audited.</p>
-      <form method="post" action="/deadlines/{{ deadline.id }}/override" class="inline">
-        <input type="hidden" name="line_item_id" value="{{ deadline.line_item_id }}">
-        <input type="hidden" name="kind" value="{{ deadline.kind }}">
-        <label>New due date <input type="date" name="due_date" value="{{ deadline.due_date or '' }}" required></label>
-        <label>Reason <input type="text" name="reason" placeholder="e.g. merchant confirmed extension on call" required size="34"></label>
-        <label>Evidence <input type="text" name="evidence" placeholder="optional (call ref, email id)"></label>
-        <button type="submit">Override</button>
-      </form>
+<section class="detail-hero">
+  <div style="min-width: 260px; flex: 1;">
+    <p class="eyebrow">Deadline record</p>
+    <h1>{{ line_item.raw_name if line_item else deadline.line_item_id }}</h1>
+    <div class="detail-meta">
+      <span class="kind-chip {{ deadline.kind }}">{{ deadline.kind }}</span>
+      {% if deadline.status == 'RESOLVED' or deadline.status == 'USER_CONFIRMED' %}<span class="pill ok">{{ deadline.status }}</span>
+      {% elif deadline.status in ('NEEDS_CONFIRMATION', 'CONFLICT') %}<span class="pill flag">{{ deadline.status }}</span>
+      {% else %}<span class="pill muted">{{ deadline.status }}</span>{% endif %}
+      <span>version seq <strong>{{ deadline.version_seq }}</strong></span>
+      <span>·</span>
+      <span>basis <code class="inline">{{ deadline.basis }}</code></span>
+      <span>·</span>
+      <span class="mono">{{ deadline.id }}</span>
     </div>
-    <h2>All versions (immutable history)</h2>
-    <div class="panel">
+    {% if deadline.policy_version_id %}
+    <div class="detail-meta" style="margin-top:8px;">
+      <span>policy</span> <code class="inline">{{ deadline.policy_version_id }}</code>
+    </div>
+    {% endif %}
+  </div>
+  <div class="due-box">
+    <div class="lbl">{{ deadline.kind }} due</div>
+    <div class="val">{{ deadline.due_date or 'unresolved' }}</div>
+    <div class="st">computed {{ deadline.computed_at[:10] }}</div>
+  </div>
+</section>
+
+{% if deadline.notice %}<div class="notice"><strong>Why this is flagged or estimated:</strong> {{ deadline.notice }}</div>{% endif %}
+
+<div class="two-col">
+  <div>
+    <section class="panel panel-pad">
+      <h2 class="panel-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        Rule trace (evidence)
+      </h2>
+      <p class="panel-hint">The exact facts, candidate policies, anchor decision, formula and citation behind this deadline. JSON is stored per version and never rewritten.</p>
+      <pre class="code">{{ trace_json }}</pre>
+    </section>
+
+    <section class="panel panel-pad" style="margin-top: 16px;">
+      <h2 class="panel-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Audit trail for this deadline
+      </h2>
+      <div class="table-wrap">
       <table>
-        <thead><tr><th>Seq</th><th>Due</th><th>Status</th><th>Basis</th><th>Id</th></tr></thead>
+        <thead><tr><th>When (UTC)</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead>
         <tbody>
-        {% for v in versions %}
+        {% for a in audit %}
           <tr>
-            <td>{{ v.version_seq }}</td><td>{{ v.due_date or '—' }}</td><td><code>{{ v.status }}</code></td><td>{{ v.basis }}</td>
-            <td class="small"><code>{{ v.id }}</code>{% if v.supersedes_id %}<br><span class="muted">supersedes {{ v.supersedes_id }}</span>{% endif %}</td>
+            <td class="small muted nowrap">{{ a.at }}</td>
+            <td>{{ a.actor }}</td>
+            <td><span class="audit-action good">{{ a.action }}</span></td>
+            <td class="small"><span class="mono">{{ (a.details or '')[:220] }}</span></td>
           </tr>
+        {% else %}
+          <tr><td colspan="4" class="muted small">No audit events linked to this deadline yet.</td></tr>
         {% endfor %}
         </tbody>
       </table>
-    </div>
+      </div>
+    </section>
   </div>
-</div>
 
-<h2>Audit events</h2>
-<div class="panel">
-<table>
-  <thead><tr><th>#</th><th>When</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead>
-  <tbody>
-  {% for a in audit %}
-    <tr><td>{{ a.id }}</td><td class="small">{{ a.at }}</td><td>{{ a.actor }}</td><td><code>{{ a.action }}</code></td><td class="small"><code>{{ (a.details or '')[:240] }}</code></td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+  <div>
+    <section class="panel panel-pad">
+      <h2 class="panel-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+        Manual override
+      </h2>
+      <p class="panel-hint">Overrides append a new immutable version with a reason and evidence. The original row, its rule trace and audit history stay intact.</p>
+      <form method="post" action="/deadlines/{{ deadline.id }}/override" class="inline">
+        <input type="hidden" name="line_item_id" value="{{ deadline.line_item_id }}">
+        <input type="hidden" name="kind" value="{{ deadline.kind }}">
+        <label class="field">New due date
+          <input type="date" name="due_date" value="{{ deadline.due_date or '' }}" required>
+        </label>
+        <label class="field" style="flex:1; min-width: 190px;">Reason
+          <input type="text" name="reason" placeholder="e.g. merchant confirmed extension on call" required>
+        </label>
+        <label class="field" style="flex:1; min-width: 160px;">Evidence
+          <input type="text" name="evidence" placeholder="optional (call ref, email id)">
+        </label>
+        <button type="submit" class="btn primary">Save override</button>
+      </form>
+    </section>
+
+    <section class="panel panel-pad" style="margin-top: 16px;">
+      <h2 class="panel-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0114-5M20 12a8 8 0 01-14 5"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>
+        All versions (immutable history)
+      </h2>
+      <p class="panel-hint">Newest first. Each computation, override or correction adds a version; nothing is deleted or overwritten.</p>
+      <div class="versions">
+        {% for v in versions|reverse %}
+        <div class="version {% if loop.first %}current{% endif %}">
+          <span class="version-dot"></span>
+          <div>
+            <div class="version-top">
+              <span>v{{ v.version_seq }}</span>
+              <span>{{ v.due_date or '—' }}</span>
+              <span class="pill {{ 'ok' if v.status in ('RESOLVED', 'USER_CONFIRMED') else 'flag' if v.status in ('NEEDS_CONFIRMATION', 'CONFLICT') else 'muted' }}">{{ v.status }}</span>
+              {% if loop.first %}<span class="pill info plain">current</span>{% endif %}
+            </div>
+            <div class="version-body">
+              basis <code class="inline">{{ v.basis }}</code>
+              {% if v.supersedes_id %} · supersedes <span class="mono">{{ v.supersedes_id }}</span>{% endif %}
+              <br><span class="version-id">{{ v.id }}</span>
+              {% if v.notice %}<br>{{ v.notice }}{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
 </div>
 {% endblock %}

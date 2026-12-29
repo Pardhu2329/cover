@@ -1,56 +1,95 @@
 {% extends "base.html" %}
 {% block title %}COVER · Review queue{% endblock %}
 {% block content %}
-<h1>Review queue</h1>
-<p class="sub">Abstentions are a feature: missing facts, low-confidence extractions, conflicts and policy changes wait here for a human instead of becoming silent errors.</p>
-
-<h2>Open review items</h2>
-<div class="panel">
-{% if reviews %}
-<table>
-  <thead><tr><th>Kind</th><th>Reason</th><th>Entity</th><th>Payload</th><th>Opened</th><th></th></tr></thead>
-  <tbody>
-  {% for r in reviews %}
-    <tr>
-      <td><code>{{ r.kind }}</code></td>
-      <td><strong>{{ r.reason }}</strong></td>
-      <td><code>{{ r.entity_type or '' }}:{{ r.entity_id or '' }}</code></td>
-      <td class="small"><code>{{ (r.payload or '')[:220] }}</code></td>
-      <td class="small muted">{{ r.created_at }}</td>
-      <td>
-        <form method="post" action="/reviews/{{ r.id }}/resolve" class="inline">
-          <input type="hidden" name="note" value="resolved via web UI">
-          <button type="submit" class="ok">Resolve</button>
-        </form>
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-  <div class="empty">No open review items.</div>
-{% endif %}
-</div>
-
-<h2>Pending policy change events</h2>
-<div class="panel">
-{% if events %}
-{% for e in events %}
-  <div style="border-bottom:1px solid var(--line); padding:10px 0;">
-    <div><strong>{{ e.id }}</strong> · <span class="pill flag">{{ e.classification }}</span> · base <code>{{ e.base_version_id }}</code> · proposed effective <code>{{ e.proposed_effective_from or '—' }}</code></div>
-    <div class="small" style="margin:6px 0;"><code>{{ e.changes }}</code></div>
-    <div class="small muted">New source: {{ e.new_source }} · snapshot sha256 {{ (e.new_snapshot_sha256 or '')[:16] }}…</div>
-    <form method="post" action="/policy/events/{{ e.id }}/approve" class="inline">
-      <label>Effective from <input type="date" name="effective_from" value="{{ e.proposed_effective_from or '' }}"></label>
-      <button type="submit" class="ok">Approve &amp; version</button>
-    </form>
-    <form method="post" action="/policy/events/{{ e.id }}/reject" class="inline">
-      <button type="submit" class="secondary">Reject</button>
-    </form>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Human in the loop</p>
+    <h1>Review queue</h1>
+    <p class="lede">Abstention is a feature: missing facts, low-confidence extractions, conflicts and policy changes wait here for a person instead of becoming silent errors.</p>
   </div>
-{% endfor %}
-{% else %}
-  <div class="empty">No pending policy changes.</div>
-{% endif %}
+  <div class="head-actions">
+    <a class="btn ghost" href="/">Back to dashboard</a>
+  </div>
+</header>
+
+<div class="section-head">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17h.01"/></svg> Open review items <span class="section-count">{{ reviews|length }}</span></h2>
 </div>
+
+{% if reviews %}
+<div class="stack">
+  {% for r in reviews %}
+  <article class="review-card">
+    <div class="review-main">
+      <div class="review-top">
+        <span class="pill flag plain">{{ r.kind }}</span>
+        <span class="review-reason">{{ r.reason }}</span>
+      </div>
+      <div class="review-entity">{{ r.entity_type or 'item' }} · {{ r.entity_id or '—' }}</div>
+      {% if r.payload %}<div class="review-payload">{{ r.payload }}</div>{% endif %}
+    </div>
+    <div class="review-side">
+      <span class="review-time">{{ r.created_at }}</span>
+      <form method="post" action="/reviews/{{ r.id }}/resolve" class="inline">
+        <input type="hidden" name="note" value="resolved via web UI">
+        <button type="submit" class="btn ok small">Mark resolved</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel">
+  <div class="empty">
+    <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13l5 5L20 6"/></svg></div>
+    <h3>No open review items</h3>
+    <p>Everything parsed was either confidently resolved or explicitly flagged and cleared. New gaps and conflicts will appear here.</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="section-head">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0114-5M20 12a8 8 0 01-14 5"/><path d="M18 3v4h-4M6 21v-4h4"/></svg> Pending policy change events <span class="section-count">{{ events|length }}</span></h2>
+</div>
+
+{% if events %}
+<div class="stack">
+  {% for e in events %}
+  <article class="review-card policy">
+    <div class="review-main">
+      <div class="review-top">
+        <span class="pill warn">{{ e.classification }}</span>
+        <span class="review-reason mono" style="font-size:12.5px;">{{ e.id }}</span>
+      </div>
+      <div class="review-entity">
+        base <code class="inline">{{ e.base_version_id }}</code>
+        &nbsp;→&nbsp; proposed effective <code class="inline">{{ e.proposed_effective_from or '—' }}</code>
+      </div>
+      <div class="diff-chips"><span class="diff-chip">{{ e.changes }}</span></div>
+      <div class="source">source: {{ e.new_source }} · snapshot sha256 {{ (e.new_snapshot_sha256 or '')[:16] }}…</div>
+    </div>
+    <div class="review-side" style="align-items:stretch;">
+      <form method="post" action="/policy/events/{{ e.id }}/approve" class="inline" style="justify-content:flex-end;">
+        <label class="field">Effective from
+          <input type="date" name="effective_from" value="{{ e.proposed_effective_from or '' }}">
+        </label>
+        <button type="submit" class="btn ok small">Approve &amp; version</button>
+      </form>
+      <form method="post" action="/policy/events/{{ e.id }}/reject" class="inline" style="justify-content:flex-end;">
+        <button type="submit" class="btn danger small">Reject</button>
+      </form>
+      <span class="review-time">Approve creates a new immutable version effective from the chosen date; existing purchases stay pinned.</span>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel">
+  <div class="empty">
+    <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></div>
+    <h3>No pending policy changes</h3>
+    <p>Policy checks that find material text changes land here for approval. Layout-only redesigns never create an event.</p>
+  </div>
+</div>
+{% endif %}
 {% endblock %}

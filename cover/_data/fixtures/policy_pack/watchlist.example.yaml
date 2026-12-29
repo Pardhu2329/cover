@@ -1,0 +1,12 @@
+# COVER policy watchlist (example — point `source` at real merchant policy URLs in production)
+#
+# Run a single pass:
+#   cover policy watch --watchlist fixtures/policy_pack/watchlist.example.yaml
+#
+# Automate it outside COVER (cron, Windows Task Scheduler, systemd timer, GitHub Actions)
+# and keep the SQLite DB on persistent storage so pending change events survive between runs.
+# The shipped example targets a synthetic redesign snapshot, so it reports `no_change`
+# (layout_changed=True) and creates no policy change event.
+watch:
+  - version_id: amazon_in:audio_headphones@v2
+    source: ../policy_snapshots/amazon_in_audio_headphones_v2_redesign.html

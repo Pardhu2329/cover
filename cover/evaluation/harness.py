@@ -17,15 +17,17 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from ..catalog import import_catalog
 from ..ingestion.pipeline import ingest_file
 from ..ingestion.sandbox import UnsafeDocumentError
 from ..policies import import_policy_pack
+from ..paths import default_pack_path
 from ..store import Store
 from ..util import fmt_date, loads
-from .metrics import GATES, IsotonicCalibrator, reliability_bins, wilson_lower_bound
+from .metrics import GATES, IsotonicCalibrator, build_calibration_artifact, reliability_bins, wilson_lower_bound
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PACK = ROOT / "fixtures" / "policy_pack" / "core.yaml"
+DEFAULT_PACK = default_pack_path()
 
 FLAGGED_REASONS = {
     "missing_order_id",
@@ -172,6 +174,9 @@ def evaluate_corpus(corpus_dir: str | os.PathLike[str], *, as_of: Any = None, pa
 
     store = Store(":memory:")
     import_policy_pack(store, str(pack))
+    default_catalog = Path(pack).resolve().parent.parent / "catalog" / "products.yaml"
+    if default_catalog.exists():
+        import_catalog(store, str(default_catalog))
     doc_results: list[dict[str, Any]] = []
     for entry in manifest.get("documents", []):
         doc_results.append(_evaluate_document(store, entry, corpus_dir, as_of_s))
@@ -225,14 +230,14 @@ def evaluate_corpus(corpus_dir: str | os.PathLike[str], *, as_of: Any = None, pa
     dl_counts["gate"] = _gate_for(dl_counts["precision_auto"], dl_counts["wilson_lb"], dl_denom, GATES["policy_resolution_precision_min"], GATES["policy_min_n"])
 
     bins = reliability_bins(calib_pairs)
-    calibrator_blocks: list[dict[str, Any]] = []
-    if calib_pairs:
-        scores = [p[0] for p in calib_pairs]
-        labels = [1 if p[1] else 0 for p in calib_pairs]
-        cal = IsotonicCalibrator().fit(scores, labels)
-        calibrator_blocks = [
-            {"x_min": b["x_min"], "x_max": b["x_max"], "value": round(b["value"], 4), "n": b["count"]} for b in cal.blocks
-        ]
+    artifact = build_calibration_artifact(
+        calib_pairs,
+        corpus=_display_path(corpus_dir),
+        as_of=as_of_s,
+        min_n=GATES["field_min_n"],
+        silent_errors=counts["silent_wrong"],
+    )
+    calibrator_blocks = artifact["isotonic_blocks"]
 
     total_docs = len(doc_results)
     report = {
@@ -253,7 +258,7 @@ def evaluate_corpus(corpus_dir: str | os.PathLike[str], *, as_of: Any = None, pa
         },
         "fields": field_stats,
         "deadlines": dl_counts,
-        "calibration": {"pairs": len(calib_pairs), "bins": bins, "isotonic_blocks_preview": calibrator_blocks},
+        "calibration": {"pairs": len(calib_pairs), "bins": bins, "isotonic_blocks_preview": calibrator_blocks, "artifact": artifact},
         "gates": GATES,
         "gate_notes": "Synthetic / small corpora report insufficient_sample by design; gates only pass on sufficiently large held-out data.",
     }
@@ -329,6 +334,14 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append("| — | 0 | — | — | — |")
     lines.append("")
     lines.append(f"Calibration pairs: {report['calibration']['pairs']}. A calibrated confidence (isotonic) may only be shown with enough held-out data per segment; otherwise COVER displays `uncalibrated` / qualitative match states.")
+    art = report["calibration"].get("artifact") or {}
+    if art:
+        lines.append("")
+        lines.append(
+            f"**Calibration artifact:** n={art.get('n')} · observed accuracy {art.get('observed_accuracy')} · "
+            f"minimum n for auto-accept {art.get('min_n_for_auto_accept')} · "
+            f"**usable_for_auto_accept: {art.get('usable_for_auto_accept')}** — {art.get('note')}"
+        )
     lines.append("")
     lines.append("## Gates and safety interpretation")
     lines.append("")
@@ -352,4 +365,5 @@ def run_evaluation(corpus_dir: str | os.PathLike[str], out_dir: str | os.PathLik
     out.mkdir(parents=True, exist_ok=True)
     (out / "eval_report.md").write_text(render_markdown(report), encoding="utf-8")
     (out / "eval_report.json").write_text(json.dumps(report, indent=2, sort_keys=True, default=str), encoding="utf-8")
+    (out / "calibration.json").write_text(json.dumps(report["calibration"]["artifact"], indent=2, sort_keys=True, default=str), encoding="utf-8")
     return report

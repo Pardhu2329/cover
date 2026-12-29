@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from datetime import date
 from email import policy as email_policy
 from email.parser import BytesParser
@@ -19,7 +20,9 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
+from ..catalog import normalize_product
 from ..deadlines import add_delivery_event, compute_deadlines_for_order
+from ..entitlements import add_entitlement
 from ..orders import _update_order, add_line_item, get_or_create_order
 from ..store import Store
 from ..util import fmt_date, loads, new_id, sha256_bytes, truncate, utcnow
@@ -129,6 +132,7 @@ def _persist_extraction(
         "order_created": False,
         "matched_by": "order_ref",
         "line_items_created": [],
+        "entitlements_created": [],
         "delivery_events_added": [],
         "documents_added": [],
         "deadlines_created": [],
@@ -280,38 +284,109 @@ def _persist_extraction(
                 break
         if dup is not None:
             continue
+        norm = normalize_product(item["raw_name"], sku=sku, gtin=item.get("gtin"), merchant=merchant, store=store)
         li = add_line_item(
             store,
             order_id,
             raw_name=item["raw_name"],
-            product_name=item.get("product_name") or item["raw_name"],
-            category=item.get("category"),
+            product_name=norm.get("product_name") or item.get("product_name") or item["raw_name"],
+            category=norm.get("category"),
             seller_type=seller_type,
             region=region,
             quantity=item.get("quantity", 1),
             unit_price_cents=item.get("unit_price_cents"),
             currency=order.get("currency"),
             sku=sku,
-            gtin=item.get("gtin"),
-            model=item.get("model"),
+            gtin=norm.get("gtin") or item.get("gtin"),
+            model=norm.get("model") or item.get("model"),
             position=len(existing_items),
-            match_method=item.get("match_method") or "unknown",
-            match_confidence=item.get("match_confidence"),
-            needs_review=bool(item.get("needs_review")),
-            review_reasons=item.get("review_reasons"),
+            match_method=norm.get("match_method") or item.get("match_method") or "unknown",
+            match_confidence=norm.get("match_confidence"),
+            needs_review=bool(norm.get("needs_review")),
+            review_reasons=norm.get("review_reasons"),
             actor=actor,
         )
         existing_items.append(li)
         summary["line_items_created"].append(li["id"])
-        if "category_unknown" in (item.get("review_reasons") or []):
+        for reason in norm.get("review_reasons") or []:
+            payload = {"raw_name": item["raw_name"], "sku": sku, "filename": email_document.get("filename") if email_document else None}
+            if reason == "product_signal_disagreement":
+                payload["signals"] = norm.get("signals")
+            rid = store.add_review("extraction", reason, "line_item", li["id"], payload=payload)
+            review_ids.append(rid)
+
+    # Plan / warranty lines from the invoice become Entitlements on the product
+    # line item (P2-18) instead of bogus products with unknown category.
+    plan_stopwords = {"year", "years", "month", "months", "warranty", "extended", "protection", "accidental", "damage", "plan", "seller", "care", "plus", "with", "for", "and", "the", "pack", "total", "premium", "service"}
+    for plan in extraction.get("entitlements") or []:
+        raw_plan = plan.get("raw_name") or ""
+        clause = f"Auto-detected from invoice line: {raw_plan}"
+        existing_ent = store.one(
+            "SELECT e.id FROM entitlements e JOIN line_items li ON li.id=e.line_item_id WHERE li.order_id=? AND e.clause=?",
+            (order_id, clause),
+        )
+        if existing_ent:
+            continue
+        term = plan.get("term_months")
+        if not term:
             rid = store.add_review(
                 "extraction",
-                "category_unknown",
-                "line_item",
-                li["id"],
-                payload={"raw_name": item["raw_name"], "sku": sku, "filename": email_document.get("filename") if email_document else None},
+                "entitlement_term_unknown",
+                "order",
+                order_id,
+                payload={"raw_name": raw_plan, "sku": plan.get("sku"), "kind": plan.get("kind")},
             )
             review_ids.append(rid)
+            issues.append("entitlement_term_unknown")
+            continue
+        products = store.line_items(order_id)
+        if not products:
+            rid = store.add_review("extraction", "entitlement_target_missing", "order", order_id, payload={"raw_name": raw_plan})
+            review_ids.append(rid)
+            issues.append("entitlement_target_missing")
+            continue
+        target = products[0]
+        ambiguous = len(products) > 1
+        if len(products) > 1:
+            plan_words = set(re.findall(r"[a-z]{4,}", raw_plan.lower())) - plan_stopwords
+            best_score, best_item = 0, products[0]
+            for prod in products:
+                prod_words = set(re.findall(r"[a-z]{4,}", (prod.get("raw_name") or "").lower()))
+                score = len(plan_words & prod_words)
+                if score > best_score:
+                    best_score, best_item = score, prod
+            if best_score > 0:
+                target, ambiguous = best_item, False
+        ent = add_entitlement(
+            store,
+            target["id"],
+            plan["kind"],
+            plan.get("provider"),
+            int(term),
+            start_anchor="purchase",
+            clause=clause,
+            source="invoice_line_item",
+            needs_review=ambiguous,
+            actor=actor,
+        )
+        summary["entitlements_created"].append(ent["id"])
+        store.audit(
+            actor,
+            "entitlement.auto_detected",
+            "entitlement",
+            ent["id"],
+            {"line_item_id": target["id"], "kind": plan["kind"], "term_months": term, "raw_name": raw_plan, "ambiguous_target": ambiguous},
+        )
+        if ambiguous:
+            rid = store.add_review(
+                "extraction",
+                "entitlement_target_ambiguous",
+                "entitlement",
+                ent["id"],
+                payload={"raw_name": raw_plan, "product_candidates": [p["raw_name"] for p in products], "attached_to": target["id"]},
+            )
+            review_ids.append(rid)
+            issues.append("entitlement_target_ambiguous")
 
     if merchant == "unknown":
         rid = store.add_review("extraction", "unsupported_merchant", "order", order_id, payload={"order_ref": order_id})
@@ -383,6 +458,7 @@ def _persist_extraction(
     changed = bool(
         summary["order_created"]
         or summary["line_items_created"]
+        or summary["entitlements_created"]
         or summary["delivery_events_added"]
         or summary["documents_added"]
         or summary["deadlines_created"]

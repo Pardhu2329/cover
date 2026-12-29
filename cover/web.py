@@ -32,8 +32,11 @@ def _today(as_of: Any = None) -> date:
     return date.fromisoformat(str(as_of)[:10])
 
 
-def _base_ctx(store: Store) -> dict[str, Any]:
-    return {"nav_open_reviews": store.scalar("SELECT COUNT(*) FROM review_items WHERE state='open'") or 0}
+def _base_ctx(store: Store, active: str = "") -> dict[str, Any]:
+    return {
+        "nav_open_reviews": store.scalar("SELECT COUNT(*) FROM review_items WHERE state='open'") or 0,
+        "active_nav": active,
+    }
 
 
 def render_dashboard(store: Store, *, as_of: Any = None) -> str:
@@ -46,6 +49,7 @@ def render_dashboard(store: Store, *, as_of: Any = None) -> str:
         "pending_policy_events": store.scalar("SELECT COUNT(*) FROM policy_change_events WHERE review_state='pending'") or 0,
         "pending_reminders": store.scalar("SELECT COUNT(*) FROM reminders WHERE state='pending'") or 0,
         "claims": store.scalar("SELECT COUNT(*) FROM claims") or 0,
+        "policy_versions": store.scalar("SELECT COUNT(*) FROM policy_versions") or 0,
     }
     deadlines = store.current_deadlines()
     for d in deadlines:
@@ -58,14 +62,14 @@ def render_dashboard(store: Store, *, as_of: Any = None) -> str:
             d["days_left"] = None
     claims = store.all("SELECT * FROM claims ORDER BY created_at DESC LIMIT 5")
     tpl = _env.get_template("dashboard.html")
-    return tpl.render(**_base_ctx(store), counts=counts, deadlines=deadlines, claims=claims)
+    return tpl.render(**_base_ctx(store, "dashboard"), counts=counts, deadlines=deadlines, claims=claims)
 
 
 def render_reviews(store: Store) -> str:
     reviews = store.open_reviews()
     events = list_policy_events(store, state="pending")
     tpl = _env.get_template("reviews.html")
-    return tpl.render(**_base_ctx(store), reviews=reviews, events=events)
+    return tpl.render(**_base_ctx(store, "reviews"), reviews=reviews, events=events)
 
 
 def render_deadline(store: Store, deadline_id: str, *, as_of: Any = None) -> str | None:
@@ -83,7 +87,7 @@ def render_deadline(store: Store, deadline_id: str, *, as_of: Any = None) -> str
             audit.append(a)
     trace = loads(row.get("rule_trace"), {})
     tpl = _env.get_template("deadline.html")
-    return tpl.render(**_base_ctx(store), deadline=row, versions=versions, line_item=line_item, audit=audit, trace_json=pretty_json(trace))
+    return tpl.render(**_base_ctx(store, "dashboard"), deadline=row, versions=versions, line_item=line_item, audit=audit, trace_json=pretty_json(trace))
 
 
 def render_policies(store: Store, *, as_of: Any = None) -> str:
@@ -92,13 +96,13 @@ def render_policies(store: Store, *, as_of: Any = None) -> str:
     for r in rows:
         r["stale"] = is_stale(r, today)
     tpl = _env.get_template("policies.html")
-    return tpl.render(**_base_ctx(store), policies=rows)
+    return tpl.render(**_base_ctx(store, "policies"), policies=rows)
 
 
 def render_audit(store: Store, limit: int = 200) -> str:
     events = store.audit_list(limit=limit)
     tpl = _env.get_template("audit.html")
-    return tpl.render(**_base_ctx(store), events=events)
+    return tpl.render(**_base_ctx(store, "audit"), events=events)
 
 
 class CoverRequestHandler(BaseHTTPRequestHandler):

@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import bisect
 import math
-from typing import Iterable, Sequence
+from typing import Any, Iterable, Sequence
+
+from ..util import utcnow
 
 DEFAULT_BIN_EDGES = (0.0, 0.5, 0.75, 0.85, 0.9, 0.95, 0.99, 1.0000001)
 
@@ -121,3 +123,50 @@ class IsotonicCalibrator:
 
     def predict_many(self, scores: Iterable[float]) -> list[float]:
         return [self.predict(s) for s in scores]
+
+
+def build_calibration_artifact(
+    pairs: Iterable[tuple[float, bool]],
+    *,
+    corpus: str,
+    as_of: str,
+    min_n: int = GATES["field_min_n"],
+    silent_errors: int = 0,
+) -> dict[str, Any]:
+    """Build a calibration artifact (bins + isotonic map) from held-out observations.
+
+    ``usable_for_auto_accept`` only becomes True when there are at least ``min_n``
+    observations, zero silent errors, and observed accuracy meets the 99% bar.
+    Small/synthetic corpora therefore produce a clearly-marked preview artifact.
+    """
+    pairs = [(float(c), bool(ok)) for c, ok in pairs]
+    bins = reliability_bins(pairs)
+    blocks: list[dict[str, Any]] = []
+    if pairs:
+        cal = IsotonicCalibrator().fit([p[0] for p in pairs], [1 if p[1] else 0 for p in pairs])
+        blocks = [{"x_min": b["x_min"], "x_max": b["x_max"], "value": round(b["value"], 4), "n": b["count"]} for b in cal.blocks]
+    n = len(pairs)
+    correct = sum(1 for _, ok in pairs if ok)
+    observed = round(correct / n, 4) if n else None
+    usable = bool(n >= min_n and silent_errors == 0 and observed is not None and observed >= 0.99)
+    return {
+        "schema": 1,
+        "generated_at": utcnow(),
+        "corpus": corpus,
+        "as_of": as_of,
+        "scope": "pooled field checks with raw confidence",
+        "n": n,
+        "correct": correct,
+        "observed_accuracy": observed,
+        "silent_errors": silent_errors,
+        "min_n_for_auto_accept": min_n,
+        "usable_for_auto_accept": usable,
+        "bins": bins,
+        "isotonic_blocks": blocks,
+        "note": (
+            "Preview artifact: not enough held-out observations and/or silent errors present; "
+            "do not use for auto-accept. Collect a consented real holdout corpus and re-run `cover eval`."
+            if not usable
+            else "Artifact meets minimum size/accuracy criteria; feed into per-segment auto-accept routing."
+        ),
+    }

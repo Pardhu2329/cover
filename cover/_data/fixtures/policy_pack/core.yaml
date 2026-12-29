@@ -1,0 +1,127 @@
+# COVER policy pack v1 — curated, versioned, citation-backed rules.
+# NOTE: rules here are demo policy data for the reference implementation and
+# must be re-verified against live merchant policy pages before real use.
+# Every version carries a source_url, quoted citation, snapshot path and
+# verified_on + ttl_days (staleness boundary).
+pack_version: 1
+policies:
+  - key: amazon_in:general
+    merchant: amazon_in
+    category: "*"
+    seller_type: "*"
+    precedence: 20
+    versions:
+      - version: 1
+        effective_from: "2025-01-01"
+        return_days: 10
+        return_type: refund
+        warranty_months: 12
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=returns"
+        citation: "Most items can be returned within 10 days of delivery for a refund."
+        snapshot_path: ../policy_snapshots/amazon_in_general_v1.html
+        verified_on: "2026-12-01"
+        ttl_days: 365
+
+  - key: amazon_in:audio_headphones
+    merchant: amazon_in
+    category: audio_headphones
+    seller_type: marketplace
+    precedence: 80
+    versions:
+      - version: 1
+        effective_from: "2025-01-01"
+        return_days: 7
+        return_type: replacement_only
+        warranty_months: 12
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=headphones"
+        citation: "Headphones are eligible for replacement only within 7 days of delivery."
+        snapshot_path: ../policy_snapshots/amazon_in_audio_headphones_v1.html
+        verified_on: "2026-12-01"
+        ttl_days: 365
+      - version: 2
+        effective_from: "2027-01-01"
+        return_days: 10
+        return_type: refund
+        replacement_days: 10
+        warranty_months: 12
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=headphones"
+        citation: "Headphones may be returned within 10 days of delivery for a refund or replacement."
+        snapshot_path: ../policy_snapshots/amazon_in_audio_headphones_v2.html
+        verified_on: "2026-12-01"
+        ttl_days: 365
+        change_reason: "Policy update effective 2027-01-01: 10-day refund/replacement window"
+
+  - key: amazon_in:laptops
+    merchant: amazon_in
+    category: laptops
+    seller_type: marketplace
+    precedence: 80
+    versions:
+      - version: 1
+        effective_from: "2025-01-01"
+        return_days: 7
+        return_type: refund
+        warranty_months: 12
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=laptops"
+        citation: "Laptops may be returned within 7 days of delivery for a refund. Manufacturer warranty is 12 months from delivery."
+        snapshot_path: ../policy_snapshots/amazon_in_laptops_v1.html
+        verified_on: "2026-12-01"
+        ttl_days: 365
+
+  - key: flipkart:general
+    merchant: flipkart
+    category: "*"
+    seller_type: "*"
+    precedence: 20
+    versions:
+      - version: 1
+        effective_from: "2025-01-01"
+        return_days: 7
+        return_type: replacement_only
+        warranty_months: 6
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy"
+        citation: "Most products are eligible for replacement within 7 days of delivery."
+        snapshot_path: ../policy_snapshots/flipkart_general_v1.html
+        verified_on: "2026-12-01"
+        ttl_days: 365
+
+  - key: flipkart:mobile_phones
+    merchant: flipkart
+    category: mobile_phones
+    seller_type: marketplace
+    precedence: 80
+    versions:
+      - version: 1
+        effective_from: "2025-01-01"
+        return_days: 7
+        return_type: replacement_only
+        warranty_months: 12
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy-mobiles"
+        citation: "Mobiles are eligible for replacement within 7 days of delivery. Manufacturer warranty is 12 months from delivery."
+        snapshot_path: ../policy_snapshots/flipkart_mobile_phones_v1.html
+        verified_on: "2026-12-01"
+        ttl_days: 365
+
+  - key: myntra:general
+    merchant: myntra
+    category: "*"
+    seller_type: "*"
+    precedence: 20
+    versions:
+      - version: 1
+        effective_from: "2025-01-01"
+        return_days: 7
+        return_type: refund
+        warranty_months: null
+        start_anchor: delivery_date
+        source_url: "https://www.myntra.com/returns"
+        citation: "Most fashion items can be returned within 7 days of delivery."
+        snapshot_path: ../policy_snapshots/myntra_general_v1.html
+        verified_on: "2026-12-01"
+        ttl_days: 365

@@ -82,6 +82,62 @@ _ADJUSTMENT_RE = re.compile(
 )
 
 
+# Plan / warranty products are not physical products: they are entitlements.
+_PLAN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("adp", re.compile(r"\b(accidental\s+damage(?:\s+protection)?|adp|damage\s+protection(?:\s+plan)?|liquid\s+damage\s+protection)\b", re.I)),
+    ("seller", re.compile(r"\b(seller\s+warranty|seller\s+protection)\b", re.I)),
+    ("extended", re.compile(r"\b(extended\s+warranty|warranty\s+extension|extended\s+(?:care|protection)|care\s*pack|carepack)\b", re.I)),
+    ("paid_plan", re.compile(r"\b(protection\s+plan|care\s*\+|care\s+plus|service\s+plan|total\s+protection|premium\s+care)\b", re.I)),
+]
+_TERM_YEARS_RE = re.compile(r"(\d+)\s*-?\s*(?:years?|yrs?|yr|y)\b", re.I)
+_TERM_MONTHS_RE = re.compile(r"(\d+)\s*-?\s*(?:months?|mos?|mo)\b", re.I)
+
+
+def detect_plan_item(name: str) -> dict[str, Any] | None:
+    """Detect warranty / protection-plan invoice lines and extract kind + term.
+
+    Returns None for ordinary products. A plan line with no parseable term returns
+    term_months=None so the pipeline can flag it for review instead of inventing one.
+    """
+    text = name or ""
+    for kind, pattern in _PLAN_PATTERNS:
+        if pattern.search(text):
+            term_months: int | None = None
+            ym = _TERM_YEARS_RE.search(text)
+            mm = _TERM_MONTHS_RE.search(text)
+            candidates = []
+            if ym:
+                candidates.append((ym.start(), int(ym.group(1)) * 12))
+            if mm:
+                candidates.append((mm.start(), int(mm.group(1))))
+            if candidates:
+                candidates.sort()
+                term_months = candidates[0][1]
+            low = text.lower()
+            provider = None
+            if "applecare" in low or "apple care" in low:
+                provider = "Apple"
+            elif "samsung care" in low:
+                provider = "Samsung"
+            elif "careplus" in low or "care plus" in low:
+                provider = "CarePlus"
+            elif kind == "seller":
+                provider = "Marketplace Seller"
+            return {
+                "kind": kind,
+                "term_months": term_months,
+                "provider": provider,
+                "confidence": 0.85 if term_months else 0.7,
+                "needs_review": term_months is None,
+                "matched_keyword": pattern.search(text).group(0),
+            }
+    return None
+
+
+def _plan_specificity_ok(plan: dict[str, Any]) -> bool:
+    return bool(plan.get("term_months"))
+
+
 def parse_flexible_date(token: str | None) -> str | None:
     """Parse common invoice date formats → ISO date string (or None)."""
     if not token:
@@ -304,16 +360,34 @@ def extract_invoice(
     region = "IN" if merchant in SUPPORTED_MERCHANTS else None
 
     email_kind = classify_email(subject, text, attachment_names)
-    line_items = extract_line_items(text)
-    if not line_items and email_kind in ("invoice", "order_confirmation"):
-        issues.append("no_line_items_extracted")
-    if merchant == "unknown":
-        issues.append("unsupported_merchant")
-    if line_items and total_cents is not None:
-        items_sum = sum(int(i.get("unit_price_cents") or 0) * int(i.get("quantity") or 1) for i in line_items)
+    raw_items = extract_line_items(text)
+    # Arithmetic check uses ALL charged lines (products + plans) before splitting.
+    if raw_items and total_cents is not None:
+        items_sum = sum(int(i.get("unit_price_cents") or 0) * int(i.get("quantity") or 1) for i in raw_items)
         if items_sum != total_cents and not _ADJUSTMENT_RE.search(text):
             issues.append("total_mismatch")
             evidenced["totals_check"] = f"items sum {items_sum} cents != invoice total {total_cents} cents"
+    line_items: list[dict[str, Any]] = []
+    entitlements: list[dict[str, Any]] = []
+    for item in raw_items:
+        plan = detect_plan_item(item["raw_name"])
+        if plan is not None:
+            entitlements.append(
+                {
+                    **plan,
+                    "raw_name": item["raw_name"],
+                    "sku": item.get("sku"),
+                    "price_cents": item.get("unit_price_cents"),
+                    "quantity": item.get("quantity", 1),
+                    "evidence": item.get("evidence"),
+                }
+            )
+        else:
+            line_items.append(item)
+    if not line_items and email_kind in ("invoice", "order_confirmation") and not entitlements:
+        issues.append("no_line_items_extracted")
+    if merchant == "unknown":
+        issues.append("unsupported_merchant")
 
     email_kind = classify_email(subject, text, attachment_names)
     return {
@@ -330,6 +404,7 @@ def extract_invoice(
         "seller_type": seller_type,
         "region": region,
         "line_items": line_items,
+        "entitlements": entitlements,
         "confidences": confidences,
         "evidence": evidenced,
         "issues": issues,

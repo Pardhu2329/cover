@@ -27,7 +27,15 @@ cover = "cover.cli:main"
 include = ["cover*"]
 
 [tool.setuptools.package-data]
-cover = ["templates/*.html"]
+cover = [
+    "templates/*.html",
+    "_data/fixtures/policy_pack/*",
+    "_data/fixtures/policy_snapshots/*",
+    "_data/fixtures/emails/*",
+    "_data/fixtures/catalog/*",
+    "_data/fixtures/eval_corpus/*.json",
+    "_data/fixtures/eval_corpus/docs/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

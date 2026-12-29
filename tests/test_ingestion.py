@@ -305,6 +305,103 @@ def test_mbox_archive_ingestion_clusters_and_dedupes(store, tmp_path):
     assert after == before
 
 
+def test_invoice_plan_lines_become_entitlements_not_products(store):
+    from cover.entitlements import evaluate_entitlements, list_entitlements
+
+    data = eml_bytes(
+        "Amazon.in <order-update@amazon.in>",
+        "Order confirmed: 460-1111111-2222222",
+        "Order ID: 460-1111111-2222222\nOrder Date: 2026-12-01\nSold by: Appario Retail (marketplace)\n\n"
+        "1. Apple MacBook Air M2 Laptop (SKU: B0B3C2FQ2P)  Qty: 1  Price: Rs. 89,990.00\n"
+        "2. 1 Year Extended Warranty for Laptop (SKU: EXT-1YR)  Qty: 1  Price: Rs. 2,999.00\n"
+        "3. 2 Years Accidental Damage Protection (SKU: ADP-2YR)  Qty: 1  Price: Rs. 4,999.00\n"
+        "Total: Rs. 97,988.00\nDelivered on 2026-12-02\n",
+    )
+    r = ingest_eml_bytes(store, data, filename="laptop_with_plans.eml", as_of=AS_OF)
+    assert r["status"] == "ok", (r["status"], r["issues"], r["review_item_ids"])
+    assert r["issues"] == []
+    # only the laptop is a physical product line item
+    assert len(r["line_items_created"]) == 1
+    li = store.get_line_item(r["line_items_created"][0])
+    assert li["category"] == "laptops" and li["raw_name"].startswith("Apple MacBook Air")
+    assert store.scalar("SELECT COUNT(*) FROM line_items") == 1
+    # the two plan lines were attached to the laptop as entitlements
+    assert len(r["entitlements_created"]) == 2
+    ents = {e["kind"]: e for e in list_entitlements(store, li["id"])}
+    assert set(ents) == {"extended", "adp"}
+    assert ents["extended"]["term_months"] == 12 and ents["adp"]["term_months"] == 24
+    assert ents["extended"]["needs_review"] == 0 and ents["adp"]["needs_review"] == 0
+    assert ents["extended"]["source"] == "invoice_line_item"
+    assert "1 Year Extended Warranty" in ents["extended"]["clause"]
+    assert "2 Years Accidental Damage Protection" in ents["adp"]["clause"]
+
+    # the auto-detected entitlements feed the existing eligibility matrix
+    defect = evaluate_entitlements(store, li["id"], "defect", incident_month=8)
+    assert defect["recommended_kinds"] == ["extended"]
+    matrix = {m["kind"]: m for m in defect["matrix"]}
+    assert matrix["extended"]["eligible"] == "eligible" and matrix["adp"]["eligible"] == "excluded"
+    accidental = evaluate_entitlements(store, li["id"], "accidental", incident_month=5)
+    assert accidental["recommended_kinds"] == ["adp"]
+
+    # re-ingest is a no-op; entitlements are not duplicated
+    r2 = ingest_eml_bytes(store, data, filename="laptop_with_plans.eml", as_of=AS_OF)
+    assert r2["status"] == "no_changes"
+    assert store.scalar("SELECT COUNT(*) FROM entitlements") == 2
+
+
+def test_plan_line_with_unknown_term_is_flagged_not_invented(store):
+    data = eml_bytes(
+        "Amazon.in <order-update@amazon.in>",
+        "Order confirmed: 461-1111111-2222222",
+        "Order ID: 461-1111111-2222222\nOrder Date: 2026-12-01\nSold by: Appario Retail (marketplace)\n\n"
+        "1. Apple MacBook Air M2 Laptop (SKU: B0B3C2FQ2P)  Qty: 1  Price: Rs. 89,990.00\n"
+        "2. Extended Warranty for Laptop (SKU: EXT-X)  Qty: 1  Price: Rs. 1,999.00\n"
+        "Total: Rs. 91,989.00\nDelivered on 2026-12-02\n",
+    )
+    r = ingest_eml_bytes(store, data, filename="plan_no_term.eml", as_of=AS_OF)
+    assert r["status"] == "needs_review"
+    assert "entitlement_term_unknown" in r["issues"]
+    assert store.scalar("SELECT COUNT(*) FROM entitlements") == 0  # no invented 12-month term
+    assert store.scalar("SELECT COUNT(*) FROM line_items") == 1
+    review = [x for x in store.open_reviews("extraction") if x["reason"] == "entitlement_term_unknown"]
+    assert len(review) == 1 and "Extended Warranty for Laptop" in review[0]["payload"]
+
+
+def test_plan_line_on_multi_product_invoice_uses_name_match_or_flags(store):
+    # plan mentions "Laptop" → attaches to the laptop, not the first (headphones) item
+    data = eml_bytes(
+        "Amazon.in <order-update@amazon.in>",
+        "Order confirmed: 462-1111111-2222222",
+        "Order ID: 462-1111111-2222222\nOrder Date: 2026-12-01\nSold by: Appario Retail (marketplace)\n\n"
+        "1. Sony WH-1000XM5 Wireless Headphones (SKU: B09XS7JWHH)  Qty: 1  Price: Rs. 24,990.00\n"
+        "2. Apple MacBook Air M2 Laptop (SKU: B0B3C2FQ2P)  Qty: 1  Price: Rs. 89,990.00\n"
+        "3. 2 Year Extended Warranty for Laptop (SKU: EXT-2YR)  Qty: 1  Price: Rs. 3,999.00\n"
+        "Total: Rs. 1,18,979.00\nDelivered on 2026-12-02\n",
+    )
+    r = ingest_eml_bytes(store, data, filename="multi_with_plan.eml", as_of=AS_OF)
+    assert r["status"] == "ok", (r["issues"], r["review_item_ids"])
+    assert len(r["entitlements_created"]) == 1
+    ent = store.one("SELECT * FROM entitlements WHERE id=?", (r["entitlements_created"][0],))
+    laptop = [li for li in store.line_items(r["order_id"]) if li["category"] == "laptops"][0]
+    assert ent["line_item_id"] == laptop["id"] and ent["term_months"] == 24 and ent["needs_review"] == 0
+
+    # a plan with no product keyword on a multi-product invoice attaches provisionally and asks for review
+    data2 = eml_bytes(
+        "Amazon.in <order-update@amazon.in>",
+        "Order confirmed: 463-1111111-2222222",
+        "Order ID: 463-1111111-2222222\nOrder Date: 2026-12-01\nSold by: Appario Retail (marketplace)\n\n"
+        "1. Sony WH-1000XM5 Wireless Headphones (SKU: B09XS7JWHH)  Qty: 1  Price: Rs. 24,990.00\n"
+        "2. Apple MacBook Air M2 Laptop (SKU: B0B3C2FQ2P)  Qty: 1  Price: Rs. 89,990.00\n"
+        "3. 1 Year Protection Plan (SKU: PROT-1YR)  Qty: 1  Price: Rs. 2,999.00\n"
+        "Total: Rs. 1,17,979.00\nDelivered on 2026-12-02\n",
+    )
+    r2 = ingest_eml_bytes(store, data2, filename="multi_ambiguous_plan.eml", as_of=AS_OF)
+    assert r2["status"] == "needs_review"
+    assert "entitlement_target_ambiguous" in r2["issues"]
+    ent2 = store.one("SELECT * FROM entitlements WHERE id=?", (r2["entitlements_created"][0],))
+    assert ent2["kind"] == "paid_plan" and ent2["term_months"] == 12 and ent2["needs_review"] == 1
+
+
 def test_invoice_no_fallback_matches_existing_order_and_links_doc(store, tmp_path):
     # 1) Invoice PDF creates the order (has order id + invoice no, no delivery date yet)
     doc = pymupdf.open()

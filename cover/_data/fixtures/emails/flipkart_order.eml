@@ -1,0 +1,16 @@
+From: Flipkart <noreply@flipkart.com>
+To: customer@example.com
+Subject: Order confirmed: OD123456789012345678
+Date: Sun, 20 Dec 2026 11:05:00 +0530
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Order ID: OD123456789012345678
+Order Date: 2026-12-20
+Sold by: SuperComNet (marketplace)
+
+1. Samsung Galaxy S24 5G (SKU: FLP-S24-BLK)  Qty: 1  Price: Rs. 69,999.00
+Total: Rs. 69,999.00
+
+Delivered on 2026-12-22

@@ -1,21 +1,44 @@
 {% extends "base.html" %}
 {% block title %}COVER · Audit{% endblock %}
 {% block content %}
-<h1>Audit trail</h1>
-<p class="sub">Append-only events: policy imports, ingestion, deadline versions, overrides, corrections, policy change reviews, reminder sends and claim actions.</p>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Append-only log</p>
+    <h1>Audit trail</h1>
+    <p class="lede">Policy imports, ingestion, deadline versions, overrides, corrections, policy change reviews, reminder sends and claim actions — recorded with actor, time and details. Nothing is silently overwritten.</p>
+  </div>
+  <div class="head-actions">
+    <span class="hero-chip" style="background:#f4f1ea; color:var(--ink-2); border-color:var(--line);">Latest {{ events|length }} events</span>
+  </div>
+</header>
+
 <div class="panel">
+{% if events %}
+<div class="table-wrap">
 <table>
   <thead><tr><th>#</th><th>When (UTC)</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
   <tbody>
   {% for a in events %}
     <tr>
-      <td>{{ a.id }}</td><td class="small">{{ a.at }}</td><td>{{ a.actor }}</td><td><code>{{ a.action }}</code></td>
-      <td class="small"><code>{{ a.entity_type or '' }}:{{ a.entity_id or '' }}</code></td>
-      <td class="small"><code>{{ (a.details or '')[:300] }}</code></td>
+      <td class="muted small">{{ a.id }}</td>
+      <td class="small muted nowrap">{{ a.at }}</td>
+      <td><strong style="font-weight:600;">{{ a.actor }}</strong></td>
+      <td>
+        <span class="audit-action {% if 'overridden' in a.action or 'correction' in a.action or 'superseded' in a.action %}warn{% elif 'approved' in a.action or 'sent' in a.action or 'resolved' in a.action or 'created' in a.action %}good{% elif 'unresolved' in a.action or 'rejected' in a.action or 'failed' in a.action %}bad{% elif 'policy' in a.action or 'detected' in a.action %}flag{% endif %}">{{ a.action }}</span>
+      </td>
+      <td class="small"><span class="mono">{{ a.entity_type or '' }}{% if a.entity_id %}:{{ a.entity_id }}{% endif %}</span></td>
+      <td class="small"><span class="mono" style="color:#64748b;">{{ (a.details or '')[:260] }}</span></td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
-{% if not events %}<div class="empty">No audit events yet.</div>{% endif %}
+</div>
+{% else %}
+  <div class="empty">
+    <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+    <h3>No audit events yet</h3>
+    <p>Once you import a policy pack, add a purchase or ingest receipts, every action will appear here.</p>
+  </div>
+{% endif %}
 </div>
 {% endblock %}

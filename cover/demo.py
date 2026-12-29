@@ -20,14 +20,15 @@ from .policies import import_policy_pack
 from .reminders import run_fault_injection_demo
 from .store import Store
 
-ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / "fixtures" / "policy_pack" / "core.yaml"
-SNAPS = ROOT / "fixtures" / "policy_snapshots"
+from .paths import default_pack_path, fixtures_root
+
+def _snaps():
+    return fixtures_root() / "policy_snapshots"
 
 
 def _new_store() -> Store:
     s = Store(":memory:")
-    import_policy_pack(s, str(PACK))
+    import_policy_pack(s, str(default_pack_path()))
     return s
 
 
@@ -110,8 +111,8 @@ def run_kernel_demo() -> list[str]:
     lines.append(f"[3] Unknown category -> status {d3['RETURN']['status']}, conservative general date {d3['RETURN']['due_date']} labelled with a review item (never silently guessed)")
 
     # 4. Policy change: redesign → no event; real change → event → review → new version → new purchase only
-    redesign = check_policy_source(s, "amazon_in:audio_headphones@v2", str(SNAPS / "amazon_in_audio_headphones_v2_redesign.html"))
-    changed = check_policy_source(s, "amazon_in:audio_headphones@v2", str(SNAPS / "amazon_in_audio_headphones_v2_changed.html"))
+    redesign = check_policy_source(s, "amazon_in:audio_headphones@v2", str(_snaps() / "amazon_in_audio_headphones_v2_redesign.html"))
+    changed = check_policy_source(s, "amazon_in:audio_headphones@v2", str(_snaps() / "amazon_in_audio_headphones_v2_changed.html"))
     approved = review_policy_event(s, changed["event_id"], approve=True, reviewer="policy-ops")
     v3 = approved["new_version"]
     checks["redesign_no_event"] = redesign["classification"] == "no_change" and redesign["event_id"] is None
@@ -176,7 +177,7 @@ def run_policy_change_demo() -> list[str]:
     lines.append(f"before: existing purchase Q13-OLD pinned to v2 -> RETURN {old_ret['due_date']} (10 days after 2027-02-03), status {old_ret['status']}")
 
     # 1. Detection
-    det = check_policy_source(s, "amazon_in:audio_headphones@v2", str(SNAPS / "amazon_in_audio_headphones_v2_changed.html"))
+    det = check_policy_source(s, "amazon_in:audio_headphones@v2", str(_snaps() / "amazon_in_audio_headphones_v2_changed.html"))
     checks["detected_pending_event"] = det["classification"] == "material_change" and det["event"]["review_state"] == "pending"
     lines.append(f"detect: classification={det['classification']} event={det['event_id']} state=pending proposed_effective_from={det['event']['proposed_effective_from']}")
     for ch in det["changes"]:

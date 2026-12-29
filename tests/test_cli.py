@@ -326,6 +326,56 @@ def test_eval_and_reviews_cli(runner, tmp_path):
     assert "NEEDS_CONFIRMATION" in r.output or "RESOLVED" in r.output
 
 
+def test_catalog_and_product_correction_cli(runner, tmp_path):
+    db = tmp_path / "cli.db"
+    r = invoke(runner, db, "init", "--pack", str(PACK))
+    assert r.exit_code == 0 and "Imported 5 catalogue entries" in r.output
+    r = invoke(runner, db, "catalog", "list")
+    assert "Sony WH-1000XM5 Wireless Headphones" in r.output and "audio_headphones" in r.output
+    r = invoke(runner, db, "product", "normalize", "--name", "SONY wh1000xm5 headset", "--sku", "b09xs7jwhh")
+    import json as _json
+
+    norm = _json.loads(r.output)
+    assert norm["match_method"] == "sku_exact" and norm["category"] == "audio_headphones" and norm["needs_review"] is False
+    r = invoke(runner, db, "catalog", "add", "--name", "Acme Fridge 300L", "--category", "appliances", "--sku", "ACM-FR300", "--model", "FR300")
+    assert "catalogue entry" in r.output
+    r = invoke(runner, db, "catalog", "list")
+    assert "Acme Fridge 300L" in r.output
+
+    # ingest an unknown product → flagged; then correct it through the CLI
+    from email.message import EmailMessage
+
+    msg = EmailMessage()
+    msg["From"] = "Amazon.in <order-update@amazon.in>"
+    msg["To"] = "me@example.com"
+    msg["Subject"] = "Order confirmed: 490-1111111-2222222"
+    msg.set_content(
+        "Order ID: 490-1111111-2222222\nOrder Date: 2026-12-12\nSold by: Appario Retail (marketplace)\n\n"
+        "1. Mystery Gadget Deluxe (SKU: MYS-9)  Qty: 1  Price: Rs. 45,000.00\nTotal: Rs. 45,000.00\nDelivered on 2026-12-14\n"
+    )
+    eml = tmp_path / "mystery.eml"
+    eml.write_bytes(msg.as_bytes())
+    r = invoke(runner, db, "ingest", str(eml), "--as-of", AS_OF)
+    assert r.exit_code == 0 and "needs_review" in r.output
+    s = Store(str(db))
+    li_id = s.scalar("SELECT id FROM line_items")
+    old_ret = s.current_deadline(li_id, "RETURN")
+    s.close()
+    assert old_ret["status"] == "NEEDS_CONFIRMATION"
+
+    r = invoke(runner, db, "product", "correct", "--line-item", li_id, "--category", "laptops", "--product-name", "Mystery Laptop", "--as-of", AS_OF)
+    assert r.exit_code == 0, r.output
+    assert "corrected line item" in r.output and "remembered correction pcor_" in r.output
+    assert "2026-12-21 [RESOLVED] amazon_in:laptops@v1" in r.output
+    s = Store(str(db))
+    cur = s.current_deadline(li_id, "RETURN")
+    assert cur["due_date"] == "2026-12-21" and cur["status"] == "RESOLVED" and cur["supersedes_id"] == old_ret["id"]
+    assert s.get_deadline(old_ret["id"])["status"] == "NEEDS_CONFIRMATION"
+    s.close()
+    r = invoke(runner, db, "product", "corrections")
+    assert "Mystery Laptop" in r.output and "laptops" in r.output
+
+
 def test_demo_commands(runner, tmp_path):
     r = invoke(runner, None if False else tmp_path / "x.db", "demo", "kernel") if False else runner.invoke(cli, ["demo", "kernel"], catch_exceptions=False)
     assert r.exit_code == 0 and "ALL CHECKS PASSED" in r.output

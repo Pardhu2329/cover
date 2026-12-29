@@ -1,6 +1,300 @@
 {
   "as_of": "2026-12-30",
   "calibration": {
+    "artifact": {
+      "as_of": "2026-12-30",
+      "bins": [
+        {
+          "correct": 29,
+          "gap": -0.0403,
+          "high": 0.99,
+          "low": 0.95,
+          "mean_confidence": 0.9597,
+          "n": 29,
+          "observed_accuracy": 1.0
+        },
+        {
+          "correct": 14,
+          "gap": -0.01,
+          "high": 1.0,
+          "low": 0.99,
+          "mean_confidence": 0.99,
+          "n": 14,
+          "observed_accuracy": 1.0
+        }
+      ],
+      "corpus": "fixtures/eval_corpus",
+      "correct": 43,
+      "generated_at": "2026-12-29T19:41:31+00:00",
+      "isotonic_blocks": [
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.95,
+          "x_min": 0.95
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.96,
+          "x_min": 0.96
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.96,
+          "x_min": 0.96
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.96,
+          "x_min": 0.96
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.96,
+          "x_min": 0.96
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.96,
+          "x_min": 0.96
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.96,
+          "x_min": 0.96
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.96,
+          "x_min": 0.96
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.96,
+          "x_min": 0.96
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.97,
+          "x_min": 0.97
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.97,
+          "x_min": 0.97
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.97,
+          "x_min": 0.97
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.97,
+          "x_min": 0.97
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.97,
+          "x_min": 0.97
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.97,
+          "x_min": 0.97
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.97,
+          "x_min": 0.97
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.98,
+          "x_min": 0.98
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.98,
+          "x_min": 0.98
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        },
+        {
+          "n": 1,
+          "value": 1.0,
+          "x_max": 0.99,
+          "x_min": 0.99
+        }
+      ],
+      "min_n_for_auto_accept": 300,
+      "n": 43,
+      "note": "Preview artifact: not enough held-out observations and/or silent errors present; do not use for auto-accept. Collect a consented real holdout corpus and re-run `cover eval`.",
+      "observed_accuracy": 1.0,
+      "schema": 1,
+      "scope": "pooled field checks with raw confidence",
+      "silent_errors": 0,
+      "usable_for_auto_accept": false
+    },
     "bins": [
       {
         "correct": 29,
@@ -392,7 +686,7 @@
       "expected_outcome": "auto",
       "file": "h01_amazon_laptop.eml",
       "issues": [],
-      "order_id": "ord_80478e038de6",
+      "order_id": "ord_2fd016950543",
       "review_reasons": [],
       "summary_status": "ok"
     },
@@ -499,7 +793,7 @@
       "expected_outcome": "auto",
       "file": "h02_amazon_speaker_invoice.eml",
       "issues": [],
-      "order_id": "ord_288bf57501c6",
+      "order_id": "ord_2ddb7d34d8d2",
       "review_reasons": [],
       "summary_status": "ok"
     },
@@ -599,7 +893,7 @@
       "expected_outcome": "auto",
       "file": "h03_flipkart_phone.eml",
       "issues": [],
-      "order_id": "ord_d7573f8231c4",
+      "order_id": "ord_48ec391f260c",
       "review_reasons": [],
       "summary_status": "ok"
     },
@@ -693,7 +987,7 @@
       "expected_outcome": "flagged",
       "file": "h04_myntra_fashion.eml",
       "issues": [],
-      "order_id": "ord_b843eecc2b98",
+      "order_id": "ord_c2170a11c83a",
       "review_reasons": [
         "category_unknown"
       ],
@@ -816,7 +1110,7 @@
         "unsupported_merchant",
         "no_policy"
       ],
-      "order_id": "ord_c3fdb7f98599",
+      "order_id": "ord_357e034141c1",
       "review_reasons": [
         "category_unknown",
         "unsupported_merchant"
@@ -870,7 +1164,7 @@
       "issues": [
         "no_line_items_extracted"
       ],
-      "order_id": "ord_5db9aafcf3eb",
+      "order_id": "ord_579ccf9011ba",
       "review_reasons": [
         "no_line_items_extracted"
       ],
@@ -979,7 +1273,7 @@
       "expected_outcome": "auto",
       "file": "h08_flipkart_pdf_invoice.eml",
       "issues": [],
-      "order_id": "ord_8474a7d24c4d",
+      "order_id": "ord_0fdae2221554",
       "review_reasons": [],
       "summary_status": "ok"
     }

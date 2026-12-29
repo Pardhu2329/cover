@@ -1,0 +1,294 @@
+{
+  "as_of": "2026-12-30",
+  "bins": [
+    {
+      "correct": 29,
+      "gap": -0.0403,
+      "high": 0.99,
+      "low": 0.95,
+      "mean_confidence": 0.9597,
+      "n": 29,
+      "observed_accuracy": 1.0
+    },
+    {
+      "correct": 14,
+      "gap": -0.01,
+      "high": 1.0,
+      "low": 0.99,
+      "mean_confidence": 0.99,
+      "n": 14,
+      "observed_accuracy": 1.0
+    }
+  ],
+  "corpus": "fixtures/eval_corpus",
+  "correct": 43,
+  "generated_at": "2026-12-29T19:41:31+00:00",
+  "isotonic_blocks": [
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.95,
+      "x_min": 0.95
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.96,
+      "x_min": 0.96
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.96,
+      "x_min": 0.96
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.96,
+      "x_min": 0.96
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.96,
+      "x_min": 0.96
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.96,
+      "x_min": 0.96
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.96,
+      "x_min": 0.96
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.96,
+      "x_min": 0.96
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.96,
+      "x_min": 0.96
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.97,
+      "x_min": 0.97
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.97,
+      "x_min": 0.97
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.97,
+      "x_min": 0.97
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.97,
+      "x_min": 0.97
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.97,
+      "x_min": 0.97
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.97,
+      "x_min": 0.97
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.97,
+      "x_min": 0.97
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.98,
+      "x_min": 0.98
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.98,
+      "x_min": 0.98
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    },
+    {
+      "n": 1,
+      "value": 1.0,
+      "x_max": 0.99,
+      "x_min": 0.99
+    }
+  ],
+  "min_n_for_auto_accept": 300,
+  "n": 43,
+  "note": "Preview artifact: not enough held-out observations and/or silent errors present; do not use for auto-accept. Collect a consented real holdout corpus and re-run `cover eval`.",
+  "observed_accuracy": 1.0,
+  "schema": 1,
+  "scope": "pooled field checks with raw confidence",
+  "silent_errors": 0,
+  "usable_for_auto_accept": false
+}

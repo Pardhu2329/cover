@@ -1,0 +1,181 @@
+{
+  "description": "Synthetic holdout corpus for COVER evaluation harness (not real merchant data).",
+  "as_of": "2026-12-30",
+  "documents": [
+    {
+      "file": "h01_amazon_laptop.eml",
+      "expected": {
+        "outcome": "auto",
+        "merchant": "amazon_in",
+        "order_id": "405-1111111-1111111",
+        "ordered_at": "2026-12-05",
+        "delivered_at": "2026-12-07",
+        "total_cents": 8999000,
+        "invoice_no": null,
+        "line_items": [
+          {
+            "name_contains": "MacBook Air",
+            "sku": "B0B3C2FQ2P",
+            "category": "laptops",
+            "qty": 1,
+            "price_cents": 8999000
+          }
+        ],
+        "deadlines": {
+          "RETURN": "2026-12-14",
+          "WARRANTY": "2027-12-07"
+        }
+      }
+    },
+    {
+      "file": "h02_amazon_speaker_invoice.eml",
+      "expected": {
+        "outcome": "auto",
+        "merchant": "amazon_in",
+        "order_id": "406-2222222-2222222",
+        "invoice_no": "IN-2026-9001",
+        "ordered_at": "2026-12-16",
+        "delivered_at": "2026-12-18",
+        "total_cents": 449900,
+        "line_items": [
+          {
+            "name_contains": "Echo Dot",
+            "sku": "B09B8V1LZ3",
+            "category": "audio_headphones",
+            "qty": 1,
+            "price_cents": 449900
+          }
+        ],
+        "deadlines": {
+          "RETURN": "2026-12-25",
+          "WARRANTY": "2027-12-18"
+        }
+      }
+    },
+    {
+      "file": "h03_flipkart_phone.eml",
+      "expected": {
+        "outcome": "auto",
+        "merchant": "flipkart",
+        "order_id": "OD987654321098765432",
+        "ordered_at": "2026-12-20",
+        "delivered_at": "2026-12-22",
+        "total_cents": 6499900,
+        "line_items": [
+          {
+            "name_contains": "OnePlus 13",
+            "sku": "FLP-OP13-BLK",
+            "category": "mobile_phones",
+            "qty": 1,
+            "price_cents": 6499900
+          }
+        ],
+        "deadlines": {
+          "RETURN": "2026-12-29",
+          "WARRANTY": "2027-12-22"
+        }
+      }
+    },
+    {
+      "file": "h04_myntra_fashion.eml",
+      "expected": {
+        "outcome": "flagged",
+        "expected_flags": [
+          "category_unknown"
+        ],
+        "merchant": "myntra",
+        "order_id": "1234567890123",
+        "ordered_at": "2026-12-25",
+        "delivered_at": "2026-12-27",
+        "total_cents": 249900,
+        "line_items": [
+          {
+            "name_contains": "Jeans",
+            "sku": "MYN-JNS-32",
+            "category": null,
+            "qty": 1,
+            "price_cents": 249900
+          }
+        ],
+        "deadlines": {
+          "RETURN": "2027-01-03"
+        }
+      }
+    },
+    {
+      "file": "h05_amazon_missing_order_id.eml",
+      "expected": {
+        "outcome": "flagged",
+        "expected_flags": [
+          "missing_order_id"
+        ],
+        "merchant": "amazon_in",
+        "delivered_at": "2026-12-28",
+        "order_id": null
+      }
+    },
+    {
+      "file": "h06_unknown_merchant.eml",
+      "expected": {
+        "outcome": "flagged",
+        "expected_flags": [
+          "unsupported_merchant",
+          "category_unknown"
+        ],
+        "merchant": "unknown",
+        "order_id": "CR-2026-4455",
+        "ordered_at": "2026-12-10",
+        "delivered_at": "2026-12-12",
+        "total_cents": 5499000,
+        "line_items": [
+          {
+            "name_contains": "Smart TV",
+            "sku": "CR-LG55",
+            "category": null,
+            "qty": 1,
+            "price_cents": 5499000
+          }
+        ]
+      }
+    },
+    {
+      "file": "h07_amazon_shifted_layout.eml",
+      "expected": {
+        "outcome": "flagged",
+        "expected_flags": [
+          "no_line_items_extracted"
+        ],
+        "merchant": "amazon_in",
+        "order_id": "407-3333333-3333333",
+        "ordered_at": "2026-12-19",
+        "delivered_at": "2026-12-21",
+        "line_items": []
+      }
+    },
+    {
+      "file": "h08_flipkart_pdf_invoice.eml",
+      "expected": {
+        "outcome": "auto",
+        "merchant": "flipkart",
+        "order_id": "OD555555555555555555",
+        "invoice_no": "FK-INV-88221",
+        "ordered_at": "2026-12-22",
+        "delivered_at": "2026-12-24",
+        "total_cents": 6999900,
+        "line_items": [
+          {
+            "name_contains": "Samsung Galaxy S24",
+            "sku": "FLP-S24-BLK",
+            "category": "mobile_phones",
+            "qty": 1,
+            "price_cents": 6999900
+          }
+        ],
+        "deadlines": {
+          "RETURN": "2026-12-31",
+          "WARRANTY": "2027-12-24"
+        }
+      }
+    }
+  ]
+}

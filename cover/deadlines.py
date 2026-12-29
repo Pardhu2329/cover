@@ -396,6 +396,26 @@ def persist_drafts(
     return out
 
 
+def _review_flagged_drafts(
+    store: Store, order_id: str, line_item_id: str, drafts: list[dict[str, Any]], rows: list[dict[str, Any]]
+) -> None:
+    for draft, row in zip(drafts, rows):
+        if draft["status"] in ("NEEDS_CONFIRMATION", "CONFLICT"):
+            trace = draft.get("rule_trace") or {}
+            reason = str(trace.get("effective_status_reason") or draft["status"].lower())
+            payload = {
+                "order_id": order_id,
+                "line_item_id": line_item_id,
+                "deadline_version_id": row["id"],
+                "kind": draft["kind"],
+                "due_date": draft.get("due_date"),
+                "policy_version_id": draft.get("policy_version_id"),
+                "reason": reason,
+                "notice": draft.get("notice"),
+            }
+            store.add_review("deadline", reason, "deadline_version", row["id"], payload=payload)
+
+
 def compute_deadlines_for_order(
     store: Store,
     order_id: str,
@@ -440,27 +460,66 @@ def compute_deadlines_for_order(
         if result["drafts"]:
             rows = persist_drafts(store, order_id, li["id"], result["drafts"], actor=actor, supersedes=prev_by_kind if recompute else None)
             created.extend(rows)
-            for draft, row in zip(result["drafts"], rows):
-                if draft["status"] in ("NEEDS_CONFIRMATION", "CONFLICT"):
-                    trace = draft.get("rule_trace") or {}
-                    reason = str(trace.get("effective_status_reason") or draft["status"].lower())
-                    payload = {
-                        "order_id": order_id,
-                        "line_item_id": li["id"],
-                        "deadline_version_id": row["id"],
-                        "kind": draft["kind"],
-                        "due_date": draft.get("due_date"),
-                        "policy_version_id": draft.get("policy_version_id"),
-                        "reason": reason,
-                        "notice": draft.get("notice"),
-                    }
-                    store.add_review("deadline", reason, "deadline_version", row["id"], payload=payload)
+            _review_flagged_drafts(store, order_id, li["id"], result["drafts"], rows)
     return {
         "order_id": order_id,
         "created": created,
         "issues": issues,
         "deadlines": store.current_deadlines(order_id=order_id),
     }
+
+
+def recompute_line_item_deadlines(
+    store: Store, line_item_id: str, as_of: Any, actor: str = "system"
+) -> dict[str, Any]:
+    """Append fresh deadline versions for one line item after its facts changed.
+
+    Used when a human corrects a product category/identity. Old versions stay
+    immutable; pending reminders for superseded versions are cancelled and review
+    items tied to the superseded versions are resolved.
+    """
+    li = store.get_line_item(line_item_id)
+    if not li:
+        raise ValueError(f"line item not found: {line_item_id}")
+    order = store.get_order(li["order_id"])
+    if not order:
+        raise ValueError(f"order not found: {li['order_id']}")
+    current = store.current_deadlines(line_item_id=line_item_id)
+    prev_by_kind = {c["kind"]: c["id"] for c in current}
+    result = compute_draft_deadlines(store, order, li, as_of=as_of)
+    created: list[dict[str, Any]] = []
+    issues = list(result["issues"])
+    if result["drafts"]:
+        rows = persist_drafts(store, order["id"], line_item_id, result["drafts"], actor=actor, supersedes=prev_by_kind)
+        created.extend(rows)
+        _review_flagged_drafts(store, order["id"], line_item_id, result["drafts"], rows)
+        for old_id in prev_by_kind.values():
+            store.execute(
+                "UPDATE reminders SET state='cancelled', last_error=? WHERE deadline_version_id=? AND state='pending'",
+                ("superseded: line item facts corrected", old_id),
+            )
+            for rev in store.all("SELECT id FROM review_items WHERE state='open' AND entity_id=? AND kind='deadline'", (old_id,)):
+                store.resolve_review(rev["id"], "recomputed after line item correction")
+        store.audit(
+            actor,
+            "deadline.recomputed",
+            "line_item",
+            line_item_id,
+            {
+                "reason": "line_item_facts_corrected",
+                "superseded_deadline_ids": list(prev_by_kind.values()),
+                "created_deadline_ids": [r["id"] for r in created],
+            },
+        )
+    for issue in result["issues"]:
+        store.add_review(
+            "deadline",
+            issue["reason"],
+            "line_item",
+            line_item_id,
+            payload={"order_id": order["id"], "line_item_id": line_item_id, "facts": issue.get("facts")},
+        )
+    return {"created": created, "issues": issues, "deadlines": store.current_deadlines(line_item_id=line_item_id)}
 
 
 def explain_deadline(row: dict[str, Any]) -> str:

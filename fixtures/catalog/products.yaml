@@ -1,0 +1,35 @@
+# COVER demo product catalogue — synthetic entries for tests/demos.
+# In production, load your real catalogue (SKU/GTIN/model → canonical name + category).
+products:
+  - name: Sony WH-1000XM5 Wireless Headphones
+    sku: B09XS7JWHH
+    gtin: "4548736134760"
+    model: WH-1000XM5
+    brand: Sony
+    category: audio_headphones
+    aliases: ["Sony WH1000XM5", "WH-1000XM5"]
+  - name: Apple MacBook Air M2 Laptop
+    sku: B0B3C2FQ2P
+    model: MacBook Air M2
+    brand: Apple
+    category: laptops
+    aliases: ["MacBook Air M2", "Apple MacBook Air M2 13 inch"]
+  - name: Echo Dot (5th Gen) Smart Speaker
+    sku: B09B8V1LZ3
+    model: Echo Dot 5
+    brand: Amazon
+    category: audio_headphones
+    aliases: ["Echo Dot 5th Gen", "Echo Dot (5th Gen)"]
+  - name: Samsung Galaxy S24 5G
+    sku: FLP-S24-BLK
+    gtin: "8809974512004"
+    model: Galaxy S24
+    brand: Samsung
+    category: mobile_phones
+    aliases: ["Samsung Galaxy S24", "Galaxy S24 5G"]
+  - name: OnePlus 13 5G Smartphone
+    sku: FLP-OP13-BLK
+    model: OnePlus 13
+    brand: OnePlus
+    category: mobile_phones
+    aliases: ["OnePlus 13", "OnePlus 13 5G"]

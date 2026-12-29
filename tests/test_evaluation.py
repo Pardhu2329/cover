@@ -7,7 +7,7 @@ import shutil
 import pytest
 
 from cover.evaluation.harness import _gate_for, evaluate_corpus, render_markdown, run_evaluation
-from cover.evaluation.metrics import GATES, IsotonicCalibrator, reliability_bins, wilson_lower_bound
+from cover.evaluation.metrics import GATES, IsotonicCalibrator, build_calibration_artifact, reliability_bins, wilson_lower_bound
 
 from conftest import AS_OF, FIXTURES
 
@@ -54,6 +54,26 @@ def test_isotonic_calibrator_monotonic_and_corrects_overconfidence():
         IsotonicCalibrator().fit([0.1], [1, 0])
 
 
+def test_calibration_artifact_flags_preview_vs_usable():
+    small = build_calibration_artifact([(0.96, True)] * 10, corpus="tiny", as_of="2026-12-30")
+    assert small["n"] == 10 and small["observed_accuracy"] == 1.0
+    assert small["usable_for_auto_accept"] is False and small["min_n_for_auto_accept"] == GATES["field_min_n"]
+    assert "Preview artifact" in small["note"]
+    assert small["isotonic_blocks"] and small["isotonic_blocks"][0]["value"] == 1.0
+
+    big = build_calibration_artifact([(0.96, True)] * 320, corpus="pilot", as_of="2026-12-30")
+    assert big["n"] == 320 and big["usable_for_auto_accept"] is True
+    assert "meets minimum" in big["note"]
+
+    # Any silent error blocks usability even at sufficient n.
+    with_silent = build_calibration_artifact([(0.96, True)] * 319, corpus="pilot", as_of="2026-12-30", silent_errors=1)
+    assert with_silent["usable_for_auto_accept"] is False
+    # Accuracy below the 99% bar blocks usability.
+    low_acc = build_calibration_artifact([(0.96, True)] * 310 + [(0.96, False)] * 10, corpus="pilot", as_of="2026-12-30")
+    assert low_acc["observed_accuracy"] == pytest.approx(310 / 320, abs=1e-3)
+    assert low_acc["usable_for_auto_accept"] is False
+
+
 def test_gate_helper():
     assert _gate_for(1.0, 0.99, 400, GATES["field_auto_precision_min"], GATES["field_min_n"]) == "pass"
     assert _gate_for(0.97, 0.95, 400, GATES["field_auto_precision_min"], GATES["field_min_n"]) == "below_gate"
@@ -95,13 +115,20 @@ def test_eval_corpus_end_to_end_counts():
     assert report["calibration"]["pairs"] > 0
     for b in report["calibration"]["bins"]:
         assert b["observed_accuracy"] == 1.0
+    art = report["calibration"]["artifact"]
+    assert art["n"] == report["calibration"]["pairs"] and art["silent_errors"] == 0
+    assert art["usable_for_auto_accept"] is False  # synthetic sample is far below min_n=300
+    assert art["isotonic_blocks"]
 
 
 def test_eval_report_files_and_markdown(tmp_path):
     report = run_evaluation(FIXTURES / "eval_corpus", tmp_path, as_of=AS_OF)
     md = (tmp_path / "eval_report.md").read_text(encoding="utf-8")
     js = json.loads((tmp_path / "eval_report.json").read_text(encoding="utf-8"))
+    cal = json.loads((tmp_path / "calibration.json").read_text(encoding="utf-8"))
     assert js["summary"]["silent_wrong"] == 0
+    assert cal["usable_for_auto_accept"] is False and cal["n"] == js["calibration"]["pairs"]
+    assert "Calibration artifact:" in md and "usable_for_auto_accept: False" in md
     assert "Incorrect without warnings" in md
     assert "insufficient_sample" in md
     assert "What this run actually proves" in md

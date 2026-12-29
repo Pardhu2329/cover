@@ -263,7 +263,33 @@ WHERE dv.version_seq = (
 );
 """
 
-MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1)]
+SCHEMA_V2 = r"""
+CREATE TABLE catalog_entries (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    sku TEXT,
+    gtin TEXT,
+    model TEXT,
+    brand TEXT,
+    aliases TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE product_corrections (
+    id TEXT PRIMARY KEY,
+    merchant TEXT NOT NULL DEFAULT '*',
+    sku TEXT,
+    raw_name_norm TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    model TEXT,
+    corrected_by TEXT,
+    created_at TEXT NOT NULL
+);
+"""
+
+MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1), (2, SCHEMA_V2)]
 
 
 class Store:

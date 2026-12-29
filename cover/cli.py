@@ -10,15 +10,25 @@ from pathlib import Path
 import click
 
 from . import __version__
+from .catalog import (
+    add_catalog_entry,
+    correct_line_item_category,
+    import_catalog,
+    list_catalog,
+    list_corrections,
+    normalize_product,
+)
 from .claims import create_claim, list_claims, record_claim_outcome
 from .corrections import correct_policy_version, override_deadline
 from .deadlines import add_delivery_event, compute_deadlines_for_order
 from .entitlements import add_entitlement, evaluate_entitlements, list_entitlements
 from .evaluation.harness import run_evaluation
+from .ingestion.imap import ImapError, ingest_imap
 from .ingestion.pipeline import ingest_directory, ingest_file, ingest_mbox
 from .ingestion.sandbox import UnsafeDocumentError
 from .monitor.semantic import MonitorError, check_policy_source, list_policy_events, review_policy_event, run_watchlist
 from .orders import add_purchase_from_dict, attach_serial
+from .paths import default_catalog_path, default_eval_corpus, default_pack_path
 from .policies import (
     PolicyError,
     get_policy_version,
@@ -81,8 +91,8 @@ def cli(ctx: click.Context, db: str) -> None:
 def init(ctx: click.Context, pack_path: str | None) -> None:
     """Initialise the database and optionally import a policy pack."""
     store = _get_store(ctx)
-    if pack_path is None and Path("fixtures/policy_pack/core.yaml").exists():
-        pack_path = "fixtures/policy_pack/core.yaml"
+    if pack_path is None and default_pack_path().exists():
+        pack_path = str(default_pack_path())
     inserted = []
     if pack_path:
         try:
@@ -93,6 +103,12 @@ def init(ctx: click.Context, pack_path: str | None) -> None:
     if pack_path:
         skipped = store.scalar("SELECT COUNT(*) FROM policy_versions") - len(inserted)
         click.echo(f"Imported {len(inserted)} policy versions from {pack_path} ({skipped} already present)")
+        catalog_path = Path(pack_path).resolve().parent.parent / "catalog" / "products.yaml"
+        if not catalog_path.exists():
+            catalog_path = default_catalog_path()
+        if catalog_path.exists():
+            cat_inserted = import_catalog(store, str(catalog_path))
+            click.echo(f"Imported {len(cat_inserted)} catalogue entries from {catalog_path}")
     else:
         click.echo("No policy pack imported (pass --pack <yaml>).")
     store.close()
@@ -234,7 +250,8 @@ def ingest(ctx: click.Context, paths: tuple[str, ...], as_of: str | None, as_jso
             flags = f" issues={','.join(r.get('issues') or [])}" if r.get("issues") else ""
             click.echo(
                 f"{str(r.get('filename') or '-'):<40} {r.get('status'):<12} order={str(r.get('order_id') or '-')[:16]:<16} "
-                f"items+{len(r.get('line_items_created') or [])} docs+{len(r.get('documents_added') or [])} deadlines+{len(r.get('deadlines_created') or [])}{flags}"
+                f"items+{len(r.get('line_items_created') or [])} ent+{len(r.get('entitlements_created') or [])} "
+                f"docs+{len(r.get('documents_added') or [])} deadlines+{len(r.get('deadlines_created') or [])}{flags}"
             )
     store.close()
 
@@ -263,16 +280,54 @@ def ingest_mailbox(ctx: click.Context, mbox_path: str, as_of: str | None, limit:
             "messages": len(results),
             "statuses": counts,
             "line_items_created": sum(len(r.get("line_items_created") or []) for r in results),
+            "entitlements_created": sum(len(r.get("entitlements_created") or []) for r in results),
             "documents_added": sum(len(r.get("documents_added") or []) for r in results),
             "deadlines_created": sum(len(r.get("deadlines_created") or []) for r in results),
             "review_items": sum(len(r.get("review_item_ids") or []) for r in results),
         }
         click.echo(f"mailbox {mbox_path}: messages={summary['messages']} statuses={summary['statuses']}")
         click.echo(
-            f"created: line_items={summary['line_items_created']} documents={summary['documents_added']} "
+            f"created: line_items={summary['line_items_created']} entitlements={summary['entitlements_created']} documents={summary['documents_added']} "
             f"deadlines={summary['deadlines_created']} review_items={summary['review_items']}"
         )
         for r in results:
+            if r["status"] in ("needs_review", "rejected"):
+                click.echo(f"  FLAG {r.get('filename')}: {r.get('status')} issues={r.get('issues')}")
+    store.close()
+
+
+@cli.command("ingest-imap")
+@click.option("--host", required=True, envvar="COVER_IMAP_HOST", help="IMAP server, e.g. imap.gmail.com")
+@click.option("--port", default=993, type=int, show_default=True)
+@click.option("--user", "username", required=True, envvar="COVER_IMAP_USER", help="IMAP username / email")
+@click.option("--password-env", default="COVER_IMAP_PASSWORD", show_default=True, help="Name of the environment variable holding the app password")
+@click.option("--mailbox", default="INBOX", show_default=True)
+@click.option("--search", default="ALL", show_default=True, help="IMAP search criteria, e.g. 'UNSEEN' or 'SINCE 01-Dec-2026'")
+@click.option("--limit", default=50, type=int, show_default=True, help="Fetch at most the N newest matching messages")
+@click.option("--as-of", default=None)
+@click.option("--no-ssl", is_flag=True, help="Use plain IMAP (local test servers only)")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def ingest_imap_cmd(ctx: click.Context, host: str, port: int, username: str, password_env: str, mailbox: str, search: str, limit: int, as_of: str | None, no_ssl: bool, as_json: bool) -> None:
+    """Ingest matching emails directly from an IMAP mailbox (read-only; password from env var)."""
+    password = os.environ.get(password_env, "")
+    if not password:
+        raise click.ClickException(f"set environment variable {password_env} to the mailbox app password")
+    store = _get_store(ctx)
+    try:
+        res = ingest_imap(store, host=host, username=username, password=password, port=port, mailbox=mailbox, search=search, limit=limit, use_ssl=not no_ssl, actor="cli-imap", as_of=as_of)
+    except ImapError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    if as_json:
+        _out_json(res)
+    else:
+        click.echo(f"imap {username}@{host} [{mailbox}] search={res['search']!r}: matched={res['matched_ids']} fetched={res['fetched']} statuses={res['statuses']}")
+        click.echo(
+            f"created: line_items={res['line_items_created']} entitlements={res['entitlements_created']} documents={res['documents_added']} "
+            f"deadlines={res['deadlines_created']} review_items={res['review_items']}"
+        )
+        for r in res["results"]:
             if r["status"] in ("needs_review", "rejected"):
                 click.echo(f"  FLAG {r.get('filename')}: {r.get('status')} issues={r.get('issues')}")
     store.close()
@@ -855,16 +910,137 @@ def audit(ctx: click.Context, entity: str | None, limit: int) -> None:
 
 
 # ---------------------------------------------------------------------------
+# catalog / product normalization
+# ---------------------------------------------------------------------------
+@cli.group()
+def catalog() -> None:
+    """Manage the product catalogue (SKU/GTIN/model/name → canonical category)."""
+
+
+@catalog.command("import")
+@click.argument("yaml_path", type=click.Path(exists=True, dir_okay=False))
+@click.pass_context
+def catalog_import(ctx: click.Context, yaml_path: str) -> None:
+    """Import a catalogue YAML (idempotent on SKU or exact name)."""
+    store = _get_store(ctx)
+    try:
+        rows = import_catalog(store, yaml_path)
+    except ValueError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    click.echo(f"imported {len(rows)} catalogue entries from {yaml_path}")
+    for r in rows:
+        click.echo(f"  {r['id']} {r['category']:<18} sku={r.get('sku') or '-':<16} {r['name']}")
+    store.close()
+
+
+@catalog.command("add")
+@click.option("--name", required=True)
+@click.option("--category", required=True)
+@click.option("--sku", default=None)
+@click.option("--gtin", default=None)
+@click.option("--model", default=None)
+@click.option("--brand", default=None)
+@click.option("--aliases", default=None, help="Comma separated alternative names")
+@click.pass_context
+def catalog_add(ctx: click.Context, name: str, category: str, sku: str | None, gtin: str | None, model: str | None, brand: str | None, aliases: str | None) -> None:
+    """Add one product to the catalogue."""
+    store = _get_store(ctx)
+    try:
+        row = add_catalog_entry(store, name, category, sku=sku, gtin=gtin, model=model, brand=brand, aliases=[a.strip() for a in (aliases or "").split(",") if a.strip()], actor="cli")
+    except ValueError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    click.echo(f"catalogue entry {row['id']}: {row['name']} -> {row['category']} (sku={row.get('sku') or '-'}, model={row.get('model') or '-'})")
+    store.close()
+
+
+@catalog.command("list")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def catalog_list(ctx: click.Context, as_json: bool) -> None:
+    store = _get_store(ctx)
+    rows = list_catalog(store)
+    if as_json:
+        _out_json(rows)
+    else:
+        for r in rows:
+            click.echo(f"{r['id']:<16} {r['category']:<18} sku={str(r.get('sku') or '-'):<16} model={str(r.get('model') or '-'):<18} {r['name']}")
+        if not rows:
+            click.echo("catalogue is empty")
+    store.close()
+
+
+@cli.group()
+def product() -> None:
+    """Normalize products against the catalogue and record human corrections."""
+
+
+@product.command("normalize")
+@click.option("--name", required=True)
+@click.option("--sku", default=None)
+@click.option("--gtin", default=None)
+@click.option("--merchant", default=None)
+@click.pass_context
+def product_normalize(ctx: click.Context, name: str, sku: str | None, gtin: str | None, merchant: str | None) -> None:
+    """Show how a raw product name would be normalized (signals, confidence, flags)."""
+    store = _get_store(ctx)
+    result = normalize_product(name, sku=sku, gtin=gtin, merchant=merchant, store=store)
+    _out_json(result)
+    store.close()
+
+
+@product.command("correct")
+@click.option("--line-item", "line_item_id", required=True)
+@click.option("--category", required=True)
+@click.option("--product-name", default=None)
+@click.option("--model", default=None)
+@click.option("--as-of", default=None)
+@click.pass_context
+def product_correct(ctx: click.Context, line_item_id: str, category: str, product_name: str | None, model: str | None, as_of: str | None) -> None:
+    """Correct a line item's product category/name, remember it, and recompute its deadlines."""
+    store = _get_store(ctx)
+    try:
+        res = correct_line_item_category(store, line_item_id, category, product_name=product_name, model=model, as_of=_as_of(as_of), actor="cli")
+    except ValueError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    li = res["line_item"]
+    click.echo(f"corrected line item {li['id']}: category={li['category']} product_name={li['product_name']}")
+    click.echo(f"remembered correction {res['correction']['id']} (merchant={res['correction']['merchant']}, sku={res['correction'].get('sku') or '-'})")
+    for d in res["deadlines"]["deadlines"]:
+        click.echo(f"  {d['kind']:<11} {d['due_date']} [{d['status']}] {d['policy_version_id'] or '-'} seq={d['version_seq']}")
+    for issue in res["deadlines"]["issues"]:
+        click.echo(f"  FLAGGED: {issue['reason']}")
+    store.close()
+
+
+@product.command("corrections")
+@click.pass_context
+def product_corrections(ctx: click.Context) -> None:
+    """List remembered product corrections."""
+    store = _get_store(ctx)
+    rows = list_corrections(store)
+    for r in rows:
+        click.echo(f"{r['id']} merchant={r['merchant']} sku={r.get('sku') or '-'} raw='{r['raw_name_norm']}' -> {r['product_name']} [{r['category']}]")
+    if not rows:
+        click.echo("no corrections recorded")
+    store.close()
+
+
+# ---------------------------------------------------------------------------
 # eval / demo / web
 # ---------------------------------------------------------------------------
 @cli.command("eval")
-@click.option("--corpus", default="fixtures/eval_corpus", show_default=True)
+@click.option("--corpus", default=None, help="Labelled corpus directory (default: bundled demo eval corpus)")
 @click.option("--out", "out_dir", default="reports", show_default=True)
 @click.option("--as-of", default=None)
 @click.option("--pack", "pack_path", default=None)
 @click.pass_context
-def eval_cmd(ctx: click.Context, corpus: str, out_dir: str, as_of: str | None, pack_path: str | None) -> None:
+def eval_cmd(ctx: click.Context, corpus: str | None, out_dir: str, as_of: str | None, pack_path: str | None) -> None:
     """Run the evaluation harness on a labelled corpus and write reports."""
+    if corpus is None:
+        corpus = str(default_eval_corpus()) if default_eval_corpus().exists() else "fixtures/eval_corpus"
     try:
         report = run_evaluation(corpus, out_dir, as_of=as_of, pack_path=pack_path)
     except Exception as exc:  # noqa: BLE001
@@ -872,7 +1048,9 @@ def eval_cmd(ctx: click.Context, corpus: str, out_dir: str, as_of: str | None, p
     s = report["summary"]
     click.echo(f"documents={s['total_documents']} auto_correct={s['auto_correct']} manual_intervention={s['manual_intervention']} silent_wrong={s['silent_wrong']}")
     click.echo(f"deadlines: total={report['deadlines']['total']} auto_correct={report['deadlines']['auto_correct']} flagged={report['deadlines']['flagged']} silent_wrong={report['deadlines']['silent_wrong']}")
-    click.echo(f"report written: {os.path.abspath(os.path.join(out_dir, 'eval_report.md'))} and eval_report.json")
+    art = report["calibration"].get("artifact") or {}
+    click.echo(f"calibration artifact: n={art.get('n')} usable_for_auto_accept={art.get('usable_for_auto_accept')} (min n={art.get('min_n_for_auto_accept')})")
+    click.echo(f"report written: {os.path.abspath(os.path.join(out_dir, 'eval_report.md'))}, eval_report.json and calibration.json")
     click.echo("note: synthetic/small corpora report gate=insufficient_sample; see report for honest interpretation.")
     _ = ctx
 

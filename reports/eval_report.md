@@ -64,6 +64,8 @@
 
 Calibration pairs: 43. A calibrated confidence (isotonic) may only be shown with enough held-out data per segment; otherwise COVER displays `uncalibrated` / qualitative match states.
 
+**Calibration artifact:** n=43 · observed accuracy 1.0 · minimum n for auto-accept 300 · **usable_for_auto_accept: False** — Preview artifact: not enough held-out observations and/or silent errors present; do not use for auto-accept. Collect a consented real holdout corpus and re-run `cover eval`.
+
 ## Gates and safety interpretation
 
 - Auto-accept field gate: precision ≥ 99% with minimum n = 300 per segment; policy/deadline gate: precision ≥ 98% with minimum n = 200.

@@ -498,10 +498,10 @@ def run_fault_injection_demo(now: Any = "2026-12-21T10:00:00", lease_seconds: in
 
     from .deadlines import compute_deadlines_for_order
     from .orders import add_purchase_from_dict
+    from .paths import default_pack_path
     from .policies import import_policy_pack
 
-    root = Path(__file__).resolve().parents[1]
-    pack = root / "fixtures" / "policy_pack" / "core.yaml"
+    pack = default_pack_path()
     base_now = norm_dt(now)
 
     def new_store() -> Store:

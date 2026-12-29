@@ -1,0 +1,16 @@
+From: Flipkart <noreply@flipkart.com>
+To: customer@example.com
+Subject: Order confirmed: OD987654321098765432
+Date: Sun, 20 Dec 2026 12:00:00 +0530
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Order ID: OD987654321098765432
+Order Date: 2026-12-20
+Sold by: SuperComNet (marketplace)
+
+1. OnePlus 13 5G Smartphone (SKU: FLP-OP13-BLK)  Qty: 1  Price: Rs. 64,999.00
+Total: Rs. 64,999.00
+
+Delivered on 2026-12-22

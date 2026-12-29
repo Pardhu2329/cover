@@ -2,7 +2,7 @@
 
 This is the authoritative **order of work**. Open tasks are mirrored in `TODO.md`; finished work with evidence is logged in `COMPLETED.md`. Design claims and their limits are recorded in `DESIGN_QA.md`.
 
-> **Implementation status (2026-12-30):** Phase 0 complete. **Phase 1 complete.** **Phase 2** reference implementation complete on a synthetic corpus — real consented holdout and deploying/scheduling the policy watcher against real URLs remain open. **Phase 3** complete except the real-user pilot. **Phase 4** not started (proposed only). Details: `STATUS.md`, `COMPLETED.md`, `TODO.md`.
+> **Implementation status (2026-12-30):** Phase 0 complete. **Phase 1 complete.** **Phase 2** reference implementation complete on a synthetic corpus — real consented holdout and deploying/scheduling the policy watcher against real URLs remain open. **Phase 3** complete except the real-user pilot. **Phase 4** only offline `.mbox` + read-only IMAP ingestion started; everything else proposed. Details: `STATUS.md`, `COMPLETED.md`, `TODO.md`.
 
 Rows marked `[claim: Qn]` refer to questions in `DESIGN_QA.md`.
 
@@ -53,13 +53,13 @@ Order of work:
 
 1. **P2-01 Sandboxed document parsing (`Q10`)** — PDF intake with size/type/page limits, isolated subprocess, active-content marker rejection; SHA-256 storage + byte-for-byte archive under `documents/` for file-backed DBs; attachment hash dedupe.
 2. **P2-02 Deterministic parsers** — 2–3 merchants (e.g., Amazon.in, Flipkart + one more) from fixtures, plus generic fallback; extraction schema with per-field confidence + evidence snippet; arithmetic cross-check (line totals vs invoice total).
-3. **P2-03 Product normalization** — SKU/name dedupe + keyword category classification done; full catalog normalization (GTIN/SKU/model precedence, fuzzy matching, remembered user corrections) remains **TODO P2-17**; low-confidence category → flagged fallback.
+3. **P2-03 Product normalization** — **done**: catalogue entries (SKU/GTIN/model/fuzzy), signal-precedence rules, disagreement flag `product_signal_disagreement`, remembered per-merchant corrections + deadline recompute (`cover/catalog.py`, `tests/test_catalog.py`).
 4. **P2-04 Order clustering & dedupe (`Q17 round 1` / entity resolution)** — `(merchant, order_id)` → `(merchant, invoice_no)` → fuzzy composite; confirmation/shipping/delivery/invoice emails become events + documents under one `Order`; conflicts shown, never silently resolved. Offline `.mbox` mailbox archives (e.g. Gmail Takeout) are ingested message-by-message via the same pipeline.
-5. **P2-05 Evaluation harness & gates (`Q6`, `Q10-trailing`, `Q23`)** — labelled-corpus runner + report per merchant × field: auto-correct / flagged→review / silent-wrong / abstain, `n`, precision, Wilson lower bound, calibration bins, isotonic calibrator; safety gates report `insufficient_sample` on small data. **Done + evaluated on the synthetic corpus; collecting a consented real holdout of adequate size remains TODO P2-11.**
+5. **P2-05 Evaluation harness & gates (`Q6`, `Q10-trailing`, `Q23`)** — labelled-corpus runner + report per merchant × field: auto-correct / flagged→review / silent-wrong / abstain, `n`, precision, Wilson lower bound, calibration bins, isotonic calibrator, calibration artifact export (`calibration.json`, `usable_for_auto_accept` gate); safety gates report `insufficient_sample` on small data. **Done + evaluated on the synthetic corpus; collecting a consented real holdout of adequate size remains TODO P2-11, feeding a usable artifact into routing is P2-14.**
 6. **P2-06 Review queue + minimal web UI** — stdlib `http.server` + Jinja2 forms (replacing planned FastAPI/HTMX): deadline timeline, deadline detail + override form, review queue (resolve items, approve/reject policy events), policies with freshness badges, audit view.
 7. **P2-07 Policy pack v1** — 2–3 merchants × common categories; citations, effective dates, dimensions, TTL/stale badges, `UNRESOLVED` flow (link + user paste/screenshot confirmation).
 8. **P2-08 Live policy monitor (`Q7`, `Q8`, `Q9 round 1`, `Q10 round 1`)** — boilerplate stripping, semantic model diff, redesign-vs-change classification, extraction failure → review alert (no phantom change), review via CLI/UI, immutable versions + archived snapshot hash, multi-change timeline, no automatic rewrite of pinned purchases. **Core + single-pass `cover policy watch` runner done; deploying/scheduling against real URLs is TODO P2-12.**
-9. **P2-09 Entitlement detection from invoice line items** — entitlements are created explicitly via CLI/API (`cover entitlement add`); automatic detection of extended-warranty/ADP/plan line items from invoices is **TODO P2-18** (unknown plan documents are never guessed).
+9. **P2-09 Entitlement detection from invoice line items** — **done**: invoice warranty/protection plan lines are auto-detected as typed Entitlements on the product line item (kind + term parsed; unknown term → review; ambiguous target flagged); unknown plan PDFs are never guessed. Manual `cover entitlement add` remains for standalone plan documents.
 10. **P2-10 First evaluation report** — commit report, publish baseline numbers in README (processed / manual intervention / silent-wrong), mark unsupported segments clearly.
 
 **Exit gate Phase 2**
@@ -79,7 +79,7 @@ Order of work:
 4. **P3-04 Claim packet generator (`Q15`, `Q28`, `Q29`)** — evidence manifest PDF (original invoice unchanged + quoted terms with page refs + serial/photo slots + drafted claim email + portal checklist); entitlement selection rationale; refusal → appeal draft + escalation guide; claim outcome log. Do not claim improved approval rate without pilot evidence.
 5. **P3-05 End-to-end claim demo (`Q15`)** — real consented product documentation with overlapping entitlements (manufacturer + extended + ADP + seller).
 6. **P3-06 Pilot with 3–5 users** — onboarding baseline survey; metrics: confirmed saves vs self-reported prevented misses (kept separate), missed-deadline incidents, review-queue rate, override reasons.
-7. **P3-07 Packaging & polish** — Dockerfile, seeded demo fixtures, README with architecture diagram, `STATUS.md` implemented/prototype/proposed matrix, wheel build + fresh-venv smoke. *(Bundling fixtures/demos in wheel, sdist, Docker smoke and demo GIF remain TODO P3-10.)*
+7. **P3-07 Packaging & polish** — Dockerfile, seeded demo fixtures, README with screenshots + architecture diagram, `STATUS.md` implemented/prototype/proposed matrix, self-contained wheel + sdist (bundled fixtures via `cover/paths.py` + `scripts/sync_bundled_data.py`), fresh-venv smoke outside repo. *(Docker image build smoke, PyPI publish and demo GIF remain TODO P3-10.)*
 8. **P3-08 Pilot evaluation + retrospective** — update gates/policy pack, prioritize Phase 4.
 
 **Exit gate Phase 3**
@@ -91,7 +91,7 @@ Order of work:
 
 - **P4-01** OCR for paper bills (sandboxed, PaddleOCR)
 - **P4-02** LLM fallback extraction (strict schema, prompt-injection defenses, cross-checks)
-- **P4-03** Gmail API OAuth / IMAP / live forwarding-address integrations (offline `.mbox` archive import already works via `cover ingest-mailbox`)
+- **P4-03** Gmail API OAuth / live IMAP smoke test / forwarding-address integration *(offline `.mbox` archive import and read-only IMAP fetch are implemented and fake-tested; no OAuth flow or live mailbox login yet)*
 - **P4-04** WhatsApp / Telegram notification channels
 - **P4-05** Hosted multi-user mode (Postgres, auth); SQLite stays local-first
 - **P4-06** Multi-device sync (`Q9`): append-only events, deterministic recompute, single-sender lease
@@ -140,4 +140,4 @@ Order of work:
 | WeasyPrint/ReportLab packets | PyMuPDF packet builder | appends original invoice PDF bytes unchanged and hashes them |
 | Live scheduled monitor | semantic diff + review + single-pass `cover policy watch` watchlist runner; bounded HTTP(S) or local snapshot fetch | deployed scheduling against real verified URLs remains P2-12 |
 
-Open gaps introduced by the build are tracked in `TODO.md` (P2-11 … P2-14, P2-17, P2-18, P3-06 … P3-12, P4-01 … P4-11).
+Open gaps introduced by the build are tracked in `TODO.md` (P2-11 … P2-14, P3-06 … P3-12, P4-01 … P4-11).
