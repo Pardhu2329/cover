@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}COVER · Deadline {{ deadline.id }}{% endblock %}
+{% block content %}
+<h1>{{ deadline.kind }} deadline for {{ line_item.raw_name if line_item else deadline.line_item_id }}</h1>
+<p class="sub">
+  <span class="pill {{ 'ok' if deadline.status in ('RESOLVED','USER_CONFIRMED') else 'flag' if deadline.status in ('NEEDS_CONFIRMATION','CONFLICT') else 'muted' }}">{{ deadline.status }}</span>
+  due <strong>{{ deadline.due_date or 'unresolved' }}</strong> · id <code>{{ deadline.id }}</code> · version seq {{ deadline.version_seq }} · basis <code>{{ deadline.basis }}</code>
+  {% if deadline.policy_version_id %} · policy <code>{{ deadline.policy_version_id }}</code>{% endif %}
+</p>
+
+{% if deadline.notice %}<div class="panel" style="border-left:4px solid #5b3cc4;">{{ deadline.notice }}</div>{% endif %}
+
+<div class="split">
+  <div>
+    <h2>Rule trace (evidence)</h2>
+    <div class="panel"><pre>{{ trace_json }}</pre></div>
+  </div>
+  <div>
+    <h2>Manual override</h2>
+    <div class="panel">
+      <p class="small muted">Overrides append a new immutable version with a reason; the original row and its rule trace stay intact and the action is audited.</p>
+      <form method="post" action="/deadlines/{{ deadline.id }}/override" class="inline">
+        <input type="hidden" name="line_item_id" value="{{ deadline.line_item_id }}">
+        <input type="hidden" name="kind" value="{{ deadline.kind }}">
+        <label>New due date <input type="date" name="due_date" value="{{ deadline.due_date or '' }}" required></label>
+        <label>Reason <input type="text" name="reason" placeholder="e.g. merchant confirmed extension on call" required size="34"></label>
+        <label>Evidence <input type="text" name="evidence" placeholder="optional (call ref, email id)"></label>
+        <button type="submit">Override</button>
+      </form>
+    </div>
+    <h2>All versions (immutable history)</h2>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Seq</th><th>Due</th><th>Status</th><th>Basis</th><th>Id</th></tr></thead>
+        <tbody>
+        {% for v in versions %}
+          <tr>
+            <td>{{ v.version_seq }}</td><td>{{ v.due_date or '—' }}</td><td><code>{{ v.status }}</code></td><td>{{ v.basis }}</td>
+            <td class="small"><code>{{ v.id }}</code>{% if v.supersedes_id %}<br><span class="muted">supersedes {{ v.supersedes_id }}</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<h2>Audit events</h2>
+<div class="panel">
+<table>
+  <thead><tr><th>#</th><th>When</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for a in audit %}
+    <tr><td>{{ a.id }}</td><td class="small">{{ a.at }}</td><td>{{ a.actor }}</td><td><code>{{ a.action }}</code></td><td class="small"><code>{{ (a.details or '')[:240] }}</code></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

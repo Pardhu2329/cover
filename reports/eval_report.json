@@ -1,0 +1,1085 @@
+{
+  "as_of": "2026-12-30",
+  "calibration": {
+    "bins": [
+      {
+        "correct": 29,
+        "gap": -0.0403,
+        "high": 0.99,
+        "low": 0.95,
+        "mean_confidence": 0.9597,
+        "n": 29,
+        "observed_accuracy": 1.0
+      },
+      {
+        "correct": 14,
+        "gap": -0.01,
+        "high": 1.0,
+        "low": 0.99,
+        "mean_confidence": 0.99,
+        "n": 14,
+        "observed_accuracy": 1.0
+      }
+    ],
+    "isotonic_blocks_preview": [
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.95,
+        "x_min": 0.95
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.96,
+        "x_min": 0.96
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.96,
+        "x_min": 0.96
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.96,
+        "x_min": 0.96
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.96,
+        "x_min": 0.96
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.96,
+        "x_min": 0.96
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.96,
+        "x_min": 0.96
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.96,
+        "x_min": 0.96
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.96,
+        "x_min": 0.96
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.97,
+        "x_min": 0.97
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.97,
+        "x_min": 0.97
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.97,
+        "x_min": 0.97
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.97,
+        "x_min": 0.97
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.97,
+        "x_min": 0.97
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.97,
+        "x_min": 0.97
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.97,
+        "x_min": 0.97
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.98,
+        "x_min": 0.98
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.98,
+        "x_min": 0.98
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      },
+      {
+        "n": 1,
+        "value": 1.0,
+        "x_max": 0.99,
+        "x_min": 0.99
+      }
+    ],
+    "pairs": 43
+  },
+  "corpus": "fixtures/eval_corpus",
+  "corpus_name": "eval_corpus",
+  "corpus_source": "Synthetic holdout corpus for COVER evaluation harness (not real merchant data).",
+  "deadlines": {
+    "auto_correct": 8,
+    "flagged": 1,
+    "gate": "insufficient_sample",
+    "precision_auto": 1.0,
+    "silent_wrong": 0,
+    "total": 9,
+    "wilson_lb": 0.6756
+  },
+  "documents": [
+    {
+      "actual_flagged": false,
+      "bucket": "auto_correct",
+      "checks": [
+        {
+          "actual": "amazon_in",
+          "confidence": 0.99,
+          "expected": "amazon_in",
+          "field": "merchant",
+          "matched": true
+        },
+        {
+          "actual": "405-1111111-1111111",
+          "confidence": 0.99,
+          "expected": "405-1111111-1111111",
+          "field": "order_id",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-05",
+          "confidence": 0.97,
+          "expected": "2026-12-05",
+          "field": "ordered_at",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-07",
+          "confidence": 0.96,
+          "expected": "2026-12-07",
+          "field": "delivered_at",
+          "matched": true
+        },
+        {
+          "actual": 8999000,
+          "confidence": 0.95,
+          "expected": 8999000,
+          "field": "total_cents",
+          "matched": true
+        },
+        {
+          "actual": [
+            {
+              "category": "laptops",
+              "category_confidence": 0.92,
+              "category_keyword": "MacBook",
+              "confidence": 0.95,
+              "evidence": "1. Apple MacBook Air M2 Laptop (SKU: B0B3C2FQ2P) Qty: 1 Price: Rs. 89,990.00",
+              "gtin": null,
+              "match_confidence": 0.92,
+              "match_method": "category_keyword",
+              "model": null,
+              "needs_review": false,
+              "product_name": "Apple MacBook Air M2 Laptop",
+              "quantity": 1,
+              "raw_name": "Apple MacBook Air M2 Laptop",
+              "review_reasons": [],
+              "sku": "B0B3C2FQ2P",
+              "unit_price_cents": 8999000
+            }
+          ],
+          "confidence": 0.95,
+          "detail": null,
+          "expected": [
+            {
+              "category": "laptops",
+              "name_contains": "MacBook Air",
+              "price_cents": 8999000,
+              "qty": 1,
+              "sku": "B0B3C2FQ2P"
+            }
+          ],
+          "field": "line_items",
+          "matched": true
+        }
+      ],
+      "deadline_checks": [
+        {
+          "actual": "2026-12-14",
+          "expected": "2026-12-14",
+          "kind": "RETURN",
+          "matched": true,
+          "policy_version_id": "amazon_in:laptops@v1",
+          "status": "RESOLVED"
+        },
+        {
+          "actual": "2027-12-07",
+          "expected": "2027-12-07",
+          "kind": "WARRANTY",
+          "matched": true,
+          "policy_version_id": "amazon_in:laptops@v1",
+          "status": "RESOLVED"
+        }
+      ],
+      "expected_outcome": "auto",
+      "file": "h01_amazon_laptop.eml",
+      "issues": [],
+      "order_id": "ord_091dc01c1afd",
+      "review_reasons": [],
+      "summary_status": "ok"
+    },
+    {
+      "actual_flagged": false,
+      "bucket": "auto_correct",
+      "checks": [
+        {
+          "actual": "amazon_in",
+          "confidence": 0.99,
+          "expected": "amazon_in",
+          "field": "merchant",
+          "matched": true
+        },
+        {
+          "actual": "406-2222222-2222222",
+          "confidence": 0.99,
+          "expected": "406-2222222-2222222",
+          "field": "order_id",
+          "matched": true
+        },
+        {
+          "actual": "IN-2026-9001",
+          "confidence": 0.98,
+          "expected": "IN-2026-9001",
+          "field": "invoice_no",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-16",
+          "confidence": 0.97,
+          "expected": "2026-12-16",
+          "field": "ordered_at",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-18",
+          "confidence": 0.96,
+          "expected": "2026-12-18",
+          "field": "delivered_at",
+          "matched": true
+        },
+        {
+          "actual": 449900,
+          "confidence": 0.95,
+          "expected": 449900,
+          "field": "total_cents",
+          "matched": true
+        },
+        {
+          "actual": [
+            {
+              "category": "audio_headphones",
+              "category_confidence": 0.9,
+              "category_keyword": "Speaker",
+              "confidence": 0.95,
+              "evidence": "1. Echo Dot (5th Gen) Smart Speaker (SKU: B09B8V1LZ3) Qty: 1 Price: Rs. 4,499.00",
+              "gtin": null,
+              "match_confidence": 0.9,
+              "match_method": "category_keyword",
+              "model": null,
+              "needs_review": false,
+              "product_name": "Echo Dot (5th Gen) Smart Speaker",
+              "quantity": 1,
+              "raw_name": "Echo Dot (5th Gen) Smart Speaker",
+              "review_reasons": [],
+              "sku": "B09B8V1LZ3",
+              "unit_price_cents": 449900
+            }
+          ],
+          "confidence": 0.95,
+          "detail": null,
+          "expected": [
+            {
+              "category": "audio_headphones",
+              "name_contains": "Echo Dot",
+              "price_cents": 449900,
+              "qty": 1,
+              "sku": "B09B8V1LZ3"
+            }
+          ],
+          "field": "line_items",
+          "matched": true
+        }
+      ],
+      "deadline_checks": [
+        {
+          "actual": "2026-12-25",
+          "expected": "2026-12-25",
+          "kind": "RETURN",
+          "matched": true,
+          "policy_version_id": "amazon_in:audio_headphones@v1",
+          "status": "RESOLVED"
+        },
+        {
+          "actual": "2027-12-18",
+          "expected": "2027-12-18",
+          "kind": "WARRANTY",
+          "matched": true,
+          "policy_version_id": "amazon_in:audio_headphones@v1",
+          "status": "RESOLVED"
+        }
+      ],
+      "expected_outcome": "auto",
+      "file": "h02_amazon_speaker_invoice.eml",
+      "issues": [],
+      "order_id": "ord_32b7d7444b6d",
+      "review_reasons": [],
+      "summary_status": "ok"
+    },
+    {
+      "actual_flagged": false,
+      "bucket": "auto_correct",
+      "checks": [
+        {
+          "actual": "flipkart",
+          "confidence": 0.99,
+          "expected": "flipkart",
+          "field": "merchant",
+          "matched": true
+        },
+        {
+          "actual": "OD987654321098765432",
+          "confidence": 0.99,
+          "expected": "OD987654321098765432",
+          "field": "order_id",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-20",
+          "confidence": 0.97,
+          "expected": "2026-12-20",
+          "field": "ordered_at",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-22",
+          "confidence": 0.96,
+          "expected": "2026-12-22",
+          "field": "delivered_at",
+          "matched": true
+        },
+        {
+          "actual": 6499900,
+          "confidence": 0.95,
+          "expected": 6499900,
+          "field": "total_cents",
+          "matched": true
+        },
+        {
+          "actual": [
+            {
+              "category": "mobile_phones",
+              "category_confidence": 0.9,
+              "category_keyword": "OnePlus",
+              "confidence": 0.95,
+              "evidence": "1. OnePlus 13 5G Smartphone (SKU: FLP-OP13-BLK) Qty: 1 Price: Rs. 64,999.00",
+              "gtin": null,
+              "match_confidence": 0.9,
+              "match_method": "category_keyword",
+              "model": null,
+              "needs_review": false,
+              "product_name": "OnePlus 13 5G Smartphone",
+              "quantity": 1,
+              "raw_name": "OnePlus 13 5G Smartphone",
+              "review_reasons": [],
+              "sku": "FLP-OP13-BLK",
+              "unit_price_cents": 6499900
+            }
+          ],
+          "confidence": 0.95,
+          "detail": null,
+          "expected": [
+            {
+              "category": "mobile_phones",
+              "name_contains": "OnePlus 13",
+              "price_cents": 6499900,
+              "qty": 1,
+              "sku": "FLP-OP13-BLK"
+            }
+          ],
+          "field": "line_items",
+          "matched": true
+        }
+      ],
+      "deadline_checks": [
+        {
+          "actual": "2026-12-29",
+          "expected": "2026-12-29",
+          "kind": "RETURN",
+          "matched": true,
+          "policy_version_id": "flipkart:mobile_phones@v1",
+          "status": "RESOLVED"
+        },
+        {
+          "actual": "2027-12-22",
+          "expected": "2027-12-22",
+          "kind": "WARRANTY",
+          "matched": true,
+          "policy_version_id": "flipkart:mobile_phones@v1",
+          "status": "RESOLVED"
+        }
+      ],
+      "expected_outcome": "auto",
+      "file": "h03_flipkart_phone.eml",
+      "issues": [],
+      "order_id": "ord_cb6232ea3cc3",
+      "review_reasons": [],
+      "summary_status": "ok"
+    },
+    {
+      "actual_flagged": true,
+      "bucket": "flagged_correctly",
+      "checks": [
+        {
+          "actual": "myntra",
+          "confidence": 0.99,
+          "expected": "myntra",
+          "field": "merchant",
+          "matched": true
+        },
+        {
+          "actual": "1234567890123",
+          "confidence": 0.99,
+          "expected": "1234567890123",
+          "field": "order_id",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-25",
+          "confidence": 0.97,
+          "expected": "2026-12-25",
+          "field": "ordered_at",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-27",
+          "confidence": 0.96,
+          "expected": "2026-12-27",
+          "field": "delivered_at",
+          "matched": true
+        },
+        {
+          "actual": 249900,
+          "confidence": 0.95,
+          "expected": 249900,
+          "field": "total_cents",
+          "matched": true
+        },
+        {
+          "actual": [
+            {
+              "category": null,
+              "category_confidence": 0.0,
+              "category_keyword": null,
+              "confidence": 0.95,
+              "evidence": "1. Levis Men's Slim Fit Jeans (SKU: MYN-JNS-32) Qty: 1 Price: Rs. 2,499.00",
+              "gtin": null,
+              "match_confidence": 0.0,
+              "match_method": "unknown",
+              "model": null,
+              "needs_review": true,
+              "product_name": "Levis Men's Slim Fit Jeans",
+              "quantity": 1,
+              "raw_name": "Levis Men's Slim Fit Jeans",
+              "review_reasons": [
+                "category_unknown"
+              ],
+              "sku": "MYN-JNS-32",
+              "unit_price_cents": 249900
+            }
+          ],
+          "confidence": 0.95,
+          "detail": null,
+          "expected": [
+            {
+              "category": null,
+              "name_contains": "Jeans",
+              "price_cents": 249900,
+              "qty": 1,
+              "sku": "MYN-JNS-32"
+            }
+          ],
+          "field": "line_items",
+          "matched": true
+        }
+      ],
+      "deadline_checks": [
+        {
+          "actual": "2027-01-03",
+          "expected": "2027-01-03",
+          "kind": "RETURN",
+          "matched": true,
+          "policy_version_id": "myntra:general@v1",
+          "status": "RESOLVED"
+        }
+      ],
+      "expected_outcome": "flagged",
+      "file": "h04_myntra_fashion.eml",
+      "issues": [],
+      "order_id": "ord_6a850cb5af5b",
+      "review_reasons": [
+        "category_unknown"
+      ],
+      "summary_status": "needs_review"
+    },
+    {
+      "actual_flagged": true,
+      "bucket": "flagged_correctly",
+      "checks": [
+        {
+          "actual": "amazon_in",
+          "confidence": 0.99,
+          "expected": "amazon_in",
+          "field": "merchant",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-28",
+          "confidence": 0.96,
+          "expected": "2026-12-28",
+          "field": "delivered_at",
+          "matched": true
+        }
+      ],
+      "deadline_checks": [],
+      "expected_outcome": "flagged",
+      "file": "h05_amazon_missing_order_id.eml",
+      "issues": [
+        "missing_order_id",
+        "missing_order_date"
+      ],
+      "order_id": null,
+      "review_reasons": [
+        "missing_order_date",
+        "missing_order_id"
+      ],
+      "summary_status": "needs_review"
+    },
+    {
+      "actual_flagged": true,
+      "bucket": "flagged_correctly",
+      "checks": [
+        {
+          "actual": "unknown",
+          "confidence": 0.0,
+          "expected": "unknown",
+          "field": "merchant",
+          "matched": true
+        },
+        {
+          "actual": "CR-2026-4455",
+          "confidence": 0.99,
+          "expected": "CR-2026-4455",
+          "field": "order_id",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-10",
+          "confidence": 0.97,
+          "expected": "2026-12-10",
+          "field": "ordered_at",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-12",
+          "confidence": 0.96,
+          "expected": "2026-12-12",
+          "field": "delivered_at",
+          "matched": true
+        },
+        {
+          "actual": 5499000,
+          "confidence": 0.95,
+          "expected": 5499000,
+          "field": "total_cents",
+          "matched": true
+        },
+        {
+          "actual": [
+            {
+              "category": null,
+              "category_confidence": 0.0,
+              "category_keyword": null,
+              "confidence": 0.95,
+              "evidence": "1. LG 55 inch 4K Smart TV (SKU: CR-LG55) Qty: 1 Price: Rs. 54,990.00",
+              "gtin": null,
+              "match_confidence": 0.0,
+              "match_method": "unknown",
+              "model": null,
+              "needs_review": true,
+              "product_name": "LG 55 inch 4K Smart TV",
+              "quantity": 1,
+              "raw_name": "LG 55 inch 4K Smart TV",
+              "review_reasons": [
+                "category_unknown"
+              ],
+              "sku": "CR-LG55",
+              "unit_price_cents": 5499000
+            }
+          ],
+          "confidence": 0.95,
+          "detail": null,
+          "expected": [
+            {
+              "category": null,
+              "name_contains": "Smart TV",
+              "price_cents": 5499000,
+              "qty": 1,
+              "sku": "CR-LG55"
+            }
+          ],
+          "field": "line_items",
+          "matched": true
+        }
+      ],
+      "deadline_checks": [],
+      "expected_outcome": "flagged",
+      "file": "h06_unknown_merchant.eml",
+      "issues": [
+        "unsupported_merchant",
+        "no_policy"
+      ],
+      "order_id": "ord_731211a6578b",
+      "review_reasons": [
+        "category_unknown",
+        "unsupported_merchant"
+      ],
+      "summary_status": "needs_review"
+    },
+    {
+      "actual_flagged": true,
+      "bucket": "flagged_correctly",
+      "checks": [
+        {
+          "actual": "amazon_in",
+          "confidence": 0.99,
+          "expected": "amazon_in",
+          "field": "merchant",
+          "matched": true
+        },
+        {
+          "actual": "407-3333333-3333333",
+          "confidence": 0.99,
+          "expected": "407-3333333-3333333",
+          "field": "order_id",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-19",
+          "confidence": 0.97,
+          "expected": "2026-12-19",
+          "field": "ordered_at",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-21",
+          "confidence": 0.96,
+          "expected": "2026-12-21",
+          "field": "delivered_at",
+          "matched": true
+        },
+        {
+          "actual": [],
+          "confidence": null,
+          "detail": null,
+          "expected": [],
+          "field": "line_items",
+          "matched": true
+        }
+      ],
+      "deadline_checks": [],
+      "expected_outcome": "flagged",
+      "file": "h07_amazon_shifted_layout.eml",
+      "issues": [
+        "no_line_items_extracted"
+      ],
+      "order_id": "ord_9a411bb6a4ce",
+      "review_reasons": [
+        "no_line_items_extracted"
+      ],
+      "summary_status": "needs_review"
+    },
+    {
+      "actual_flagged": false,
+      "bucket": "auto_correct",
+      "checks": [
+        {
+          "actual": "flipkart",
+          "confidence": 0.99,
+          "expected": "flipkart",
+          "field": "merchant",
+          "matched": true
+        },
+        {
+          "actual": "OD555555555555555555",
+          "confidence": 0.99,
+          "expected": "OD555555555555555555",
+          "field": "order_id",
+          "matched": true
+        },
+        {
+          "actual": "FK-INV-88221",
+          "confidence": 0.98,
+          "expected": "FK-INV-88221",
+          "field": "invoice_no",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-22",
+          "confidence": 0.97,
+          "expected": "2026-12-22",
+          "field": "ordered_at",
+          "matched": true
+        },
+        {
+          "actual": "2026-12-24",
+          "confidence": 0.96,
+          "expected": "2026-12-24",
+          "field": "delivered_at",
+          "matched": true
+        },
+        {
+          "actual": 6999900,
+          "confidence": 0.95,
+          "expected": 6999900,
+          "field": "total_cents",
+          "matched": true
+        },
+        {
+          "actual": [
+            {
+              "category": "mobile_phones",
+              "category_confidence": 0.9,
+              "category_keyword": "Galaxy",
+              "confidence": 0.95,
+              "evidence": "1. Samsung Galaxy S24 5G (SKU: FLP-S24-BLK) Qty: 1 Price: Rs. 69,999.00",
+              "gtin": null,
+              "match_confidence": 0.9,
+              "match_method": "category_keyword",
+              "model": null,
+              "needs_review": false,
+              "product_name": "Samsung Galaxy S24 5G",
+              "quantity": 1,
+              "raw_name": "Samsung Galaxy S24 5G",
+              "review_reasons": [],
+              "sku": "FLP-S24-BLK",
+              "unit_price_cents": 6999900
+            }
+          ],
+          "confidence": 0.95,
+          "detail": null,
+          "expected": [
+            {
+              "category": "mobile_phones",
+              "name_contains": "Samsung Galaxy S24",
+              "price_cents": 6999900,
+              "qty": 1,
+              "sku": "FLP-S24-BLK"
+            }
+          ],
+          "field": "line_items",
+          "matched": true
+        }
+      ],
+      "deadline_checks": [
+        {
+          "actual": "2026-12-31",
+          "expected": "2026-12-31",
+          "kind": "RETURN",
+          "matched": true,
+          "policy_version_id": "flipkart:mobile_phones@v1",
+          "status": "RESOLVED"
+        },
+        {
+          "actual": "2027-12-24",
+          "expected": "2027-12-24",
+          "kind": "WARRANTY",
+          "matched": true,
+          "policy_version_id": "flipkart:mobile_phones@v1",
+          "status": "RESOLVED"
+        }
+      ],
+      "expected_outcome": "auto",
+      "file": "h08_flipkart_pdf_invoice.eml",
+      "issues": [],
+      "order_id": "ord_373dfce32539",
+      "review_reasons": [],
+      "summary_status": "ok"
+    }
+  ],
+  "fields": {
+    "delivered_at": {
+      "auto_correct": 4,
+      "coverage": 0.5,
+      "flagged": 4,
+      "flagged_wrong": 0,
+      "gate": "insufficient_sample",
+      "n": 8,
+      "precision_auto": 1.0,
+      "silent_wrong": 0,
+      "wilson_lb": 0.5101
+    },
+    "invoice_no": {
+      "auto_correct": 2,
+      "coverage": 1.0,
+      "flagged": 0,
+      "flagged_wrong": 0,
+      "gate": "insufficient_sample",
+      "n": 2,
+      "precision_auto": 1.0,
+      "silent_wrong": 0,
+      "wilson_lb": 0.3424
+    },
+    "line_items": {
+      "auto_correct": 4,
+      "coverage": 0.5714,
+      "flagged": 3,
+      "flagged_wrong": 0,
+      "gate": "insufficient_sample",
+      "n": 7,
+      "precision_auto": 1.0,
+      "silent_wrong": 0,
+      "wilson_lb": 0.5101
+    },
+    "merchant": {
+      "auto_correct": 4,
+      "coverage": 0.5,
+      "flagged": 4,
+      "flagged_wrong": 0,
+      "gate": "insufficient_sample",
+      "n": 8,
+      "precision_auto": 1.0,
+      "silent_wrong": 0,
+      "wilson_lb": 0.5101
+    },
+    "order_id": {
+      "auto_correct": 4,
+      "coverage": 0.5714,
+      "flagged": 3,
+      "flagged_wrong": 0,
+      "gate": "insufficient_sample",
+      "n": 7,
+      "precision_auto": 1.0,
+      "silent_wrong": 0,
+      "wilson_lb": 0.5101
+    },
+    "ordered_at": {
+      "auto_correct": 4,
+      "coverage": 0.5714,
+      "flagged": 3,
+      "flagged_wrong": 0,
+      "gate": "insufficient_sample",
+      "n": 7,
+      "precision_auto": 1.0,
+      "silent_wrong": 0,
+      "wilson_lb": 0.5101
+    },
+    "total_cents": {
+      "auto_correct": 4,
+      "coverage": 0.6667,
+      "flagged": 2,
+      "flagged_wrong": 0,
+      "gate": "insufficient_sample",
+      "n": 6,
+      "precision_auto": 1.0,
+      "silent_wrong": 0,
+      "wilson_lb": 0.5101
+    }
+  },
+  "gate_notes": "Synthetic / small corpora report insufficient_sample by design; gates only pass on sufficiently large held-out data.",
+  "gates": {
+    "field_auto_precision_min": 0.99,
+    "field_min_n": 300,
+    "harmful_silent_error_max": 0.005,
+    "policy_min_n": 200,
+    "policy_resolution_precision_min": 0.98,
+    "segment_unsafe_silent_upper_bound": 0.01
+  },
+  "policy_pack": "fixtures/policy_pack/core.yaml",
+  "summary": {
+    "auto_correct": 4,
+    "flagged_correctly": 4,
+    "flagged_unexpected": 0,
+    "manual_intervention": 4,
+    "processed_correctly_or_flagged": 8,
+    "silent_wrong": 0,
+    "total_documents": 8
+  }
+}

@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Tests
+        run: python -m pytest -q
+      - name: Acceptance demos (kernel, policy change, crash matrix, claim packet)
+        run: cover demo all --out /tmp/cover_demo
+      - name: Evaluation harness (synthetic corpus; gates must report insufficient_sample)
+        run: cover eval --corpus fixtures/eval_corpus --out /tmp/cover_reports --as-of 2026-12-30

@@ -1,0 +1,67 @@
+# COVER — Status: implemented vs prototype vs proposed
+
+**As of:** 2026-12-30 · **Version:** 0.1.0 (reference implementation)
+**Verification:** 91 tests pass (`python -m pytest -q`); all acceptance demos pass (`cover demo all`); evaluation report generated at `reports/eval_report.md`.
+
+Legend: **Implemented** = working code covered by tests/CLI/web · **Prototype/manual** = works but not fully automatic/operational · **Proposed** = design only, no code.
+
+## Implemented (code + tests)
+
+| Area | What works | Evidence |
+|---|---|---|
+| Policy pack as versioned data | YAML import, immutable versions (policy_key+version), dimensions (merchant, category, seller type, channel, region, promo), effective windows, citation + snapshot hash + verified_on/TTL, precedence | `cover/policies.py`, `tests/test_kernel_policies.py` |
+| Rule resolver | Dimension matching, specificity/precedence ordering, `RESOLVED / NEEDS_CONFIRMATION / CONFLICT / UNRESOLVED`, stale-policy abstention, conservative earliest date for conflicts, full rule trace | `cover/policies.py`, `tests/test_kernel_policies.py` |
+| Deadline derivation | Per-line-item deadlines (RETURN / REPLACEMENT / WARRANTY), delivery-anchor precedence, order-date fallback flagged as estimated, delivery-conflict flag, pinning by order date, deterministic results | `cover/deadlines.py`, `tests/test_deadlines.py` |
+| Immutable deadline versions + overrides + audit | Append-only `deadline_versions`, current view via max `version_seq`, user overrides append new `USER_CONFIRMED` version, full audit events, reason/evidence required | `cover/deadlines.py`, `cover/corrections.py`, `tests/test_deadlines.py`, `tests/test_corrections.py` |
+| Bitemporal corrections | Dry-run diff → approve → new corrected policy version + superseding deadline versions, notices include old/new date + reminders already sent, pending reminders cancelled, all old rows preserved | `cover/corrections.py`, `tests/test_corrections.py` |
+| Entitlements + eligibility matrix | Typed entitlements (manufacturer, seller, extended, ADP, paid plan), scope/exclusions/window math, concurrent vs after-base anchoring, incident → eligible/excluded/needs_review matrix with clause quotes, recommended claim order | `cover/entitlements.py`, `tests/test_entitlements.py` |
+| Order creation helpers | Orders, line items, delivery events, serial attachment, field fill without overwrite | `cover/orders.py` |
+| Sandboxed PDF validation/extraction | Size/page/header caps, active-content marker rejection (`/JavaScript`, `/OpenAction`, `/EmbeddedFile`, `/XFA`, …), parsing in isolated subprocess with timeout + stripped env | `cover/ingestion/sandbox.py`, `cover/ingestion/_pdf_worker.py`, `tests/test_ingestion.py` |
+| Deterministic extraction | Email (`.eml`) + PDF text extraction, merchant detection, email classification, order/invoice/date/total/seller/line-item regex parsers, category keyword classifier, per-field confidence + evidence snippets | `cover/ingestion/parsers.py`, `cover/ingestion/pipeline.py`, `tests/test_ingestion.py` |
+| Clustering & dedupe | Merchant+order_ref clustering across confirmation/delivery/invoice; invoice_no fallback when order id missing; email+attachment sha256 dedupe; item dedupe; delivery event dedupe; conflict/duplicate-invoice reviews | `cover/ingestion/pipeline.py`, `tests/test_ingestion.py` |
+| Abstention / review queue | Missing order id/date, unknown merchant, category unknown, unsupported item layout, order-date conflict, unsafe document, flagged deadline statuses → `review_items`; stale reviews auto-resolved when later docs fill gaps | `cover/ingestion/pipeline.py`, `cover/deadlines.py`, `tests/test_ingestion.py` |
+| Policy change monitor (core) | Boilerplate-stripped semantic extraction; layout-only redesign creates **no** event; editorial vs material diff; extraction failure → review item, no phantom change; review approve/reject creates new version with future effective date; existing deadlines untouched | `cover/monitor/semantic.py`, `tests/test_monitor.py`, `tests/test_demos.py` (`Q13`) |
+| Evaluation harness | Labelled corpus ingestion, per-doc outcomes auto_correct / flagged_correctly / flagged_unexpected / silent_wrong, per-field precision + Wilson LB + coverage, end-to-end deadline checks, calibration bins + isotonic calibrator, gates with `insufficient_sample` honesty | `cover/evaluation/harness.py`, `cover/evaluation/metrics.py`, `tests/test_evaluation.py`, `reports/eval_report.md` |
+| Reminder outbox + worker | T-3/T-1/DUE schedule, idempotency keys, atomic claim CAS + lease, catch-up of overdue reminders, lease-expiry retries, provider-idempotent sender option, JSONL sink, send ledger + audit | `cover/reminders.py`, `tests/test_reminders.py` |
+| Crash fault-injection matrix (Q14) | Stages a–e simulated with crash hooks; lost = 0 at every stage; duplicates only in documented post-send/pre-commit window (stage c), removed by provider idempotency; third run no-op; plus a seeded randomised crash test over 12 scenarios | `cover/reminders.py:run_fault_injection_demo`, `tests/test_reminders.py` (incl. `test_randomized_crash_injection_only_duplicates_in_documented_window`), `tests/test_demos.py` |
+| Claim packet generator (Q15) | Entitlement selection + rationale, cover pages, original invoice appended unchanged (hash recorded), plan/warranty doc appended, manifest JSON, email draft, checklist, refusal → appeal draft with clause + escalation channels | `cover/claims.py`, `tests/test_claims.py`, `tests/test_demos.py` |
+| CLI | 30+ commands: init, status, purchase, ingest, deadline (list/show/override/recompute), policy (import/list/show/check/events/review/correct), entitlement, reminder, claim, reviews, resolve-review, audit, eval, demo, web | `cover/cli.py`, `tests/test_cli.py` |
+| Web UI (local reference) | Dashboard, deadline detail + override form, review queue with resolve, policy change approve/reject, policies + freshness badges, audit page | `cover/web.py`, `cover/templates/`, `tests/test_web.py` |
+| Scripted demos | `cover demo kernel|policy-change|crash|claim|all` with assertions | `cover/demo.py`, `tests/test_demos.py` |
+
+## Prototype / manual / partial
+
+| Item | Reality | Next step (TODO) |
+|---|---|---|
+| Policy monitor scheduling | `check_policy_source` fetches local files or HTTP(S) and diffs semantics, but there is **no autonomous daily scheduler/cron** and snapshot retention policy is minimal | P2-12 |
+| Policy pack content | `fixtures/policy_pack/core.yaml` is **synthetic demo policy data** (amazon_in, flipkart, myntra + categories). It has not been verified against live merchant policy pages; every rule must be re-verified and `verified_on` updated before real use | P2-13 |
+| Real holdout evidence | Evaluation corpus is **synthetic (8 docs)**. Harness works; gates correctly report `insufficient_sample`; no real invoices collected yet | P2-11, P2-14 |
+| Document archive | Standalone PDF ingestion stores original path for claim packets; PDF attachments inside `.eml` are hashed/deduped but bytes are not archived to disk yet, so claim packet will note invoice not archived unless ingested as a standalone file | P2-15 (new) |
+| Extraction coverage | Deterministic regex parsers tuned to fixture-style layouts for amazon_in/flipkart + generic labeled fallback; unusual layouts are flagged (`no_line_items_extracted`), not parsed. Myntra merchant detection works but no fashion category classifier (flagged `category_unknown`, general rule applied) | P2-11, P2-14 |
+| Calibration in product flow | Calibration bins + isotonic calibrator implemented and reported; product auto-accept policy is still threshold/segment based and not yet fed by a stored per-segment calibration artifact | P2-14 |
+| Web UI security | Local/reference UI only: no authentication, HTTP only, binds 127.0.0.1 by default | Hosted mode (P4-05) |
+| Arithmetic cross-check | Not implemented yet: line-item sum + tax/shipping vs invoice total is not reconciled; mismatches would not be flagged | P2-16 |
+| Product catalogue normalization | Keyword category classifier + SKU/name dedupe only; no GTIN/model/fuzzy catalogue agreement rules or remembered per-SKU corrections | P2-17 |
+| Automatic entitlement detection | Entitlements are entered explicitly via `cover entitlement add` / API; invoice line-item keywords (extended warranty/ADP) are not auto-detected yet | P2-18 |
+| Reminder delivery channels + ICS | Outbox worker is tested against `RecordingSink` / `JsonlFileSink` only; no SMTP/email-API adapter and no ICS calendar export yet | P3-11, P3-12 |
+| Docker packaging | `Dockerfile` provided; image is **not built or smoke-tested** in CI | P3-10 |
+
+## Proposed only (design in docs/DESIGN_QA.md, no code)
+
+- OCR for paper bills (P4-01)
+- LLM fallback extraction + prompt-injection hardening (P4-02)
+- Gmail API/OAuth, IMAP, forwarding address (P4-03) — only `.eml`/`.pdf` file ingestion exists today
+- WhatsApp / Telegram channels (P4-04)
+- Hosted multi-user mode + Postgres + auth (P4-05)
+- Multi-device sync + deterministic recompute protocol (P4-06)
+- Manufacturer serial/IMEI lookup adapters (P4-07)
+- Unstructured plan T&C parser (P4-08) — entitlements are entered via CLI/API with clause text
+- Community policy-pack workflow (P4-09)
+- Checkout-snapshot browser extension (P4-10)
+- OS-level sandbox/container isolation for parsing (P4-11) — current sandbox is input validation + subprocess isolation with timeouts, **not** a security container
+- Real-user pilot + metrics instrumentation (P3-06/P3-08) — not run; confirmed-savings and claim-approval-impact claims remain **unproven hypotheses** (Q27, Q29)
+- Real merchant policy verification operations (Q7) — no ops team; demo pack only
+
+## Honest one-paragraph summary
+
+COVER is a working reference implementation of a **provenance-and-audit engine that abstains instead of guessing**: policy-as-versioned-data with dimensions/precedence/pinning, immutable deadline versions with overrides and bitemporal corrections, eligibility reasoning over overlapping entitlements, an idempotent reminder outbox proven under fault injection, and evidence packet assembly. It is **not** yet a production product: the policy pack and evaluation corpus are synthetic, real-user/pilot evidence is absent, claim-packet effectiveness is unmeasured, and all convenience integrations (email APIs, OCR, LLM, hosted sync) remain proposals.

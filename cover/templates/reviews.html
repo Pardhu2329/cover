@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}COVER · Review queue{% endblock %}
+{% block content %}
+<h1>Review queue</h1>
+<p class="sub">Abstentions are a feature: missing facts, low-confidence extractions, conflicts and policy changes wait here for a human instead of becoming silent errors.</p>
+
+<h2>Open review items</h2>
+<div class="panel">
+{% if reviews %}
+<table>
+  <thead><tr><th>Kind</th><th>Reason</th><th>Entity</th><th>Payload</th><th>Opened</th><th></th></tr></thead>
+  <tbody>
+  {% for r in reviews %}
+    <tr>
+      <td><code>{{ r.kind }}</code></td>
+      <td><strong>{{ r.reason }}</strong></td>
+      <td><code>{{ r.entity_type or '' }}:{{ r.entity_id or '' }}</code></td>
+      <td class="small"><code>{{ (r.payload or '')[:220] }}</code></td>
+      <td class="small muted">{{ r.created_at }}</td>
+      <td>
+        <form method="post" action="/reviews/{{ r.id }}/resolve" class="inline">
+          <input type="hidden" name="note" value="resolved via web UI">
+          <button type="submit" class="ok">Resolve</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">No open review items.</div>
+{% endif %}
+</div>
+
+<h2>Pending policy change events</h2>
+<div class="panel">
+{% if events %}
+{% for e in events %}
+  <div style="border-bottom:1px solid var(--line); padding:10px 0;">
+    <div><strong>{{ e.id }}</strong> · <span class="pill flag">{{ e.classification }}</span> · base <code>{{ e.base_version_id }}</code> · proposed effective <code>{{ e.proposed_effective_from or '—' }}</code></div>
+    <div class="small" style="margin:6px 0;"><code>{{ e.changes }}</code></div>
+    <div class="small muted">New source: {{ e.new_source }} · snapshot sha256 {{ (e.new_snapshot_sha256 or '')[:16] }}…</div>
+    <form method="post" action="/policy/events/{{ e.id }}/approve" class="inline">
+      <label>Effective from <input type="date" name="effective_from" value="{{ e.proposed_effective_from or '' }}"></label>
+      <button type="submit" class="ok">Approve &amp; version</button>
+    </form>
+    <form method="post" action="/policy/events/{{ e.id }}/reject" class="inline">
+      <button type="submit" class="secondary">Reject</button>
+    </form>
+  </div>
+{% endfor %}
+{% else %}
+  <div class="empty">No pending policy changes.</div>
+{% endif %}
+</div>
+{% endblock %}

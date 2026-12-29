@@ -1,0 +1,208 @@
+# COVER
+
+**C**overage **O**bligations, **V**ersioned **E**vidence & **R**eminders
+
+> Know your coverage. Prove your claim. Beat the deadline.
+
+COVER is a privacy-first, evidence-backed tracker for purchase entitlements: return windows, replacement windows, manufacturer/seller/extended warranties and accidental-damage/protection plans. It turns receipts, invoices and emails into **versioned, provenance-carrying deadlines**, reminds you before they close, and assembles a **claim evidence packet** when something fails.
+
+**Core design principle:** *no silent guessing*. Every deadline is a decision record — `value + rule + policy version + source snapshot + confidence + status`. Missing facts, conflicts, stale policies and low-confidence parses become explicit review items (abstention) instead of guessed dates.
+
+> **Honesty first.** This is a working reference implementation (`v0.1.0`, 91 passing tests, runnable demos). The policy pack and evaluation corpus are **synthetic demo data**, not verified live merchant policies or real invoices; real-user pilot evidence and claim-approval impact are **not measured yet**. See [`STATUS.md`](STATUS.md) for the implemented / prototype / proposed matrix and [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md) for the full adversarial design defense log.
+
+---
+
+## Quickstart
+
+Requires Python 3.11+ (tested on 3.13). Dependencies: `click`, `PyYAML`, `Jinja2`, `PyMuPDF`, `requests`, `beautifulsoup4`.
+
+```bash
+python -m pip install -e ".[dev]"
+
+# 1. Initialise the database and import the demo policy pack
+cover init --pack fixtures/policy_pack/core.yaml
+
+# 2. Ingest demo emails/invoices (synthetic fixtures; --as-of keeps the demo policy pack fresh)
+cover ingest fixtures/emails --as-of 2026-12-30
+cover deadline list
+
+# 3. Local review/dashboard UI (open http://127.0.0.1:8765)
+cover web
+
+# 4. Run the measurement harness and scripted acceptance demos
+cover eval --corpus fixtures/eval_corpus --out reports --as-of 2026-12-30
+cover demo all --out demo_output
+```
+
+Manual purchase entry (JSON) instead of ingestion — save this as `purchase.json`:
+
+```json
+{
+  "merchant": "amazon_in",
+  "order_ref": "404-1234567-1234567",
+  "ordered_at": "2026-12-12",
+  "delivered_at": "2026-12-14",
+  "items": [
+    {"name": "Sony WH-1000XM5 Wireless Headphones", "category": "audio_headphones",
+     "seller_type": "marketplace", "price": 24990, "sku": "B09XS7JWHH"}
+  ]
+}
+```
+
+```bash
+cover purchase add --json purchase.json --as-of 2026-12-30
+# -> RETURN due 2026-12-21 [RESOLVED] amazon_in:audio_headphones@v1
+#    WARRANTY due 2027-12-14 [RESOLVED] amazon_in:audio_headphones@v1
+```
+
+> The demo policy pack was authored with `verified_on: 2026-12-01` and `ttl_days: 365`; after 2027-12-01 those rules become `STALE` by design and resolutions abstain. Commands above pass `--as-of 2026-12-30` so demos are reproducible regardless of the wall clock.
+
+---
+
+## What actually works today
+
+- **Versioned policy engine** — policy-as-immutable-data with dimensions (`merchant`, `category`, `seller_type`, `channel`, `region`, `promo_tag`), effective windows, precedence, citation spans, snapshot hashes, `verified_on + ttl_days` staleness. Resolver returns `RESOLVED | NEEDS_CONFIRMATION | CONFLICT | UNRESOLVED` with a full rule trace; conflicts use the earliest deadline conservatively; stale rules abstain.
+- **Per-line-item deadline derivation** — one invoice → many products → independent deadlines (`RETURN`, `REPLACEMENT`, `WARRANTY`). Delivery anchor precedence (confirmed email/carrier → user → order-date fallback, flagged `estimated`); conflicting delivery dates use the earliest and flag `NEEDS_CONFIRMATION`.
+- **Immutable deadline versions, overrides, audit** — never `UPDATE`/`DELETE` deadline rows. Overrides and corrections append a new `version_seq` with `supersedes_id`; the current deadline is a view; audit events record actor/reason/evidence.
+- **Bitemporal corrections** — dry-run preview (old → new dates, reminders already sent) → apply atomically appends a corrected policy version + new deadline versions with transparent notices; old rows, traces and sent reminders stay queryable; pending reminders for superseded deadlines are cancelled.
+- **Entitlements & overlapping coverage** — manufacturer / seller / extended / ADP / paid-plan records with scope, exclusions, terms and `purchase` vs `after_base` anchors; an incident (defect/accidental/liquid/wear/theft) produces an eligibility matrix with clause quotes and a recommended claim order (e.g. never spend ADP on a manufacturing defect; expired seller warranty excluded).
+- **Ingestion** — `.eml` and `.pdf` files/directories: sandboxed PDF validation + subprocess extraction (limits, timeout, active-content rejection), deterministic merchant parsers (Amazon.in, Flipkart + generic labeled fallback; Myntra merchant detection), category keyword classifier, per-field confidence + evidence snippets; clustering by `(merchant, order_ref)` with `(merchant, invoice_no)` fallback; SHA-256 document dedupe, line-item dedupe, delivery-event dedupe; unknown/unsafe/unsupported inputs become review items instead of guesses.
+- **Semantic policy monitor** — HTML → boilerplate-stripped policy model → diff. Redesign with identical text emits **no** change event (layout-only audit note); editorial and material changes create pending `PolicyChangeEvent`s for human review; extraction failures create a review item, never a phantom change. Approval creates a new immutable version with a future effective date; existing purchases stay pinned. Supports local snapshot files and bounded HTTP(S) fetch.
+- **Evaluation harness** — labelled corpus → per-document bucket (`auto_correct`, `flagged_correctly`, `flagged_unexpected`, `silent_wrong`), per-field precision/coverage + Wilson 95% lower bound, end-to-end deadline checks, confidence calibration bins + isotonic calibrator, and safety gates that report `insufficient_sample` on small/synthetic corpora.
+- **Durable reminder outbox** — T-3 / T-1 / DUE scheduling at 09:00, atomic claim with lease, idempotency key `(deadline_version, reminder_type, channel)`, catch-up of overdue reminders after downtime, lease-expiry retries, provider-idempotency option, JSONL sink, send ledger. Fault-injection matrix proves **lost = 0** at every crash stage; the single documented at-least-once window (crash after send before commit) is the only place a duplicate can occur with a non-idempotent sender.
+- **Claim evidence packets** — cover pages with product/order facts, incident, eligibility matrix, quoted clauses, recommended order, draft claim email and checklists; original invoice and plan/warranty PDF appended **unchanged**; SHA-256 manifest; refusal records outcome and drafts an appeal citing the clause + escalation options (India: National Consumer Helpline, e-Daakhil, RBI Ombudsman; informational, not legal advice).
+- **CLI + local web UI + scripted demos** — 30+ CLI commands; Jinja2 UI for dashboard, review queue (resolve items, approve/reject policy changes), deadline detail + override, policies with freshness badges, audit trail; `cover demo kernel|policy-change|crash|claim|all` are self-asserting acceptance demos.
+
+Not implemented (design/backlog — see [`STATUS.md`](STATUS.md) and [`docs/TODO.md`](docs/TODO.md)): OCR, LLM extraction, Gmail/IMAP/forwarding ingestion, real SMTP/email-API sending, ICS calendar export, WhatsApp/Telegram, hosted multi-user/Postgres, multi-device sync, serial lookup adapters, unstructured T&C parsing, automatic entitlement detection from invoice lines, arithmetic total cross-check, full product-catalogue normalization, autonomous scheduled monitor, real holdout corpus, real-user pilot.
+
+---
+
+## Quick tour of evidence & results
+
+| Evidence | Result |
+|---|---|
+| Test suite (`python -m pytest -q`) | **91 passed** across 12 test modules (policy resolver, deadlines, corrections, entitlements, ingestion, monitor, evaluation, reminders, claims, CLI, demos, web) |
+| Demos (`cover demo all`) | Kernel Q17, policy-change Q13, crash matrix Q14, claim workflow Q15: **all checks PASS** |
+| Evaluation report ([`reports/eval_report.md`](reports/eval_report.md)) | Synthetic corpus, 8 docs: **4 auto-correct, 4 correctly flagged, 1 unexpected flag: 0, silent wrong: 0**; expected deadline checks: 9 total → 8 auto-correct, 1 flagged (Myntra general rule), 0 silent wrong. All auto-accept gates: `insufficient_sample` (minimum n = 300/200 per segment) — the harness measures honestly and does **not** claim real-world accuracy from synthetic data. |
+| Crash fault-injection matrix | 5 crash stages × restart: lost reminders = 0, all due reminders sent; duplicates only at `c_send_before_commit` (1 retry with same idempotency key); provider idempotency removes even that |
+| Claim packet demo | 4-page PDF = 2 cover pages + original invoice (1 pg) + warranty card (1 pg), manifest with matching SHA-256; defect month 8 → `manufacturer > extended`, ADP excluded; accidental month 5 → `adp`; refusal → appeal draft created |
+
+### Architecture
+
+```
+ .eml / .pdf / JSON facts
+        │
+        ├─► sandboxed validation + subprocess PDF text (size/page/time limits, active-content rejection)
+        ├─► deterministic parsers (evidence snippets + raw confidence)
+        └─► Order / LineItem / DeliveryEvent / Document   (clustered & deduped, review items on gaps/conflicts)
+                 │
+ policy_pack.yaml│          policy snapshot HTML
+        ▼        ▼                  ▼
+ PolicyVersion (immutable, citation + snapshot hash + TTL)   semantic monitor ──► PolicyChangeEvent ──► human review ──► new PolicyVersion (effective later)
+        │                                                                                       (old purchases stay pinned)
+        ▼
+ Resolver (dimensions → specificity/precedence → abstain/conflict/stale)
+        │
+        ▼
+ DeadlineVersion (immutable, versioned, rule_trace) ──► current_deadlines view ──► CLI / web UI / eval
+        │
+        ├─► Reminder outbox (T-3/T-1/DUE; atomic claim + lease; idempotency key; catch-up) ──► JSONL sink / pluggable sender
+        ├─► Overrides & bitemporal corrections (append new versions; notices; audit)
+        └─► Entitlements → eligibility matrix → Claim packet PDF + manifest + email draft → refusal appeal draft
+```
+
+### Module map
+
+| Path | Role |
+|---|---|
+| `cover/store.py` | SQLite schema v1, explicit migration runner, append-only audit + review items, `current_deadlines` view |
+| `cover/policies.py` | Policy pack import/validation, immutable versions, resolver with dimensions/precedence/conflict/staleness |
+| `cover/deadlines.py` | Delivery anchor resolution, draft computation, persistence, `compute_deadlines_for_order` |
+| `cover/corrections.py` | Overrides, pending-reminder cancellation, bitemporal policy correction (dry-run / apply) |
+| `cover/entitlements.py` | Entitlement records, coverage windows, incident eligibility matrix, claim ordering |
+| `cover/orders.py` | Order/line-item creation, serial attachment, manual purchase JSON ingestion |
+| `cover/ingestion/` | `sandbox.py` (validation + subprocess worker), `parsers.py` (deterministic extraction), `pipeline.py` (eml/pdf → facts, dedupe, reviews) |
+| `cover/monitor/semantic.py` | Semantic HTML extraction, diff classification, `check_policy_source`, `review_policy_event` |
+| `cover/evaluation/` | `metrics.py` (Wilson LB, reliability bins, isotonic calibrator, gates), `harness.py` (corpus evaluation + reports) |
+| `cover/reminders.py` | Scheduling, atomic claim/lease worker, crash hooks, `RecordingSink`/`JsonlFileSink`, fault-injection matrix |
+| `cover/claims.py` | Evidence packet PDF builder (PyMuPDF), manifest/email draft, outcome recording, appeal draft |
+| `cover/demo.py` | Self-asserting demos for Q13/Q14/Q15/Q17 |
+| `cover/cli.py` | Click CLI (`cover ...`) |
+| `cover/web.py` + `cover/templates/` | Stdlib HTTP + Jinja2 local reference UI |
+| `fixtures/` | Synthetic policy snapshots + `policy_pack/core.yaml`, demo emails/invoices, eval corpus + manifest |
+| `scripts/build_fixtures.py` | Regenerates all synthetic fixtures deterministically |
+| `reports/` | Committed evaluation report (`eval_report.md` / `.json`) generated by the harness |
+| `docs/` | `ROADMAP.md`, `TODO.md`, `COMPLETED.md`, `DESIGN_QA.md`; root `STATUS.md` |
+
+---
+
+## CLI cheat sheet
+
+```text
+cover init --pack fixtures/policy_pack/core.yaml
+cover ingest fixtures/emails --as-of 2026-12-30
+cover purchase add --json purchase.json --as-of 2026-12-30
+cover purchase list | purchase show <order-id-or-ref> | purchase attach-serial <line-item> <serial>
+
+cover deadline list [--all] | deadline show <deadline-id> | deadline override --line-item ... --kind RETURN --due ... --reason ...
+cover deadline recompute <order-id> --as-of 2026-12-30
+
+cover policy import <yaml> | policy list | policy show <version-id>
+cover policy check <version-id> --new-source <html-or-url> [--effective-from YYYY-MM-DD]
+cover policy events [--pending] | policy review <event-id> --approve|--reject [--effective-from ...]
+cover policy correct <version-id> --reason ... --return-days 9 [--apply]
+
+cover entitlement add --line-item ... --kind manufacturer --provider Apple --term-months 12 --clause "..."
+cover entitlement list --line-item ... | entitlement check --line-item ... --incident defect --month 8
+
+cover reminder schedule [--now ISO] | reminder list [--state ...] | reminder run [--now ISO] [--sink outbox.jsonl]
+
+cover claim create --line-item ... --incident defect --month 8 --description "..." --out claims
+cover claim list | claim outcome <claim-id> --outcome submitted|approved|refused|unknown [--reason ...]
+
+cover reviews | resolve-review <review-id> | audit [--entity id]
+cover eval --corpus fixtures/eval_corpus --out reports --as-of 2026-12-30
+cover demo all --out demo_output
+cover web [--host 127.0.0.1 --port 8765]
+cover status
+```
+
+---
+
+## Design defenses in brief
+
+The adversarial questions (30 + 20) and answers live in [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md). The mechanisms they describe are implemented as follows:
+
+- **Policy evidence & versioning** — every `policy_versions` row has `source_url`, `citation`, `snapshot_sha256`, `snapshot_path`, `verified_on`, `ttl_days`; versions are immutable and keyed by `(policy_key, version)`; purchases resolve the version in force at order date.
+- **Pinning, correction, audit** — policy upgrades affect only new purchases; corrections are bitemporal (dry-run → apply), append new deadline versions, never modify old rows, and surface which reminders were already sent. The kernel demo (`cover demo kernel`) asserts this.
+- **Abstention over guessing** — missing category with more-specific rules → `NEEDS_CONFIRMATION` + conservative date + review item; missing delivery → order-date fallback flagged `estimated`; conflicting delivery/ policy → earliest date + flag; stale or missing policy → `UNRESOLVED`, no deadline, review item; unseen invoice layout → review item, no line items.
+- **Confidence** — raw confidences are reported to the harness and binned against observed correctness; isotonic calibration is implemented; the product UI/CLI shows qualitative evidence and provenance (matched policy, snippet, status) rather than uncalibrated certainty. Segment gates with minimum n cannot be passed by synthetic data.
+- **Reminders** — at-least-once delivery with idempotency keys; the only duplicate window is crash after provider send before local commit, and the provider-idempotent sender path removes it. Catch-up handles machine-off; leases handle crashed workers.
+- **Claims** — the packet is an evidence aid, not a guarantor. Packet effectiveness on approval rates is an unproven hypothesis to measure in a pilot (Q29); the packet text says so.
+
+---
+
+## Security, privacy & honest limitations
+
+- **Local-first by default**: SQLite file, no telemetry, no network calls except an explicit `policy check http(s)://...` source fetch. Do not commit your `cover.db` (see `.gitignore`).
+- **Sandboxing is process isolation + limits, not a hardened OS container**: PDF bytes are pre-scanned (size, `%PDF-` header, active-content markers), then parsed in a subprocess with a timeout, page cap, stripped environment and no intentional network use. A determined PDF exploit would require container/seccomp-level isolation (listed as proposed P4-11).
+- **Prompt injection** is not a current attack surface because no LLM is used in the extraction path; LLM fallback is proposed with schema validation and no-tool sandboxing requirements (P4-02).
+- **Web UI** binds `127.0.0.1` by default and has **no authentication** — it is a local reference UI, not a hosted service.
+- **Synthetic data**: `fixtures/policy_pack/core.yaml`, policy snapshots and emails/invoices are authored for tests/demos (the snapshots say so). Policy values (return windows, warranty durations) are **not** verified live merchant rules; re-verify before real use.
+- **Not legal/financial advice**: claim drafts, appeal drafts and escalation links are informational.
+- **Real-world evidence pending**: consented real holdout corpus, pilot with real users, confirmed savings, and claim approval impact are open items in [`docs/TODO.md`](docs/TODO.md).
+
+---
+
+## Documentation index
+
+- [`STATUS.md`](STATUS.md) — implemented vs prototype vs proposed, with evidence and limitations
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — ordered build plan, exit gates, sequencing principles
+- [`docs/TODO.md`](docs/TODO.md) — remaining open work (real holdout, pilot, scheduler, Phase 4 proposals)
+- [`docs/COMPLETED.md`](docs/COMPLETED.md) — append-only completed log with evidence
+- [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md) — full adversarial design Q&A (Round 1: 30, Round 2: 20)
+- [`reports/eval_report.md`](reports/eval_report.md) — generated evaluation report (harness output, never hand-edited)
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

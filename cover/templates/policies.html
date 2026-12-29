@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}COVER · Policies{% endblock %}
+{% block content %}
+<h1>Policy versions</h1>
+<p class="sub">Policy-as-versioned-data: every rule cites a source, a quoted snapshot span and a verification date. Stale rules are flagged; they are never silently trusted.</p>
+<div class="panel">
+<table>
+  <thead><tr><th>Version</th><th>Merchant</th><th>Category / seller</th><th>Rules</th><th>Effective</th><th>Verified</th><th>Evidence</th></tr></thead>
+  <tbody>
+  {% for p in policies %}
+    <tr>
+      <td><code>{{ p.id }}</code></td>
+      <td>{{ p.merchant }}</td>
+      <td>{{ p.category }}<br><span class="muted small">{{ p.seller_type }}{% if p.promo_tag %} · promo {{ p.promo_tag }}{% endif %}</span></td>
+      <td>
+        return {{ p.return_days if p.return_days is not none else '—' }}d {{ p.return_type or '' }}{% if p.replacement_days %}<br>replacement {{ p.replacement_days }}d{% endif %}<br>warranty {{ p.warranty_months if p.warranty_months is not none else '—' }}m · anchor {{ p.start_anchor }}
+      </td>
+      <td class="small">{{ p.effective_from }}<br>→ {{ p.effective_to or 'open' }}</td>
+      <td class="small">{{ p.verified_on }}<br>{% if p.stale %}<span class="pill warn">STALE — verify</span>{% else %}<span class="pill ok">fresh</span>{% endif %}</td>
+      <td class="small">“{{ p.citation }}”<br><span class="muted">{{ p.source_url }}</span><br><code>{{ (p.snapshot_sha256 or 'no hash')[:16] }}…</code></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if not policies %}<div class="empty">No policy versions imported. Run <code>cover init --pack fixtures/policy_pack/core.yaml</code>.</div>{% endif %}
+</div>
+{% endblock %}

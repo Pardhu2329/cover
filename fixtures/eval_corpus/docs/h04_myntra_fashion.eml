@@ -1,0 +1,16 @@
+From: Myntra <noreply@myntra.com>
+To: customer@example.com
+Subject: Order confirmed - 1234567890123
+Date: Fri, 25 Dec 2026 14:00:00 +0530
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Order ID: 1234567890123
+Order Date: 2026-12-25
+Sold by: Myntra Designs (retail)
+
+1. Levis Men's Slim Fit Jeans (SKU: MYN-JNS-32)  Qty: 1  Price: Rs. 2,499.00
+Total: Rs. 2,499.00
+
+Delivered on 2026-12-27

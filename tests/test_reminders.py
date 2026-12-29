@@ -1,0 +1,331 @@
+"""Reminder outbox, catch-up, idempotency and crash fault-injection tests (Q14)."""
+from __future__ import annotations
+
+from datetime import datetime
+
+from cover.deadlines import compute_deadlines_for_order
+from cover.orders import add_purchase_from_dict
+from cover.reminders import (
+    RecordingSink,
+    SimulatedCrash,
+    build_reminder_payload,
+    list_reminders,
+    process_due,
+    run_fault_injection_demo,
+    schedule_reminders,
+)
+from cover.store import Store
+
+from conftest import AS_OF
+
+HEADPHONES = {
+    "name": "Sony WH-1000XM5 Wireless Headphones",
+    "category": "audio_headphones",
+    "seller_type": "marketplace",
+    "price": 24990,
+    "sku": "B09XS7JWHH",
+}
+
+
+def setup_order(store, items=None, ref="REM-1", ordered="2026-12-12", delivered="2026-12-14"):
+    out = add_purchase_from_dict(
+        store,
+        {"merchant": "amazon_in", "order_ref": ref, "ordered_at": ordered, "delivered_at": delivered, "items": items or [HEADPHONES]},
+    )
+    compute_deadlines_for_order(store, out["order"]["id"], as_of="2026-12-15")
+    return out["order"], out["line_items"]
+
+
+def test_schedule_offsets_and_idempotency(store):
+    setup_order(store)
+    created = schedule_reminders(store, now="2026-12-15T00:00:00")
+    assert len(created) == 6  # RETURN: 3 + WARRANTY: 3
+    rows = list_reminders(store)
+    by_kind_type = {(r["kind"], r["reminder_type"]): r for r in rows}
+    assert by_kind_type[("RETURN", "T-3")]["due_at"] == "2026-12-18T09:00:00"
+    assert by_kind_type[("RETURN", "T-1")]["due_at"] == "2026-12-20T09:00:00"
+    assert by_kind_type[("RETURN", "DUE")]["due_at"] == "2026-12-21T09:00:00"
+    assert by_kind_type[("WARRANTY", "T-3")]["due_at"] == "2027-12-11T09:00:00"
+    assert by_kind_type[("WARRANTY", "DUE")]["due_at"] == "2027-12-14T09:00:00"
+    for r in rows:
+        assert r["state"] == "pending" and r["attempts"] == 0
+        assert r["idempotency_key"] == f"{r['deadline_version_id']}:{r['reminder_type']}:email"
+    # rescheduling is a no-op
+    assert schedule_reminders(store, now="2026-12-15T00:00:00") == []
+    assert len(list_reminders(store)) == 6
+
+
+def test_schedule_skips_past_slots(store):
+    setup_order(store)
+    created = schedule_reminders(store, now="2026-12-20T10:00:00")
+    ret = sorted(r["reminder_type"] for r in created if r["kind"] == "RETURN")
+    assert ret == ["DUE"]  # T-3 and T-1 slots already passed
+    war = sorted(r["reminder_type"] for r in created if r["kind"] == "WARRANTY")
+    assert war == ["DUE", "T-1", "T-3"]
+    assert len(created) == 4
+
+
+def test_worker_sends_each_due_reminder_once(store):
+    setup_order(store)
+    schedule_reminders(store, now="2026-12-15T00:00:00")
+    sink = RecordingSink()
+
+    r1 = process_due(store, sink, now="2026-12-18T10:00:00")
+    assert len(r1["sent"]) == 1 and r1["sent"][0]["reminder_type"] == "T-3"
+    assert sink.sends[0]["subject"].startswith("[COVER] 3 days left")
+    assert "Sony WH-1000XM5" in sink.sends[0]["subject"]
+    # repeated run at same time is a no-op
+    r2 = process_due(store, sink, now="2026-12-18T11:00:00")
+    assert r2["sent"] == [] and len(sink.sends) == 1
+
+    r3 = process_due(store, sink, now="2026-12-20T09:30:00")
+    assert [s["reminder_type"] for s in r3["sent"]] == ["T-1"]
+    r4 = process_due(store, sink, now="2026-12-21T08:00:00")
+    assert r4["sent"] == []  # 09:00 not reached yet today for DUE
+    r5 = process_due(store, sink, now="2026-12-21T10:00:00")
+    assert [s["reminder_type"] for s in r5["sent"]] == ["DUE"]
+    assert len(sink.sends) == 3 and sink.duplicate_keys() == {}
+    assert all(s["idempotency_key"] for s in sink.sends)
+
+    # warranty reminders remain pending far in the future
+    pending = list_reminders(store, state="pending")
+    assert len(pending) == 3 and all(p["kind"] == "WARRANTY" for p in pending)
+    assert store.scalar("SELECT COUNT(*) FROM reminder_sends") == 3
+    sent_kinds = [r["kind"] for r in list_reminders(store, state="sent")]
+    assert sent_kinds.count("RETURN") == 3 and "WARRANTY" not in sent_kinds
+
+
+def test_catch_up_sends_missed_reminders_after_machine_off(store):
+    setup_order(store)
+    schedule_reminders(store, now="2026-12-15T00:00:00")
+    sink = RecordingSink()
+    # Machine was off from 12-17 until 12-22: all three RETURN reminders are overdue.
+    res = process_due(store, sink, now="2026-12-22T10:00:00")
+    assert len(res["sent"]) == 3
+    assert {s["reminder_type"] for s in res["sent"]} == {"T-3", "T-1", "DUE"}
+    assert len(sink.sends) == 3 and sink.duplicate_keys() == {}
+    assert all(r["state"] == "sent" for r in list_reminders(store) if r["kind"] == "RETURN")
+    audit_actions = [a for a in store.audit_list() if a["action"] == "reminder.sent"]
+    assert len(audit_actions) == 3
+    assert all('"catch_up":true' in (a["details"] or "") for a in audit_actions)
+    # subsequent runs do nothing
+    assert process_due(store, sink, now="2026-12-23T10:00:00")["sent"] == []
+
+
+def test_randomized_crash_injection_only_duplicates_in_documented_window(store):
+    """Randomised crash points (seeded): lost must always be 0; duplicates allowed only for
+    a crash after provider send before local commit with a non-idempotent sender."""
+    import random
+    from datetime import timedelta
+
+    from cover.reminders import iso_dt, norm_dt
+
+    base_now = norm_dt("2026-12-21T10:00:00")
+    lease = 300
+    stages = ["before_claim", "after_claim", "after_send", "after_commit", "mid_batch"]
+    rng = random.Random(20261230)
+    scenarios = []
+    for _ in range(12):
+        stage = rng.choice(stages)
+        occurrence = rng.choice([1, 2, 3])
+        dedupe = rng.choice([False, True])
+        scenarios.append((stage, occurrence, dedupe))
+    for idx, (stage, occurrence, dedupe) in enumerate(scenarios):
+        s = Store(":memory:")
+        try:
+            from conftest import PACK
+            from cover.policies import import_policy_pack
+
+            import_policy_pack(s, str(PACK))
+            setup_order(s, ref=f"RAND-{idx}")
+            schedule_reminders(s, now="2026-12-15T00:00:00")
+            sink = RecordingSink(dedupe=dedupe)
+            counts = {"before_claim": 0, "after_claim": 0, "after_send": 0, "after_commit": 0, "mid_batch": 0}
+            fired = {"done": False}
+
+            def hook(st, payload):
+                if fired["done"]:
+                    return
+                if st == "after_commit":
+                    counts["after_commit"] += 1
+                    if stage == "after_commit" and counts["after_commit"] == occurrence:
+                        fired["done"] = True
+                        raise SimulatedCrash("random after_commit")
+                elif st == "before_claim":
+                    # 'mid_batch' crashes before a later claim, i.e. after >=1 send/commit
+                    if stage == "mid_batch" and sink.sends:
+                        counts["mid_batch"] += 1
+                        if counts["mid_batch"] == occurrence:
+                            fired["done"] = True
+                            raise SimulatedCrash("random mid_batch")
+                    if stage == "before_claim":
+                        counts["before_claim"] += 1
+                        if counts["before_claim"] == occurrence:
+                            fired["done"] = True
+                            raise SimulatedCrash("random before_claim")
+                elif st == "after_claim_before_send" and stage == "after_claim":
+                    counts["after_claim"] += 1
+                    if counts["after_claim"] == occurrence:
+                        fired["done"] = True
+                        raise SimulatedCrash("random after_claim")
+                elif st == "after_send_before_commit" and stage == "after_send":
+                    counts["after_send"] += 1
+                    if counts["after_send"] == occurrence:
+                        fired["done"] = True
+                        raise SimulatedCrash("random after_send")
+
+            crashed = False
+            try:
+                process_due(s, sink, now=base_now, crash_hook=hook, lease_seconds=lease)
+            except SimulatedCrash:
+                crashed = True
+            assert crashed, (stage, occurrence)
+            restart = base_now + timedelta(seconds=lease + 5)
+            process_due(s, sink, now=restart, worker_id="restart-1", lease_seconds=lease)
+            process_due(s, sink, now=restart + timedelta(seconds=10), worker_id="restart-2", lease_seconds=lease)
+
+            due_rows = [r for r in s.all("SELECT * FROM reminders") if r["due_at"] <= iso_dt(restart)]
+            expected_keys = {r["idempotency_key"] for r in due_rows}
+            assert len(expected_keys) == 3
+            sent_keys = {x["idempotency_key"] for x in sink.sends}
+            assert expected_keys <= sent_keys, f"lost reminders in scenario {(stage, occurrence, dedupe)}"
+            assert all(r["state"] == "sent" for r in due_rows)
+            dups = sink.duplicate_keys()
+            if stage == "after_send" and not dedupe:
+                # the retry may hit the same idempotency key once more; at most one duplicate key, count 2
+                assert len(dups) <= 1 and all(v == 2 for v in dups.values()), (stage, occurrence, dedupe, dups)
+            else:
+                assert dups == {}, (stage, occurrence, dedupe, dups)
+            assert s.scalar("SELECT COUNT(*) FROM reminder_sends") == 3
+        finally:
+            s.close()
+
+
+def test_active_lease_is_not_claimed_until_expiry(store):
+    setup_order(store)
+    schedule_reminders(store, now="2026-12-15T00:00:00")
+    sink = RecordingSink()
+    hook_calls = {"n": 0}
+
+    def hook(stage, payload):
+        if stage == "after_claim_before_send" and hook_calls["n"] == 0:
+            hook_calls["n"] += 1
+            raise SimulatedCrash("claim then crash")
+
+    try:
+        process_due(store, sink, now="2026-12-18T10:00:00", crash_hook=hook, lease_seconds=300)
+        assert False, "expected simulated crash"
+    except SimulatedCrash:
+        pass
+    assert sink.sends == []
+    claimed = [r for r in list_reminders(store) if r["state"] == "sending"]
+    assert len(claimed) == 1 and claimed[0]["attempts"] == 1 and claimed[0]["lease_until"] == "2026-12-18T10:05:00"
+    # While lease is active the reminder is not claimed again.
+    res = process_due(store, sink, now="2026-12-18T10:02:00", worker_id="worker-2")
+    assert res["sent"] == [] and sink.sends == []
+    # After lease expiry, worker-2 takes over and sends once.
+    res = process_due(store, sink, now="2026-12-18T10:06:00", worker_id="worker-2")
+    assert len(res["sent"]) == 1 and res["sent"][0]["attempts"] == 2
+    assert len(sink.sends) == 1
+    row = store.one("SELECT state, attempts FROM reminders WHERE id=?", (claimed[0]["id"],))
+    assert row["state"] == "sent" and row["attempts"] == 2
+
+
+def test_crash_matrix_all_stages(store):
+    rows = run_fault_injection_demo()
+    by_stage = {r["stage"]: r for r in rows}
+    assert list(by_stage) == ["a_before_claim", "b_after_claim", "c_after_send", "d_after_commit", "e_mid_batch"]
+    for stage, r in by_stage.items():
+        assert r["crashed"] is True, stage
+        assert r["expected_due"] == 3, stage
+        assert r["lost"] == [], stage  # lost reminders must be zero at every stage
+        assert r["all_sent"] is True, stage
+        assert r["send_log_rows"] == 3, stage
+        assert r["scheduled_total"] == 6, stage
+    # No duplicates except the documented post-send/pre-commit window (stage c).
+    assert by_stage["a_before_claim"]["sends"] == 3 and by_stage["a_before_claim"]["duplicate_keys"] == {}
+    assert by_stage["b_after_claim"]["sends"] == 3 and by_stage["b_after_claim"]["duplicate_keys"] == {}
+    assert by_stage["d_after_commit"]["sends"] == 3 and by_stage["d_after_commit"]["duplicate_keys"] == {}
+    assert by_stage["e_mid_batch"]["sends"] == 3 and by_stage["e_mid_batch"]["duplicate_keys"] == {}
+    stage_c = by_stage["c_after_send"]
+    assert stage_c["sends"] == 4  # one retry re-called the sender with the same idempotency key
+    assert len(stage_c["duplicate_keys"]) == 1
+    assert list(stage_c["duplicate_keys"].values()) == [2]
+    assert 2 in stage_c["attempts"]
+
+
+def test_stage_c_with_provider_idempotency_produces_no_duplicate_send(store):
+    setup_order(store)
+    schedule_reminders(store, now="2026-12-15T00:00:00")
+    sink = RecordingSink(dedupe=True)
+    crashed = {"done": False}
+
+    def hook(stage, payload):
+        if stage == "after_send_before_commit" and not crashed["done"]:
+            crashed["done"] = True
+            raise SimulatedCrash("crash after send before commit")
+
+    try:
+        process_due(store, sink, now="2026-12-18T10:00:00", crash_hook=hook, lease_seconds=300)
+    except SimulatedCrash:
+        pass
+    assert len(sink.sends) == 1
+    res = process_due(store, sink, now="2026-12-18T10:06:00", worker_id="worker-2", lease_seconds=300)
+    assert len(res["sent"]) == 1  # retry completed
+    assert len(sink.sends) == 1  # provider idempotency key prevented a second send
+    assert sink.duplicate_keys() == {}
+    key = sink.sends[0]["idempotency_key"]
+    assert store.scalar("SELECT COUNT(*) FROM reminders WHERE idempotency_key=? AND state='sent'", (key,)) == 1
+
+
+def test_sender_failure_returns_to_pending_and_retries(store):
+    setup_order(store)
+    schedule_reminders(store, now="2026-12-15T00:00:00")
+
+    def broken_sender(payload):
+        raise RuntimeError("smtp unavailable")
+
+    res = process_due(store, broken_sender, now="2026-12-18T10:00:00")
+    assert len(res["failed"]) == 1 and res["sent"] == []
+    row = [r for r in list_reminders(store) if r["reminder_type"] == "T-3" and r["kind"] == "RETURN"][0]
+    assert row["state"] == "pending" and row["attempts"] == 1 and "smtp unavailable" in (row["last_error"] or "")
+    # retry succeeds later
+    sink = RecordingSink()
+    res2 = process_due(store, sink, now="2026-12-18T10:05:00")
+    assert len(res2["sent"]) == 1 and len(sink.sends) == 1
+    assert store.one("SELECT state, attempts, last_error FROM reminders WHERE id=?", (row["id"],))["state"] == "sent"
+
+
+def test_flagged_deadline_reminder_carries_verification_warning(store):
+    out = add_purchase_from_dict(
+        store,
+        {
+            "merchant": "amazon_in",
+            "order_ref": "FLAG-1",
+            "ordered_at": "2026-12-12",
+            "delivered_at": "2026-12-14",
+            "items": [{"name": "Mystery Gadget", "category": None, "seller_type": "marketplace", "price": 1200}],
+        },
+    )
+    compute_deadlines_for_order(store, out["order"]["id"], as_of="2026-12-15")
+    created = schedule_reminders(store, now="2026-12-15T00:00:00")
+    assert created
+    payload = build_reminder_payload(store, created[0])
+    assert "verify with the merchant" in payload["body"]
+    assert "flagged" in payload["body"] or "NEEDS_CONFIRMATION" in payload["body"]
+
+
+def test_unresolved_deadlines_are_not_scheduled(store):
+    out = add_purchase_from_dict(
+        store,
+        {
+            "merchant": "acme",
+            "order_ref": "NO-POLICY",
+            "ordered_at": "2026-12-12",
+            "delivered_at": "2026-12-14",
+            "items": [{"name": "Thing", "category": "toys", "seller_type": "marketplace", "price": 100}],
+        },
+    )
+    compute_deadlines_for_order(store, out["order"]["id"], as_of=AS_OF)
+    assert schedule_reminders(store, now="2026-12-15T00:00:00") == []
+    assert list_reminders(store) == []

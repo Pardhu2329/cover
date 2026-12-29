@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}COVER · Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="sub">Every deadline is a decision record: rule + policy version + evidence + confidence/status. Flagged items are shown, never hidden.</p>
+
+<div class="cards">
+  <div class="card"><div class="num">{{ counts.orders }}</div><div class="lbl">Orders</div></div>
+  <div class="card"><div class="num">{{ counts.line_items }}</div><div class="lbl">Line items</div></div>
+  <div class="card"><div class="num">{{ counts.current_deadlines }}</div><div class="lbl">Current deadlines</div></div>
+  <div class="card"><div class="num">{{ counts.open_reviews }}</div><div class="lbl">Open reviews</div></div>
+  <div class="card"><div class="num">{{ counts.pending_policy_events }}</div><div class="lbl">Pending policy changes</div></div>
+  <div class="card"><div class="num">{{ counts.pending_reminders }}</div><div class="lbl">Pending reminders</div></div>
+  <div class="card"><div class="num">{{ counts.claims }}</div><div class="lbl">Claims</div></div>
+</div>
+
+<h2>Deadlines</h2>
+<div class="panel">
+{% if deadlines %}
+<table>
+  <thead><tr><th>Product</th><th>Kind</th><th>Due</th><th>Left</th><th>Status</th><th>Merchant / order</th><th>Policy version</th></tr></thead>
+  <tbody>
+  {% for d in deadlines %}
+    <tr>
+      <td><a href="/deadlines/{{ d.id }}">{{ d.raw_name }}</a>{% if d.notice %}<div class="small muted">{{ d.notice[:140] }}</div>{% endif %}</td>
+      <td><code>{{ d.kind }}</code></td>
+      <td>{{ d.due_date or '—' }}</td>
+      <td>
+        {% if d.days_left is none %}<span class="muted">—</span>
+        {% elif d.days_left < 0 %}<span class="pill bad">{{ -d.days_left }}d overdue</span>
+        {% elif d.days_left <= 3 %}<span class="pill warn">{{ d.days_left }}d left</span>
+        {% else %}{{ d.days_left }}d{% endif %}
+      </td>
+      <td>
+        {% if d.status == 'RESOLVED' %}<span class="pill ok">RESOLVED</span>
+        {% elif d.status == 'USER_CONFIRMED' %}<span class="pill ok">USER_CONFIRMED</span>
+        {% elif d.status in ('NEEDS_CONFIRMATION', 'CONFLICT') %}<span class="pill flag">{{ d.status }}</span>
+        {% else %}<span class="pill muted">{{ d.status }}</span>{% endif %}
+      </td>
+      <td>{{ d.merchant }}<br><span class="muted small">{{ d.order_ref or d.order_id }}</span></td>
+      <td><code>{{ d.policy_version_id or '—' }}</code></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">No deadlines yet. Import a policy pack, then add a purchase or ingest receipts:<br><code>cover init --pack fixtures/policy_pack/core.yaml</code> · <code>cover ingest fixtures/emails</code></div>
+{% endif %}
+</div>
+
+{% if claims %}
+<h2>Recent claims</h2>
+<div class="panel">
+<table>
+  <thead><tr><th>Claim</th><th>State</th><th>Incident</th><th>Line item</th><th>Packet</th></tr></thead>
+  <tbody>
+  {% for c in claims %}
+    <tr><td><code>{{ c.id }}</code></td><td><span class="pill {{ 'ok' if c.state in ('approved','submitted') else 'bad' if c.state == 'refused' else 'muted' }}">{{ c.state }}</span></td><td>{{ c.incident_type }}</td><td><code>{{ c.line_item_id }}</code></td><td class="small">{{ c.packet_path }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}
