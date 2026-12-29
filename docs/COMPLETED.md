@@ -34,7 +34,7 @@
 | P1-09 | Click CLI with 30+ commands (purchase, ingest, deadline, policy, entitlement, reminder, claim, reviews, audit, eval, demo, web, status) | `cover/cli.py`, `tests/test_cli.py` (8 tests) |
 | P1-10 | Acceptance demos with assertions: `cover demo kernel` (Q17) and `cover demo policy-change` (Q13) pass all checks; README quickstart | `cover/demo.py`, `tests/test_demos.py`, `cover demo kernel` output |
 
-**Phase 1 exit gate:** passed — 98 tests pass overall (91 at v0.1.0 + 4 first hardening additions + 3 mailbox/auto-recompute additions below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
+**Phase 1 exit gate:** passed — 99 tests pass overall (91 at v0.1.0 + 4 first hardening additions + 3 mailbox/auto-recompute additions + 1 two-worker race test below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
 
 ---
 
@@ -66,7 +66,7 @@
 | P3-05 | End-to-end claim demo (Q15) with overlapping laptop entitlements: defect month 8 → manufacturer > extended (ADP excluded, seller expired); accidental month 5 → ADP; refusal → appeal draft; generated 4-page packet (2 cover + invoice + warranty card) | `cover/demo.py:run_claim_demo`, `tests/test_demos.py::test_claim_demo_q15`, `cover demo claim` |
 | P3-07 | Packaging/docs: `STATUS.md` implemented/prototype/proposed matrix, README with architecture + evidence + quickstart, CI workflow, `LICENSE`, `.gitignore`, Dockerfile (not built in CI), deterministic fixture builder `scripts/build_fixtures.py`; no demo GIF yet | `STATUS.md`, `README.md`, `.github/workflows/ci.yml`, `Dockerfile` |
 
-**Not done in Phase 3 (tracked in TODO):** real-user pilot (P3-06), pilot evaluation (P3-08), claim-outcome evidence (P3-09), wheel/PyPI/demo-GIF/Docker smoke (P3-10), live SMTP smoke test (P3-12), multi-worker race stress (P3-13). *(ICS export P3-11 and the SMTP adapter half of P3-12 were completed in the hardening pass below.)*
+**Not done in Phase 3 (tracked in TODO):** real-user pilot (P3-06), pilot evaluation (P3-08), claim-outcome evidence (P3-09), remaining release packaging (P3-10), live SMTP smoke test (P3-12). *(ICS export P3-11, the SMTP adapter half of P3-12, the multi-worker race test P3-13 and part of P3-10 were completed in the hardening pass below.)*
 
 ---
 
@@ -80,8 +80,10 @@
 | P3-12 (adapter) | `SmtpSender` adapter (STARTTLS, login, deterministic `Message-ID` + `Idempotency-Key` headers, recipient list) wired into `cover reminder run --smtp-host ...`; unit-tested with an injected fake SMTP factory. **Live mailbox smoke test still open** | `cover/reminders.py:SmtpSender`, `cover/cli.py`, `tests/test_reminders.py::test_smtp_sender_adapter_deterministic_message_id` |
 | P4-03 (partial) | Offline mailbox archive ingestion: `.mbox` files (e.g. Gmail Takeout) parsed message-by-message through the same clustering/dedupe/attachment/deadline pipeline; one bad message cannot abort the archive; CLI `cover ingest-mailbox` (`--limit`, `--json`) | `cover/ingestion/pipeline.py:ingest_mbox`, `cover/cli.py`, `tests/test_ingestion.py::test_mbox_archive_ingestion_clusters_and_dedupes`, `tests/test_cli.py::test_ingest_mailbox_cli` |
 | P1-05 / P2-04 refinement | Auto-supersede provisionally estimated deadlines when a confirmed delivery event arrives later (order-confirmation-first flow): new versions appended with `supersedes_id` (recompute now sets `supersedes_id` generally), provisional review items resolved, pending reminders for superseded versions cancelled, audit `deadline.auto_recomputed`; old provisional rows preserved; deadlines anchored on a real delivery date stay pinned on conflicting later delivery emails | `cover/ingestion/pipeline.py`, `cover/deadlines.py`, `tests/test_ingestion.py::test_later_delivery_email_auto_resolves_estimated_deadline_and_keeps_history` |
+| P3-13 | Two separate worker processes/connections racing on one DB: seeded barrier test asserts every due reminder is sent exactly once in total, no per-sink duplicates, all due rows `sent`, `reminder_sends = 3`, future reminders untouched | `tests/test_reminders.py::test_two_workers_racing_claim_each_reminder_exactly_once` |
+| P3-10 (partial) | Built wheel (`pip wheel . --no-deps --no-build-isolation`), installed into a fresh venv with system site-packages, verified `cover --version`, `cover --db test.db init` (no pack in cwd) and Jinja template render from installed package. Remaining: bundle fixtures/demo data into wheel, sdist, Docker smoke, GIF | `dist/cover-0.1.0-py3-none-any.whl` (build artifact, gitignored), fresh-venv smoke transcript; `Dockerfile` |
 
-Suite after hardening: **98 tests pass**.
+Suite after hardening: **99 tests pass**.
 
 ---
 

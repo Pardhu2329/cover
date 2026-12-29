@@ -1,7 +1,7 @@
 # COVER — Status: implemented vs prototype vs proposed
 
 **As of:** 2026-12-30 · **Version:** 0.1.0 (reference implementation)
-**Verification:** 98 tests pass (`python -m pytest -q`); all acceptance demos pass (`cover demo all`); evaluation report generated at `reports/eval_report.md`.
+**Verification:** 99 tests pass (`python -m pytest -q`); all acceptance demos pass (`cover demo all`); evaluation report generated at `reports/eval_report.md`.
 
 Legend: **Implemented** = working code covered by tests/CLI/web · **Prototype/manual** = works but not fully automatic/operational · **Proposed** = design only, no code.
 
@@ -26,7 +26,7 @@ Legend: **Implemented** = working code covered by tests/CLI/web · **Prototype/m
 | Policy change monitor (core) | Boilerplate-stripped semantic extraction; layout-only redesign creates **no** event; editorial vs material diff; extraction failure → review item, no phantom change; review approve/reject creates new version with future effective date; existing deadlines untouched | `cover/monitor/semantic.py`, `tests/test_monitor.py`, `tests/test_demos.py` (`Q13`) |
 | Evaluation harness | Labelled corpus ingestion, per-doc outcomes auto_correct / flagged_correctly / flagged_unexpected / silent_wrong, per-field precision + Wilson LB + coverage, end-to-end deadline checks, calibration bins + isotonic calibrator, gates with `insufficient_sample` honesty | `cover/evaluation/harness.py`, `cover/evaluation/metrics.py`, `tests/test_evaluation.py`, `reports/eval_report.md` |
 | Reminder outbox + worker | T-3/T-1/DUE schedule, idempotency keys, atomic claim CAS + lease, catch-up of overdue reminders, lease-expiry retries, provider-idempotent sender option, JSONL sink, send ledger + audit; RFC 5545 `.ics` export of current deadlines with -P3D/-P1D VALARM alarms (`cover reminder ics`); `SmtpSender` adapter with deterministic Message-ID per idempotency key (unit-tested via injected fake SMTP; live mailbox test pending) | `cover/reminders.py`, `tests/test_reminders.py` (`test_build_ics_export_contains_deadlines_and_alarms`, `test_smtp_sender_adapter_deterministic_message_id`) |
-| Crash fault-injection matrix (Q14) | Stages a–e simulated with crash hooks; lost = 0 at every stage; duplicates only in documented post-send/pre-commit window (stage c), removed by provider idempotency; third run no-op; plus a seeded randomised crash test over 12 scenarios | `cover/reminders.py:run_fault_injection_demo`, `tests/test_reminders.py` (incl. `test_randomized_crash_injection_only_duplicates_in_documented_window`), `tests/test_demos.py` |
+| Crash fault-injection matrix (Q14) | Stages a–e simulated with crash hooks; lost = 0 at every stage; duplicates only in documented post-send/pre-commit window (stage c), removed by provider idempotency; third run no-op; seeded randomised crash test over 12 scenarios; two separate worker connections racing on one DB send each due reminder exactly once | `cover/reminders.py:run_fault_injection_demo`, `tests/test_reminders.py` (incl. randomised crash test and `test_two_workers_racing_claim_each_reminder_exactly_once`), `tests/test_demos.py` |
 | Claim packet generator (Q15) | Entitlement selection + rationale, cover pages, original invoice appended unchanged (hash recorded), plan/warranty doc appended, manifest JSON, email draft, checklist, refusal → appeal draft with clause + escalation channels | `cover/claims.py`, `tests/test_claims.py`, `tests/test_demos.py` |
 | CLI | 30+ commands: init, status, purchase, ingest, deadline (list/show/override/recompute), policy (import/list/show/check/events/review/correct), entitlement, reminder, claim, reviews, resolve-review, audit, eval, demo, web | `cover/cli.py`, `tests/test_cli.py` |
 | Web UI (local reference) | Dashboard, deadline detail + override form, review queue with resolve, policy change approve/reject, policies + freshness badges, audit page | `cover/web.py`, `cover/templates/`, `tests/test_web.py` |
@@ -45,6 +45,7 @@ Legend: **Implemented** = working code covered by tests/CLI/web · **Prototype/m
 | Product catalogue normalization | Keyword category classifier + SKU/name dedupe only; no GTIN/model/fuzzy catalogue agreement rules or remembered per-SKU corrections | P2-17 |
 | Automatic entitlement detection | Entitlements are entered explicitly via `cover entitlement add` / API; invoice line-item keywords (extended warranty/ADP) are not auto-detected yet | P2-18 |
 | SMTP live verification | `SmtpSender` is unit-tested with an injected fake SMTP factory; no live mailbox/provider send, bounce handling, or real provider idempotency-API behaviour has been exercised | P3-12 |
+| Installed-wheel packaging | Wheel builds (`pip wheel . --no-deps --no-build-isolation`) and installs in a fresh venv (system site-packages); CLI `--version`/`init` and Jinja template render verified. Not done yet: bundling fixture/demo data in the wheel (demos currently need repo fixtures), sdist build, PyPI publish, demo GIF | P3-10 |
 | Docker packaging | `Dockerfile` provided; image is **not built or smoke-tested** in CI | P3-10 |
 
 ## Proposed only (design in docs/DESIGN_QA.md, no code)

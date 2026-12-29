@@ -79,7 +79,7 @@ Order of work:
 4. **P3-04 Claim packet generator (`Q15`, `Q28`, `Q29`)** — evidence manifest PDF (original invoice unchanged + quoted terms with page refs + serial/photo slots + drafted claim email + portal checklist); entitlement selection rationale; refusal → appeal draft + escalation guide; claim outcome log. Do not claim improved approval rate without pilot evidence.
 5. **P3-05 End-to-end claim demo (`Q15`)** — real consented product documentation with overlapping entitlements (manufacturer + extended + ADP + seller).
 6. **P3-06 Pilot with 3–5 users** — onboarding baseline survey; metrics: confirmed saves vs self-reported prevented misses (kept separate), missed-deadline incidents, review-queue rate, override reasons.
-7. **P3-07 Packaging & polish** — Dockerfile, seeded demo fixtures, README with architecture diagram, `STATUS.md` implemented/prototype/proposed matrix. *(Demo GIF and wheel smoke-test remain TODO P3-10.)*
+7. **P3-07 Packaging & polish** — Dockerfile, seeded demo fixtures, README with architecture diagram, `STATUS.md` implemented/prototype/proposed matrix, wheel build + fresh-venv smoke. *(Bundling fixtures/demos in wheel, sdist, Docker smoke and demo GIF remain TODO P3-10.)*
 8. **P3-08 Pilot evaluation + retrospective** — update gates/policy pack, prioritize Phase 4.
 
 **Exit gate Phase 3**
@@ -140,4 +140,4 @@ Order of work:
 | WeasyPrint/ReportLab packets | PyMuPDF packet builder | appends original invoice PDF bytes unchanged and hashes them |
 | Live scheduled monitor | semantic diff + review callable via CLI/web; bounded HTTP(S) or local snapshot fetch | autonomous scheduler remains P2-12 |
 
-Open gaps introduced by the build are tracked in `TODO.md` (P2-11 … P2-14, P2-17, P2-18, P3-06 … P3-13, P4-01 … P4-11).
+Open gaps introduced by the build are tracked in `TODO.md` (P2-11 … P2-14, P2-17, P2-18, P3-06 … P3-12, P4-01 … P4-11).

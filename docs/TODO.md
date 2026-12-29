@@ -1,7 +1,7 @@
 # COVER — TODO (open work)
 
 > Finished work is logged in `COMPLETED.md` (append-only, with evidence). Status matrix: `STATUS.md`. Build order and exit gates: `ROADMAP.md`.
-> **Last updated:** 2026-12-30 — reference implementation `v0.1.0` + hardening pass (attachment archive, arithmetic cross-check, ICS export, SMTP adapter, offline `.mbox` mailbox ingestion, auto-supersede of provisional estimated deadlines on confirmed delivery); 98 tests pass; all demos pass. Remaining items below are the honest gaps between this reference implementation and a production, evidence-backed product.
+> **Last updated:** 2026-12-30 — reference implementation `v0.1.0` + hardening pass (attachment archive, arithmetic cross-check, ICS export, SMTP adapter, offline `.mbox` mailbox ingestion, auto-supersede of provisional estimated deadlines on confirmed delivery, two-worker race test, wheel build + venv smoke); 99 tests pass; all demos pass. Remaining items below are the honest gaps between this reference implementation and a production, evidence-backed product.
 
 **Next up (in order):** P2-11 (consented real holdout corpus) → P2-13 (verify live policy pack) → P2-12 (scheduled monitor) → P3-06/P3-08 (real-user pilot) → P3-12 (live SMTP smoke test) → P2-17/P2-18 (catalogue normalization, entitlement auto-detection).
 
@@ -21,9 +21,8 @@
 - [ ] **P3-06** Run a pilot with 3–5 real users: onboarding baseline survey; record confirmed saves vs self-reported prevented misses (kept separate), missed-deadline incidents, review-queue rate, override reasons.
 - [ ] **P3-08** Pilot evaluation & retrospective: publish real metrics, update the Q6 gates and policy pack, prioritise Phase 4.
 - [ ] **P3-09** Claim-workflow evidence: use real consented product documents + collect outcomes to test the Q29 hypothesis (alternating packet vs user-written claims; approval rate, time-to-resolution). Do not claim improvement before data exists.
-- [ ] **P3-10** Release packaging: build wheel/sdist, smoke-test clean install in a fresh venv, Docker build smoke test (Dockerfile provided, not built in CI), optional PyPI publish, optional demo GIF.
+- [ ] **P3-10** Remaining release packaging: bundle fixture/demo data into the wheel so `cover demo`/`cover eval --corpus` work outside the repo, build sdist, Docker build smoke test (Dockerfile provided, not built in CI), optional PyPI publish, optional demo GIF. *(Wheel build + fresh-venv CLI/init/template smoke completed 2026-12-30.)*
 - [ ] **P3-12** Live SMTP/provider smoke test: `SmtpSender` is unit-tested only with an injected fake SMTP; verify against a real mailbox/provider (STARTTLS/login/bounce handling, Message-ID dedupe behaviour).
-- [ ] **P3-13** Extend fault-injection coverage to larger reminder batches / multiple workers racing for the same reminder (seeded multi-scenario crash test exists; single-process lease semantics covered).
 
 ## Phase 4 — Proposed only (not started; do NOT present as implemented)
 

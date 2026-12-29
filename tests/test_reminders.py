@@ -201,6 +201,56 @@ def test_randomized_crash_injection_only_duplicates_in_documented_window(store):
             s.close()
 
 
+def test_two_workers_racing_claim_each_reminder_exactly_once(tmp_path):
+    """P3-13: two separate worker processes (connections) racing on the same DB must not double-send."""
+    import threading
+
+    from conftest import PACK
+    from cover.policies import import_policy_pack
+
+    db = tmp_path / "race.db"
+    s = Store(str(db))
+    import_policy_pack(s, str(PACK))
+    setup_order(s, ref="RACE-1")
+    created = schedule_reminders(s, now="2026-12-15T00:00:00")
+    assert len(created) == 6  # 3 RETURN + 3 WARRANTY; only the 3 RETURN reminders are due at 2026-12-21T10
+    s.close()
+
+    sinks = [RecordingSink(), RecordingSink()]
+    barrier = threading.Barrier(2)
+    errors: list[BaseException] = []
+
+    def work(i: int) -> None:
+        st = Store(str(db))
+        try:
+            barrier.wait(timeout=5)
+            process_due(st, sinks[i], now="2026-12-21T10:00:00", worker_id=f"worker-{i}", lease_seconds=300)
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+        finally:
+            st.close()
+
+    threads = [threading.Thread(target=work, args=(i,)) for i in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=20)
+    assert not errors, errors
+    all_sends = sinks[0].sends + sinks[1].sends
+    keys = [x["idempotency_key"] for x in all_sends]
+    assert len(keys) == 3 and len(set(keys)) == 3, keys  # each due reminder sent exactly once in total
+    assert sinks[0].duplicate_keys() == {} and sinks[1].duplicate_keys() == {}
+    s2 = Store(str(db))
+    try:
+        due_rows = [r for r in s2.all("SELECT * FROM reminders WHERE due_at <= '2026-12-21T10:00:00'")]
+        assert len(due_rows) == 3 and all(r["state"] == "sent" for r in due_rows)
+        assert s2.scalar("SELECT COUNT(*) FROM reminder_sends") == 3
+        future = [r for r in s2.all("SELECT * FROM reminders WHERE due_at > '2026-12-21T10:00:00'")]
+        assert len(future) == 3 and all(r["state"] == "pending" for r in future)
+    finally:
+        s2.close()
+
+
 def test_active_lease_is_not_claimed_until_expiry(store):
     setup_order(store)
     schedule_reminders(store, now="2026-12-15T00:00:00")

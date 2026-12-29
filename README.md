@@ -8,7 +8,7 @@ COVER is a privacy-first, evidence-backed tracker for purchase entitlements: ret
 
 **Core design principle:** *no silent guessing*. Every deadline is a decision record — `value + rule + policy version + source snapshot + confidence + status`. Missing facts, conflicts, stale policies and low-confidence parses become explicit review items (abstention) instead of guessed dates.
 
-> **Honesty first.** This is a working reference implementation (`v0.1.0`, 98 passing tests, runnable demos). The policy pack and evaluation corpus are **synthetic demo data**, not verified live merchant policies or real invoices; real-user pilot evidence and claim-approval impact are **not measured yet**. See [`STATUS.md`](STATUS.md) for the implemented / prototype / proposed matrix and [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md) for the full adversarial design defense log.
+> **Honesty first.** This is a working reference implementation (`v0.1.0`, 99 passing tests, runnable demos). The policy pack and evaluation corpus are **synthetic demo data**, not verified live merchant policies or real invoices; real-user pilot evidence and claim-approval impact are **not measured yet**. See [`STATUS.md`](STATUS.md) for the implemented / prototype / proposed matrix and [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md) for the full adversarial design defense log.
 
 ---
 
@@ -84,9 +84,9 @@ Not implemented (design/backlog — see [`STATUS.md`](STATUS.md) and [`docs/TODO
 
 | Evidence | Result |
 |---|---|
-| Test suite (`python -m pytest -q`) | **98 passed** across 12 test modules (policy resolver, deadlines, corrections, entitlements, ingestion, monitor, evaluation, reminders, claims, CLI, demos, web) |
+| Test suite (`python -m pytest -q`) | **99 passed** across 12 test modules (policy resolver, deadlines, corrections, entitlements, ingestion, monitor, evaluation, reminders, claims, CLI, demos, web) |
 | Demos (`cover demo all`) | Kernel Q17, policy-change Q13, crash matrix Q14, claim workflow Q15: **all checks PASS** |
-| Hardening additions | Email-attachment/PDF byte archive + claim packet append, line-items vs invoice-total arithmetic check, RFC 5545 ICS export (alarms + folding), SMTP sender adapter with deterministic Message-ID (fake-SMTP unit test), offline `.mbox` mailbox archive ingestion, auto-supersede of provisional estimated deadlines when a confirmed delivery arrives |
+| Hardening additions | Email-attachment/PDF byte archive + claim packet append, line-items vs invoice-total arithmetic check, RFC 5545 ICS export (alarms + folding), SMTP sender adapter with deterministic Message-ID (fake-SMTP unit test), offline `.mbox` mailbox archive ingestion, auto-supersede of provisional estimated deadlines when a confirmed delivery arrives, seeded two-worker claim race (each due reminder sent exactly once), wheel build + fresh-venv CLI/template smoke test |
 | Evaluation report ([`reports/eval_report.md`](reports/eval_report.md)) | Synthetic corpus, 8 docs: **4 auto-correct, 4 correctly flagged, 1 unexpected flag: 0, silent wrong: 0**; expected deadline checks: 9 total → 8 auto-correct, 1 flagged (Myntra general rule), 0 silent wrong. All auto-accept gates: `insufficient_sample` (minimum n = 300/200 per segment) — the harness measures honestly and does **not** claim real-world accuracy from synthetic data. |
 | Crash fault-injection matrix | 5 crash stages × restart: lost reminders = 0, all due reminders sent; duplicates only at `c_send_before_commit` (1 retry with same idempotency key); provider idempotency removes even that |
 | Claim packet demo | 4-page PDF = 2 cover pages + original invoice (1 pg) + warranty card (1 pg), manifest with matching SHA-256; defect month 8 → `manufacturer > extended`, ADP excluded; accidental month 5 → `adp`; refusal → appeal draft created |
