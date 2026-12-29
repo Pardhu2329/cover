@@ -418,6 +418,7 @@ def compute_deadlines_for_order(
         current = store.current_deadlines(line_item_id=li["id"])
         if current and not recompute:
             continue
+        prev_by_kind = {c["kind"]: c["id"] for c in current}
         result = compute_draft_deadlines(store, order, li, as_of=as_of)
         if result["issues"]:
             for issue in result["issues"]:
@@ -437,7 +438,7 @@ def compute_deadlines_for_order(
                 )
                 issues.append({"line_item_id": li["id"], **issue})
         if result["drafts"]:
-            rows = persist_drafts(store, order_id, li["id"], result["drafts"], actor=actor)
+            rows = persist_drafts(store, order_id, li["id"], result["drafts"], actor=actor, supersedes=prev_by_kind if recompute else None)
             created.extend(rows)
             for draft, row in zip(result["drafts"], rows):
                 if draft["status"] in ("NEEDS_CONFIRMATION", "CONFLICT"):

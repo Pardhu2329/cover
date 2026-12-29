@@ -15,7 +15,7 @@ from .corrections import correct_policy_version, override_deadline
 from .deadlines import add_delivery_event, compute_deadlines_for_order
 from .entitlements import add_entitlement, evaluate_entitlements, list_entitlements
 from .evaluation.harness import run_evaluation
-from .ingestion.pipeline import ingest_directory, ingest_file
+from .ingestion.pipeline import ingest_directory, ingest_file, ingest_mbox
 from .ingestion.sandbox import UnsafeDocumentError
 from .monitor.semantic import MonitorError, check_policy_source, list_policy_events, review_policy_event
 from .orders import add_purchase_from_dict, attach_serial
@@ -236,6 +236,45 @@ def ingest(ctx: click.Context, paths: tuple[str, ...], as_of: str | None, as_jso
                 f"{str(r.get('filename') or '-'):<40} {r.get('status'):<12} order={str(r.get('order_id') or '-')[:16]:<16} "
                 f"items+{len(r.get('line_items_created') or [])} docs+{len(r.get('documents_added') or [])} deadlines+{len(r.get('deadlines_created') or [])}{flags}"
             )
+    store.close()
+
+
+@cli.command("ingest-mailbox")
+@click.argument("mbox_path", type=click.Path(exists=True, dir_okay=False))
+@click.option("--as-of", default=None)
+@click.option("--limit", type=int, default=None, help="Process at most N messages (for very large archives)")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def ingest_mailbox(ctx: click.Context, mbox_path: str, as_of: str | None, limit: int | None, as_json: bool) -> None:
+    """Ingest an mbox mailbox archive (e.g. Gmail Takeout export) offline."""
+    store = _get_store(ctx)
+    try:
+        results = ingest_mbox(store, mbox_path, actor="cli", as_of=as_of, limit=limit)
+    except ValueError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    if as_json:
+        _out_json(results)
+    else:
+        counts: dict[str, int] = {}
+        for r in results:
+            counts[r["status"]] = counts.get(r["status"], 0) + 1
+        summary = {
+            "messages": len(results),
+            "statuses": counts,
+            "line_items_created": sum(len(r.get("line_items_created") or []) for r in results),
+            "documents_added": sum(len(r.get("documents_added") or []) for r in results),
+            "deadlines_created": sum(len(r.get("deadlines_created") or []) for r in results),
+            "review_items": sum(len(r.get("review_item_ids") or []) for r in results),
+        }
+        click.echo(f"mailbox {mbox_path}: messages={summary['messages']} statuses={summary['statuses']}")
+        click.echo(
+            f"created: line_items={summary['line_items_created']} documents={summary['documents_added']} "
+            f"deadlines={summary['deadlines_created']} review_items={summary['review_items']}"
+        )
+        for r in results:
+            if r["status"] in ("needs_review", "rejected"):
+                click.echo(f"  FLAG {r.get('filename')}: {r.get('status')} issues={r.get('issues')}")
     store.close()
 
 

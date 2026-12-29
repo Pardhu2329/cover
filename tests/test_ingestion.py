@@ -219,6 +219,92 @@ def test_corrupt_pdf_file_raises(tmp_path):
         extract_pdf_file(str(p))
 
 
+def test_later_delivery_email_auto_resolves_estimated_deadline_and_keeps_history(store):
+    # Typical real-world order: confirmation (with items, no delivery date) arrives first.
+    data1 = eml_bytes(
+        "Amazon.in <order-update@amazon.in>",
+        "Your Amazon.in order #450-1111111-1111111 has been confirmed",
+        "Order ID: 450-1111111-1111111\nOrder Date: 2026-12-12\nSold by: Appario Retail (marketplace)\n\n1. Sony WH-1000XM5 Wireless Headphones (SKU: B09XS7JWHH)  Qty: 1  Price: Rs. 24,990.00\nTotal: Rs. 24,990.00\n",
+    )
+    r1 = ingest_eml_bytes(store, data1, filename="confirm_first.eml", as_of=AS_OF)
+    assert r1["status"] == "ok"
+    first = [d for d in store.current_deadlines(order_id=r1["order_id"]) if d["kind"] == "RETURN"][0]
+    assert first["due_date"] == "2026-12-19" and first["status"] == "NEEDS_CONFIRMATION"  # estimated from order date
+    assert first["id"] in r1["deadlines_created"]
+    assert any(r["reason"] == "delivery_missing_estimated" for r in store.open_reviews("deadline"))
+
+    # Delivery email arrives two days later → provisional estimated versions are superseded
+    data2 = eml_bytes(
+        "Amazon.in <shipment-tracking@amazon.in>",
+        "Delivered: Your Amazon.in order #450-1111111-1111111",
+        "Order ID: 450-1111111-1111111\nYour package was delivered on 2026-12-14\n",
+    )
+    r2 = ingest_eml_bytes(store, data2, filename="delivered_later.eml", as_of=AS_OF)
+    current = {d["kind"]: d for d in store.current_deadlines(order_id=r1["order_id"])}
+    assert current["RETURN"]["due_date"] == "2026-12-21" and current["RETURN"]["status"] == "RESOLVED"
+    assert current["WARRANTY"]["due_date"] == "2027-12-14" and current["WARRANTY"]["status"] == "RESOLVED"
+    assert current["RETURN"]["version_seq"] == 2 and current["RETURN"]["supersedes_id"] == first["id"]
+    # old provisional rows are preserved intact
+    old = store.get_deadline(first["id"])
+    assert old["due_date"] == "2026-12-19" and old["status"] == "NEEDS_CONFIRMATION"
+    # the provisional review item and its pending reminders are resolved/cancelled, and the recompute is audited
+    assert not [r for r in store.open_reviews("deadline") if r["entity_id"] == first["id"]]
+    actions = [a["action"] for a in store.audit_list(entity_id=r1["order_id"])]
+    assert "deadline.auto_recomputed" in actions
+    assert len(r2["deadlines_created"]) == 2
+
+    # A later CONFLICTING delivery email must NOT auto-move resolved deadlines (pinned; verified in other test)
+    data3 = eml_bytes(
+        "Amazon.in <shipment-tracking@amazon.in>",
+        "Delivered: Your Amazon.in order #450-1111111-1111111 (update)",
+        "Order ID: 450-1111111-1111111\nYour package was delivered on 2026-12-16\n",
+    )
+    ingest_eml_bytes(store, data3, filename="conflict_later.eml", as_of=AS_OF)
+    still = [d for d in store.current_deadlines(order_id=r1["order_id"]) if d["kind"] == "RETURN"][0]
+    assert still["id"] == current["RETURN"]["id"] and still["due_date"] == "2026-12-21"
+
+
+def test_mbox_archive_ingestion_clusters_and_dedupes(store, tmp_path):
+    import mailbox
+    from email import message_from_bytes
+
+    from cover.ingestion.pipeline import ingest_mbox
+
+    mbox_path = tmp_path / "takeout.mbox"
+    mb = mailbox.mbox(str(mbox_path))
+    for name in ("amazon_order_confirmation.eml", "amazon_delivery.eml", "amazon_invoice.eml"):
+        mb.add(message_from_bytes((EMAILS / name).read_bytes(), policy=__import__("email").policy.default))
+    mb.flush()
+    mb.close()
+
+    results = ingest_mbox(store, str(mbox_path), as_of=AS_OF)
+    assert len(results) == 3
+    assert all(r.get("order_id") for r in results)
+    assert len({r["order_id"] for r in results}) == 1  # three messages → one clustered order
+    assert store.scalar("SELECT COUNT(*) FROM orders") == 1
+    assert store.scalar("SELECT COUNT(*) FROM line_items") == 1
+    deadlines = store.current_deadlines()
+    assert len(deadlines) == 2
+    ret = [d for d in deadlines if d["kind"] == "RETURN"][0]
+    assert ret["due_date"] == "2026-12-21" and ret["status"] == "RESOLVED"
+
+    # Re-importing the mailbox is a no-op for orders/items/deadlines/documents.
+    before = (
+        store.scalar("SELECT COUNT(*) FROM orders"),
+        store.scalar("SELECT COUNT(*) FROM line_items"),
+        store.scalar("SELECT COUNT(*) FROM documents"),
+        store.scalar("SELECT COUNT(*) FROM deadline_versions"),
+    )
+    ingest_mbox(store, str(mbox_path), as_of=AS_OF)
+    after = (
+        store.scalar("SELECT COUNT(*) FROM orders"),
+        store.scalar("SELECT COUNT(*) FROM line_items"),
+        store.scalar("SELECT COUNT(*) FROM documents"),
+        store.scalar("SELECT COUNT(*) FROM deadline_versions"),
+    )
+    assert after == before
+
+
 def test_invoice_no_fallback_matches_existing_order_and_links_doc(store, tmp_path):
     # 1) Invoice PDF creates the order (has order id + invoice no, no delivery date yet)
     doc = pymupdf.open()

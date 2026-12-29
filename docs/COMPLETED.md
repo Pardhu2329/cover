@@ -34,7 +34,7 @@
 | P1-09 | Click CLI with 30+ commands (purchase, ingest, deadline, policy, entitlement, reminder, claim, reviews, audit, eval, demo, web, status) | `cover/cli.py`, `tests/test_cli.py` (8 tests) |
 | P1-10 | Acceptance demos with assertions: `cover demo kernel` (Q17) and `cover demo policy-change` (Q13) pass all checks; README quickstart | `cover/demo.py`, `tests/test_demos.py`, `cover demo kernel` output |
 
-**Phase 1 exit gate:** passed — 95 tests pass overall (91 at v0.1.0 + 4 hardening additions below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
+**Phase 1 exit gate:** passed — 98 tests pass overall (91 at v0.1.0 + 4 first hardening additions + 3 mailbox/auto-recompute additions below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
 
 ---
 
@@ -78,8 +78,10 @@
 | P2-16 | Arithmetic cross-check: line-item sum × qty vs invoice total; mismatch without tax/GST/discount/shipping adjustment → review item `total_mismatch`; adjusted invoices not falsely flagged | `cover/ingestion/parsers.py`, `cover/ingestion/pipeline.py`, `tests/test_ingestion.py::test_total_mismatch_flags_review_unless_adjustments_present` |
 | P3-11 | RFC 5545 `.ics` export of current deadlines (all-day events, -P3D/-P1D VALARM alarms, status/policy metadata, escaping + 75-octet line folding) + CLI `cover reminder ics --out ...` | `cover/reminders.py:build_ics`, `tests/test_reminders.py::test_build_ics_export_contains_deadlines_and_alarms`, `tests/test_cli.py` |
 | P3-12 (adapter) | `SmtpSender` adapter (STARTTLS, login, deterministic `Message-ID` + `Idempotency-Key` headers, recipient list) wired into `cover reminder run --smtp-host ...`; unit-tested with an injected fake SMTP factory. **Live mailbox smoke test still open** | `cover/reminders.py:SmtpSender`, `cover/cli.py`, `tests/test_reminders.py::test_smtp_sender_adapter_deterministic_message_id` |
+| P4-03 (partial) | Offline mailbox archive ingestion: `.mbox` files (e.g. Gmail Takeout) parsed message-by-message through the same clustering/dedupe/attachment/deadline pipeline; one bad message cannot abort the archive; CLI `cover ingest-mailbox` (`--limit`, `--json`) | `cover/ingestion/pipeline.py:ingest_mbox`, `cover/cli.py`, `tests/test_ingestion.py::test_mbox_archive_ingestion_clusters_and_dedupes`, `tests/test_cli.py::test_ingest_mailbox_cli` |
+| P1-05 / P2-04 refinement | Auto-supersede provisionally estimated deadlines when a confirmed delivery event arrives later (order-confirmation-first flow): new versions appended with `supersedes_id` (recompute now sets `supersedes_id` generally), provisional review items resolved, pending reminders for superseded versions cancelled, audit `deadline.auto_recomputed`; old provisional rows preserved; deadlines anchored on a real delivery date stay pinned on conflicting later delivery emails | `cover/ingestion/pipeline.py`, `cover/deadlines.py`, `tests/test_ingestion.py::test_later_delivery_email_auto_resolves_estimated_deadline_and_keeps_history` |
 
-Suite after hardening: **95 tests pass**.
+Suite after hardening: **98 tests pass**.
 
 ---
 

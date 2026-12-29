@@ -22,7 +22,7 @@ from bs4 import BeautifulSoup
 from ..deadlines import add_delivery_event, compute_deadlines_for_order
 from ..orders import _update_order, add_line_item, get_or_create_order
 from ..store import Store
-from ..util import fmt_date, new_id, sha256_bytes, truncate, utcnow
+from ..util import fmt_date, loads, new_id, sha256_bytes, truncate, utcnow
 from .parsers import extract_invoice
 from .sandbox import UnsafeDocumentError, extract_pdf_bytes
 
@@ -344,8 +344,35 @@ def _persist_extraction(
     # Deadlines: only when we have a purchase date + at least one line item.
     order = store.get_order(order_id) or order
     if order.get("ordered_at") and store.line_items(order_id):
-        result = compute_deadlines_for_order(store, order_id, as_of=_today(as_of), recompute=False, actor=actor)
+        # If deadlines were provisionally computed from an estimated anchor (no
+        # delivery date yet) and a confirmed delivery event just arrived, append
+        # fresh versions automatically. Deadlines anchored on a real delivery date
+        # stay pinned (a conflicting later delivery event never moves them silently).
+        auto_recompute = False
+        estimated_ids: list[str] = []
+        if summary["delivery_events_added"]:
+            for cur in store.current_deadlines(order_id=order_id):
+                trace = loads(cur.get("rule_trace"), {}) or {}
+                if (trace.get("anchor") or {}).get("estimated"):
+                    estimated_ids.append(cur["id"])
+            auto_recompute = bool(estimated_ids)
+        result = compute_deadlines_for_order(store, order_id, as_of=_today(as_of), recompute=auto_recompute, actor=actor)
         summary["deadlines_created"] = [r["id"] for r in result["created"]]
+        if auto_recompute:
+            for old_id in estimated_ids:
+                for rev in store.all("SELECT id FROM review_items WHERE state='open' AND entity_id=?", (old_id,)):
+                    store.resolve_review(rev["id"], "auto-recomputed after delivery date arrived")
+                store.execute(
+                    "UPDATE reminders SET state='cancelled', last_error=? WHERE deadline_version_id=? AND state='pending'",
+                    ("superseded: delivery date arrived", old_id),
+                )
+            store.audit(
+                actor,
+                "deadline.auto_recomputed",
+                "order",
+                order_id,
+                {"reason": "delivery_date_arrived", "superseded_estimated_deadline_ids": estimated_ids, "created_deadline_ids": summary["deadlines_created"]},
+            )
         for issue in result["issues"]:
             issues.append(issue["reason"])
     elif not order.get("ordered_at") and "missing_order_date" in issues:
@@ -541,6 +568,43 @@ def ingest_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = 
     if low.endswith(".pdf"):
         return ingest_pdf_file(store, path, actor=actor, as_of=as_of)
     raise ValueError(f"unsupported file type (expected .eml or .pdf): {path}")
+
+
+def ingest_mbox(
+    store: Store,
+    path: str,
+    *,
+    actor: str = "ingest",
+    as_of: Any = None,
+    limit: int | None = None,
+) -> list[dict[str, Any]]:
+    """Ingest every message in an mbox archive (e.g. a Gmail Takeout mailbox export).
+
+    Offline and credential-free: each message is treated exactly like an .eml file,
+    so clustering, dedupe, attachments, review items and deadlines behave identically.
+    """
+    import mailbox
+
+    if not os.path.exists(path):
+        raise ValueError(f"mbox file not found: {path}")
+    mbox = mailbox.mbox(path, create=False)
+    results: list[dict[str, Any]] = []
+    try:
+        for idx, msg in enumerate(mbox):
+            if limit is not None and idx >= limit:
+                break
+            label = f"{os.path.basename(path)}#{idx + 1}"
+            try:
+                res = ingest_eml_bytes(store, msg.as_bytes(), filename=label, actor=actor, as_of=as_of)
+                results.append(res)
+            except Exception as exc:  # noqa: BLE001 - one bad message must not abort the mailbox
+                results.append({"status": "rejected", "filename": label, "error": str(exc), "issues": [str(exc)], "review_item_ids": []})
+    finally:
+        try:
+            mbox.close()
+        except Exception:  # noqa: BLE001
+            pass
+    return results
 
 
 def ingest_directory(store: Store, directory: str, *, actor: str = "ingest", as_of: Any = None) -> list[dict[str, Any]]:

@@ -54,7 +54,7 @@ Order of work:
 1. **P2-01 Sandboxed document parsing (`Q10`)** — PDF intake with size/type/page limits, isolated subprocess, active-content marker rejection; SHA-256 storage + byte-for-byte archive under `documents/` for file-backed DBs; attachment hash dedupe.
 2. **P2-02 Deterministic parsers** — 2–3 merchants (e.g., Amazon.in, Flipkart + one more) from fixtures, plus generic fallback; extraction schema with per-field confidence + evidence snippet; arithmetic cross-check (line totals vs invoice total).
 3. **P2-03 Product normalization** — SKU/name dedupe + keyword category classification done; full catalog normalization (GTIN/SKU/model precedence, fuzzy matching, remembered user corrections) remains **TODO P2-17**; low-confidence category → flagged fallback.
-4. **P2-04 Order clustering & dedupe (`Q17 round 1` / entity resolution)** — `(merchant, order_id)` → `(merchant, invoice_no)` → fuzzy composite; confirmation/shipping/delivery/invoice emails become events + documents under one `Order`; conflicts shown, never silently resolved.
+4. **P2-04 Order clustering & dedupe (`Q17 round 1` / entity resolution)** — `(merchant, order_id)` → `(merchant, invoice_no)` → fuzzy composite; confirmation/shipping/delivery/invoice emails become events + documents under one `Order`; conflicts shown, never silently resolved. Offline `.mbox` mailbox archives (e.g. Gmail Takeout) are ingested message-by-message via the same pipeline.
 5. **P2-05 Evaluation harness & gates (`Q6`, `Q10-trailing`, `Q23`)** — labelled-corpus runner + report per merchant × field: auto-correct / flagged→review / silent-wrong / abstain, `n`, precision, Wilson lower bound, calibration bins, isotonic calibrator; safety gates report `insufficient_sample` on small data. **Done + evaluated on the synthetic corpus; collecting a consented real holdout of adequate size remains TODO P2-11.**
 6. **P2-06 Review queue + minimal web UI** — stdlib `http.server` + Jinja2 forms (replacing planned FastAPI/HTMX): deadline timeline, deadline detail + override form, review queue (resolve items, approve/reject policy events), policies with freshness badges, audit view.
 7. **P2-07 Policy pack v1** — 2–3 merchants × common categories; citations, effective dates, dimensions, TTL/stale badges, `UNRESOLVED` flow (link + user paste/screenshot confirmation).
@@ -91,7 +91,7 @@ Order of work:
 
 - **P4-01** OCR for paper bills (sandboxed, PaddleOCR)
 - **P4-02** LLM fallback extraction (strict schema, prompt-injection defenses, cross-checks)
-- **P4-03** Gmail API OAuth / broader email integrations (after mbox/IMAP)
+- **P4-03** Gmail API OAuth / IMAP / live forwarding-address integrations (offline `.mbox` archive import already works via `cover ingest-mailbox`)
 - **P4-04** WhatsApp / Telegram notification channels
 - **P4-05** Hosted multi-user mode (Postgres, auth); SQLite stays local-first
 - **P4-06** Multi-device sync (`Q9`): append-only events, deterministic recompute, single-sender lease

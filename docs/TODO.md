@@ -1,7 +1,7 @@
 # COVER — TODO (open work)
 
 > Finished work is logged in `COMPLETED.md` (append-only, with evidence). Status matrix: `STATUS.md`. Build order and exit gates: `ROADMAP.md`.
-> **Last updated:** 2026-12-30 — reference implementation `v0.1.0` + hardening pass (attachment archive, arithmetic cross-check, ICS export, SMTP adapter); 95 tests pass; all demos pass. Remaining items below are the honest gaps between this reference implementation and a production, evidence-backed product.
+> **Last updated:** 2026-12-30 — reference implementation `v0.1.0` + hardening pass (attachment archive, arithmetic cross-check, ICS export, SMTP adapter, offline `.mbox` mailbox ingestion, auto-supersede of provisional estimated deadlines on confirmed delivery); 98 tests pass; all demos pass. Remaining items below are the honest gaps between this reference implementation and a production, evidence-backed product.
 
 **Next up (in order):** P2-11 (consented real holdout corpus) → P2-13 (verify live policy pack) → P2-12 (scheduled monitor) → P3-06/P3-08 (real-user pilot) → P3-12 (live SMTP smoke test) → P2-17/P2-18 (catalogue normalization, entitlement auto-detection).
 
@@ -29,7 +29,7 @@
 
 - [ ] **P4-01** OCR for paper bills (sandboxed, PaddleOCR)
 - [ ] **P4-02** LLM fallback extraction with strict JSON schema + prompt-injection defenses + deterministic cross-checks
-- [ ] **P4-03** Gmail API OAuth / IMAP / forwarding-address ingestion (today: `.eml`/`.pdf` files only)
+- [ ] **P4-03** Gmail API OAuth / IMAP / live forwarding-address ingestion (offline Gmail Takeout `.mbox` archives are supported today via `cover ingest-mailbox`; no live mailbox connection exists yet)
 - [ ] **P4-04** WhatsApp / Telegram notification channels
 - [ ] **P4-05** Hosted multi-user mode (Postgres, auth, TLS) — SQLite stays local-first
 - [ ] **P4-06** Multi-device sync (append-only events, deterministic recompute, single-sender lease)

@@ -68,6 +68,32 @@ def test_init_ingest_deadlines_status(runner, tmp_path):
     assert data[0]["status"] == "no_changes"
 
 
+def test_ingest_mailbox_cli(runner, tmp_path):
+    import mailbox
+    from email import message_from_bytes, policy as email_policy
+
+    db = tmp_path / "cli.db"
+    invoke(runner, db, "init", "--pack", str(PACK))
+    mbox_path = tmp_path / "takeout.mbox"
+    mb = mailbox.mbox(str(mbox_path))
+    for name in ("amazon_order_confirmation.eml", "amazon_delivery.eml", "amazon_invoice.eml"):
+        mb.add(message_from_bytes((EMAILS / name).read_bytes(), policy=email_policy.default))
+    mb.flush()
+    mb.close()
+    r = invoke(runner, db, "ingest-mailbox", str(mbox_path), "--as-of", AS_OF)
+    assert r.exit_code == 0, r.output
+    assert "messages=3" in r.output and "line_items=1" in r.output
+    # 2 provisional versions (estimated from order date) + 2 superseding versions (delivery arrived)
+    assert "deadlines=4" in r.output and "documents=4" in r.output
+    s = Store(str(db))
+    assert s.scalar("SELECT COUNT(*) FROM orders") == 1
+    assert s.scalar("SELECT COUNT(*) FROM current_deadlines") == 2
+    assert s.scalar("SELECT COUNT(*) FROM deadline_versions") == 4
+    s.close()
+    r2 = invoke(runner, db, "ingest-mailbox", str(mbox_path), "--as-of", AS_OF)
+    assert "deadlines=0" in r2.output and "line_items=0" in r2.output
+
+
 def test_purchase_add_override_show_audit(runner, tmp_path):
     db = tmp_path / "cli.db"
     invoke(runner, db, "init", "--pack", str(PACK))
