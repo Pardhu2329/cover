@@ -165,6 +165,10 @@ def test_policy_check_events_review_cli(runner, tmp_path):
     r = invoke(runner, db, "policy", "check", "amazon_in:audio_headphones@v2", "--new-source", str(SNAPS / "garbage_page.html"))
     assert "classification: extraction_failure" in r.output and "no change event created" in r.output
 
+    r = invoke(runner, db, "policy", "watch", "--watchlist", str(FIXTURES / "policy_pack" / "watchlist.example.yaml"), "--snapshot-dir", str(tmp_path / "snaps"))
+    assert r.exit_code == 0, r.output
+    assert "=> no_change" in r.output and "layout_changed=True" in r.output and "1 checks" in r.output
+
 
 def test_policy_correct_cli_dry_run_and_apply(runner, tmp_path):
     db = tmp_path / "cli.db"

@@ -2,7 +2,7 @@
 
 This is the authoritative **order of work**. Open tasks are mirrored in `TODO.md`; finished work with evidence is logged in `COMPLETED.md`. Design claims and their limits are recorded in `DESIGN_QA.md`.
 
-> **Implementation status (2026-12-30):** Phase 0 complete. **Phase 1 complete.** **Phase 2** reference implementation complete on a synthetic corpus — real consented holdout and an autonomous policy-monitor scheduler remain open. **Phase 3** complete except the real-user pilot. **Phase 4** not started (proposed only). Details: `STATUS.md`, `COMPLETED.md`, `TODO.md`.
+> **Implementation status (2026-12-30):** Phase 0 complete. **Phase 1 complete.** **Phase 2** reference implementation complete on a synthetic corpus — real consented holdout and deploying/scheduling the policy watcher against real URLs remain open. **Phase 3** complete except the real-user pilot. **Phase 4** not started (proposed only). Details: `STATUS.md`, `COMPLETED.md`, `TODO.md`.
 
 Rows marked `[claim: Qn]` refer to questions in `DESIGN_QA.md`.
 
@@ -47,7 +47,7 @@ Order of work:
 
 ---
 
-## Phase 2 — Fact automation, evaluation & policy monitoring (Weeks 2–4) → tag `v0.2` — **REFERENCE IMPLEMENTATION DONE (synthetic corpus); real holdout + scheduler open**
+## Phase 2 — Fact automation, evaluation & policy monitoring (Weeks 2–4) → tag `v0.2` — **REFERENCE IMPLEMENTATION DONE (synthetic corpus); real holdout + deployed schedule open**
 
 Order of work:
 
@@ -58,7 +58,7 @@ Order of work:
 5. **P2-05 Evaluation harness & gates (`Q6`, `Q10-trailing`, `Q23`)** — labelled-corpus runner + report per merchant × field: auto-correct / flagged→review / silent-wrong / abstain, `n`, precision, Wilson lower bound, calibration bins, isotonic calibrator; safety gates report `insufficient_sample` on small data. **Done + evaluated on the synthetic corpus; collecting a consented real holdout of adequate size remains TODO P2-11.**
 6. **P2-06 Review queue + minimal web UI** — stdlib `http.server` + Jinja2 forms (replacing planned FastAPI/HTMX): deadline timeline, deadline detail + override form, review queue (resolve items, approve/reject policy events), policies with freshness badges, audit view.
 7. **P2-07 Policy pack v1** — 2–3 merchants × common categories; citations, effective dates, dimensions, TTL/stale badges, `UNRESOLVED` flow (link + user paste/screenshot confirmation).
-8. **P2-08 Live policy monitor (`Q7`, `Q8`, `Q9 round 1`, `Q10 round 1`)** — boilerplate stripping, semantic model diff, redesign-vs-change classification, extraction failure → review alert (no phantom change), review via CLI/UI, immutable versions + archived snapshot hash, multi-change timeline, no automatic rewrite of pinned purchases. **Core done; autonomous daily scheduling is TODO P2-12.**
+8. **P2-08 Live policy monitor (`Q7`, `Q8`, `Q9 round 1`, `Q10 round 1`)** — boilerplate stripping, semantic model diff, redesign-vs-change classification, extraction failure → review alert (no phantom change), review via CLI/UI, immutable versions + archived snapshot hash, multi-change timeline, no automatic rewrite of pinned purchases. **Core + single-pass `cover policy watch` runner done; deploying/scheduling against real URLs is TODO P2-12.**
 9. **P2-09 Entitlement detection from invoice line items** — entitlements are created explicitly via CLI/API (`cover entitlement add`); automatic detection of extended-warranty/ADP/plan line items from invoices is **TODO P2-18** (unknown plan documents are never guessed).
 10. **P2-10 First evaluation report** — commit report, publish baseline numbers in README (processed / manual intervention / silent-wrong), mark unsupported segments clearly.
 
@@ -138,6 +138,6 @@ Order of work:
 | FastAPI + Jinja/HTMX | stdlib `http.server` + Jinja2 forms | zero extra deps; local reference UI only (no auth) |
 | Policy version + Git commit | immutable `PolicyVersion` rows + snapshot path + SHA-256 (operator commits) | no side-effect git calls from library code |
 | WeasyPrint/ReportLab packets | PyMuPDF packet builder | appends original invoice PDF bytes unchanged and hashes them |
-| Live scheduled monitor | semantic diff + review callable via CLI/web; bounded HTTP(S) or local snapshot fetch | autonomous scheduler remains P2-12 |
+| Live scheduled monitor | semantic diff + review + single-pass `cover policy watch` watchlist runner; bounded HTTP(S) or local snapshot fetch | deployed scheduling against real verified URLs remains P2-12 |
 
 Open gaps introduced by the build are tracked in `TODO.md` (P2-11 … P2-14, P2-17, P2-18, P3-06 … P3-12, P4-01 … P4-11).

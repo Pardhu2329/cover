@@ -271,6 +271,26 @@ def check_policy_source(
         result.update({"classification": "no_change", "event_id": None, "layout_changed": cmp["layout_changed"], "changes": [], **{k: cmp[k] for k in ("citation_changed", "effective_changed", "new_effective_from")}})
         return result
 
+    # Idempotent monitoring: repeated checks that observe the same pending change
+    # (same base version + same new snapshot hash) return the existing event
+    # instead of piling up duplicates on every scheduled watch run.
+    existing_event = store.one(
+        "SELECT * FROM policy_change_events WHERE base_version_id=? AND new_snapshot_sha256=? AND review_state='pending' ORDER BY created_at LIMIT 1",
+        (version_id, new_sha),
+    )
+    if existing_event is not None:
+        result.update(
+            {
+                "classification": cmp["classification"],
+                "event_id": existing_event["id"],
+                "event": existing_event,
+                "changes": cmp["changes"],
+                "deduplicated": True,
+                **{k: cmp[k] for k in ("citation_changed", "effective_changed", "new_effective_from", "layout_changed")},
+            }
+        )
+        return result
+
     event_id = new_id("pce")
     proposed_eff = fmt_date(effective_from) if effective_from else (cmp.get("new_effective_from") or None)
     changes_payload = {
@@ -311,6 +331,62 @@ def check_policy_source(
     event = store.one("SELECT * FROM policy_change_events WHERE id=?", (event_id,))
     result.update({"classification": cmp["classification"], "event_id": event_id, "event": event, "changes": cmp["changes"], **{k: cmp[k] for k in ("citation_changed", "effective_changed", "new_effective_from", "layout_changed")}})
     return result
+
+
+def run_watchlist(
+    store: Store,
+    watchlist_path: str,
+    *,
+    actor: str = "watcher",
+    snapshot_dir: str = ".cover_snapshots",
+) -> list[dict[str, Any]]:
+    """Run policy checks for every entry in a watchlist YAML.
+
+    YAML shape:
+        watch:
+          - version_id: amazon_in:audio_headphones@v2
+            source: https://merchant.example/returns/headphones   # or local snapshot path
+
+    Designed to be invoked from cron / systemd timer / Task Scheduler / GitHub
+    Actions. Fetch errors become review items, repeated observations of the same
+    pending change are deduplicated, and no existing deadline is ever modified.
+    """
+    import yaml
+
+    with open(watchlist_path, "r", encoding="utf-8") as fh:
+        doc = yaml.safe_load(fh) or {}
+    entries = doc.get("watch") or []
+    base_dir = os.path.dirname(os.path.abspath(watchlist_path))
+    results: list[dict[str, Any]] = []
+    for entry in entries:
+        version_id = entry.get("version_id")
+        source = entry.get("source")
+        if not version_id or not source:
+            results.append({"version_id": version_id, "source": source, "classification": "invalid_entry"})
+            continue
+        src = str(source)
+        if not src.startswith(("http://", "https://")) and not os.path.exists(src):
+            alt = os.path.normpath(os.path.join(base_dir, src))
+            if os.path.exists(alt):
+                src = alt
+        try:
+            res = check_policy_source(store, version_id, src, actor=actor, snapshot_dir=snapshot_dir)
+            results.append(
+                {
+                    "version_id": version_id,
+                    "source": source,
+                    "classification": res["classification"],
+                    "event_id": res.get("event_id"),
+                    "layout_changed": res.get("layout_changed"),
+                    "deduplicated": res.get("deduplicated", False),
+                    "changes": res.get("changes") or [],
+                }
+            )
+        except MonitorError as exc:
+            rid = store.add_review("policy", "monitor_fetch_failed", "policy_version", version_id, payload={"source": source, "error": str(exc)})
+            store.audit(actor, "policy.monitor.fetch_failed", "policy_version", version_id, {"source": source, "error": str(exc)})
+            results.append({"version_id": version_id, "source": source, "classification": "fetch_failed", "error": str(exc), "review_item_id": rid})
+    return results
 
 
 def list_policy_events(store: Store, state: str | None = None) -> list[dict[str, Any]]:
@@ -415,5 +491,6 @@ __all__ = [
     "list_policy_events",
     "read_source",
     "review_policy_event",
+    "run_watchlist",
     "semantic_from_version",
 ]

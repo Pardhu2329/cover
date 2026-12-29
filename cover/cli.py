@@ -17,7 +17,7 @@ from .entitlements import add_entitlement, evaluate_entitlements, list_entitleme
 from .evaluation.harness import run_evaluation
 from .ingestion.pipeline import ingest_directory, ingest_file, ingest_mbox
 from .ingestion.sandbox import UnsafeDocumentError
-from .monitor.semantic import MonitorError, check_policy_source, list_policy_events, review_policy_event
+from .monitor.semantic import MonitorError, check_policy_source, list_policy_events, review_policy_event, run_watchlist
 from .orders import add_purchase_from_dict, attach_serial
 from .policies import (
     PolicyError,
@@ -460,6 +460,31 @@ def policy_check(ctx: click.Context, version_id: str, new_source: str, effective
         click.echo(f"  pending event {res['event_id']} proposed_effective_from={res['event'].get('proposed_effective_from')} (review with: cover policy review {res['event_id']} --approve)")
     if res.get("classification") == "extraction_failure":
         click.echo(f"  extraction failed ({res.get('reason')}) -> review item {res.get('review_item_id')}, no change event created")
+    store.close()
+
+
+@policy.command("watch")
+@click.option("--watchlist", "watchlist_path", required=True, type=click.Path(exists=True, dir_okay=False))
+@click.option("--snapshot-dir", default=".cover_snapshots", show_default=True)
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def policy_watch(ctx: click.Context, watchlist_path: str, snapshot_dir: str, as_json: bool) -> None:
+    """Run all policy checks in a watchlist YAML (suitable for cron/Task Scheduler/CI)."""
+    store = _get_store(ctx)
+    results = run_watchlist(store, watchlist_path, actor="cli-watch", snapshot_dir=snapshot_dir)
+    if as_json:
+        _out_json(results)
+    else:
+        for r in results:
+            extra = ""
+            if r.get("event_id"):
+                extra = f" event={r['event_id']} deduplicated={bool(r.get('deduplicated'))}"
+            elif r.get("classification") == "fetch_failed":
+                extra = f" error={r.get('error')} review_item={r.get('review_item_id')}"
+            elif "layout_changed" in r:
+                extra = f" layout_changed={r.get('layout_changed')}"
+            click.echo(f"{r.get('version_id')} <- {r.get('source')} => {r['classification']}{extra}")
+        click.echo(f"watchlist {watchlist_path}: {len(results)} checks")
     store.close()
 
 

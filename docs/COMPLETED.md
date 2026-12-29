@@ -34,7 +34,7 @@
 | P1-09 | Click CLI with 30+ commands (purchase, ingest, deadline, policy, entitlement, reminder, claim, reviews, audit, eval, demo, web, status) | `cover/cli.py`, `tests/test_cli.py` (8 tests) |
 | P1-10 | Acceptance demos with assertions: `cover demo kernel` (Q17) and `cover demo policy-change` (Q13) pass all checks; README quickstart | `cover/demo.py`, `tests/test_demos.py`, `cover demo kernel` output |
 
-**Phase 1 exit gate:** passed — 99 tests pass overall (91 at v0.1.0 + 4 first hardening additions + 3 mailbox/auto-recompute additions + 1 two-worker race test below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
+**Phase 1 exit gate:** passed — 100 tests pass overall (91 at v0.1.0 + 9 hardening/feature additions below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
 
 ---
 
@@ -82,8 +82,9 @@
 | P1-05 / P2-04 refinement | Auto-supersede provisionally estimated deadlines when a confirmed delivery event arrives later (order-confirmation-first flow): new versions appended with `supersedes_id` (recompute now sets `supersedes_id` generally), provisional review items resolved, pending reminders for superseded versions cancelled, audit `deadline.auto_recomputed`; old provisional rows preserved; deadlines anchored on a real delivery date stay pinned on conflicting later delivery emails | `cover/ingestion/pipeline.py`, `cover/deadlines.py`, `tests/test_ingestion.py::test_later_delivery_email_auto_resolves_estimated_deadline_and_keeps_history` |
 | P3-13 | Two separate worker processes/connections racing on one DB: seeded barrier test asserts every due reminder is sent exactly once in total, no per-sink duplicates, all due rows `sent`, `reminder_sends = 3`, future reminders untouched | `tests/test_reminders.py::test_two_workers_racing_claim_each_reminder_exactly_once` |
 | P3-10 (partial) | Built wheel (`pip wheel . --no-deps --no-build-isolation`), installed into a fresh venv with system site-packages, verified `cover --version`, `cover --db test.db init` (no pack in cwd) and Jinja template render from installed package. Remaining: bundle fixtures/demo data into wheel, sdist, Docker smoke, GIF | `dist/cover-0.1.0-py3-none-any.whl` (build artifact, gitignored), fresh-venv smoke transcript; `Dockerfile` |
+| P2-12 (runner) | Single-pass policy watchlist runner: `cover policy watch --watchlist <yaml>` checks every entry (local snapshot or HTTP(S)), resolves relative sources against watchlist dir, turns fetch errors into review items + audit, reuses existing pending change events for the same base version + snapshot hash (`deduplicated=True`), never auto-approves or touches deadlines. Example watchlist shipped; scheduling/deployment against real URLs remains TODO P2-12 | `cover/monitor/semantic.py:run_watchlist`, `check_policy_source` dedupe, `cover/cli.py`, `fixtures/policy_pack/watchlist.example.yaml`, `tests/test_monitor.py::test_watchlist_runner_dedupes_pending_changes_and_flags_fetch_failures`, `tests/test_cli.py` |
 
-Suite after hardening: **99 tests pass**.
+Suite after hardening: **100 tests pass**.
 
 ---
 

@@ -194,6 +194,43 @@ def test_multiple_changes_reversal_timeline(store):
         assert r["version"]["id"] == expected, (pin, r["version"]["id"])
 
 
+def test_watchlist_runner_dedupes_pending_changes_and_flags_fetch_failures(store, tmp_path):
+    import yaml
+
+    from cover.monitor.semantic import run_watchlist
+
+    watchlist = tmp_path / "watch.yaml"
+    entries = [
+        {"version_id": "amazon_in:audio_headphones@v2", "source": str(CHANGED)},
+        {"version_id": "amazon_in:audio_headphones@v2", "source": str(CHANGED)},  # same observed change again
+        {"version_id": "amazon_in:audio_headphones@v2", "source": str(REDESIGN)},
+        {"version_id": "amazon_in:audio_headphones@v2", "source": str(tmp_path / "does-not-exist.html")},
+        {"version_id": "missing:version@v9", "source": str(REDESIGN)},
+    ]
+    watchlist.write_text(yaml.safe_dump({"watch": entries}), encoding="utf-8")
+    results = run_watchlist(store, str(watchlist), snapshot_dir=str(tmp_path / "snaps"))
+    assert [r["classification"] for r in results] == [
+        "material_change",
+        "material_change",
+        "no_change",
+        "fetch_failed",
+        "fetch_failed",
+    ]
+    # Second identical observation reuses the pending event instead of creating a duplicate.
+    assert results[0]["event_id"] == results[1]["event_id"]
+    assert results[1]["deduplicated"] is True
+    assert store.scalar("SELECT COUNT(*) FROM policy_change_events") == 1
+    assert store.scalar("SELECT COUNT(*) FROM policy_change_events WHERE review_state='pending'") == 1
+    # Layout-only change creates no event; fetch failures become review items, not crashes/phantom changes.
+    assert results[2]["event_id"] is None and results[2]["layout_changed"] is True
+    assert "review_item_id" in results[3] and "review_item_id" in results[4]
+    failed_reviews = [r for r in store.open_reviews("policy") if r["reason"] == "monitor_fetch_failed"]
+    assert len(failed_reviews) == 2
+    assert any(a["action"] == "policy.monitor.fetch_failed" for a in store.audit_list(limit=50))
+    # A new pending change was never auto-approved; versions unchanged (v1, v2 only)
+    assert len(list_policy_versions(store, policy_key="amazon_in:audio_headphones")) == 2
+
+
 def test_missing_source_raises(store):
     with pytest.raises(MonitorError):
         check_policy_source(store, "amazon_in:audio_headphones@v2", "nope/missing.html")

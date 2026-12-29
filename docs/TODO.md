@@ -1,16 +1,16 @@
 # COVER — TODO (open work)
 
 > Finished work is logged in `COMPLETED.md` (append-only, with evidence). Status matrix: `STATUS.md`. Build order and exit gates: `ROADMAP.md`.
-> **Last updated:** 2026-12-30 — reference implementation `v0.1.0` + hardening pass (attachment archive, arithmetic cross-check, ICS export, SMTP adapter, offline `.mbox` mailbox ingestion, auto-supersede of provisional estimated deadlines on confirmed delivery, two-worker race test, wheel build + venv smoke); 99 tests pass; all demos pass. Remaining items below are the honest gaps between this reference implementation and a production, evidence-backed product.
+> **Last updated:** 2026-12-30 — reference implementation `v0.1.0` + hardening pass (attachment archive, arithmetic cross-check, ICS export, SMTP adapter, offline `.mbox` mailbox ingestion, auto-supersede of provisional estimated deadlines on confirmed delivery, two-worker race test, wheel build + venv smoke, policy watchlist runner); 100 tests pass; all demos pass. Remaining items below are the honest gaps between this reference implementation and a production, evidence-backed product.
 
-**Next up (in order):** P2-11 (consented real holdout corpus) → P2-13 (verify live policy pack) → P2-12 (scheduled monitor) → P3-06/P3-08 (real-user pilot) → P3-12 (live SMTP smoke test) → P2-17/P2-18 (catalogue normalization, entitlement auto-detection).
+**Next up (in order):** P2-11 (consented real holdout corpus) → P2-13 (verify live policy pack) → P2-12 (deploy/schedule the watcher against real URLs) → P3-06/P3-08 (real-user pilot) → P3-12 (live SMTP smoke test) → P2-17/P2-18 (catalogue normalization, entitlement auto-detection).
 
 ---
 
 ## Phase 2 residuals — evidence, operations, extraction depth
 
 - [ ] **P2-11** Collect a consented, anonymised **real invoice holdout corpus** (no tuning on it) of adequate size (gate minimums: ≥ 300 per field segment; ≥ 200 for policy resolution), re-run `cover eval`, publish results. Until then, every auto-accept gate correctly reports `insufficient_sample` and claims remain unproven.
-- [ ] **P2-12** Autonomous scheduled policy monitor runner (cron / systemd timer / GitHub Action) that runs `check_policy_source` for watched versions, stores fetched snapshots, and queues review events. Current monitor is CLI/UI-triggered only.
+- [ ] **P2-12** Deploy and schedule the policy watchlist runner against real verified URLs (cron / Task Scheduler / systemd timer / GitHub Action) with persistent DB on durable storage and a snapshot retention policy. Single-pass runner `cover policy watch --watchlist ...` exists; there is no built-in daemon.
 - [ ] **P2-13** Verify real merchant policy pages and replace the synthetic demo values in `fixtures/policy_pack/core.yaml` (with dated snapshots, citations, `verified_on`); the shipped pack is explicitly demo data.
 - [ ] **P2-14** Store a per-segment calibration artifact produced from real holdout data and feed it into auto-accept routing; expand merchants/categories and recalibrate after corrections.
 - [ ] **P2-17** Product catalogue normalization: GTIN/SKU/model precedence + fuzzy name matching with independent-signal agreement, remembered user corrections per SKU/merchant (currently SKU/name dedupe + keyword category + flag fallback).
