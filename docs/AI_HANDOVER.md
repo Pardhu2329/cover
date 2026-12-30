@@ -46,7 +46,7 @@ Then tell it the target task (e.g. "Do 7.2 Croma product-page 7-day tag" or "Do 
 
 ## 3. Current state (what is done)
 
-**Repo state at this handover:** branch `main`, last commit `c80ae45` (plus this handover commit), tag `v0.1.0`, clean tree.
+**Repo state at this handover:** branch `main`, last commit `dd01e65` (pushed to `origin/main`, replacing the remote's placeholder `# cover` initial commit with `--force-with-lease`), tag `v0.1.0`, clean tree.
 **Verification:** **152 tests pass** across 18 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 29 versions across 29 policies, 0 warnings**; evidence manifest has **17 snapshots**.
 
 ### 3.1 Verified public policy pack (real evidence, 2026-12-30, TTL 30 days)
