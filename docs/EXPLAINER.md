@@ -1,6 +1,6 @@
 # COVER — what it is and why every choice was made (plain-language explainer)
 
-**Repo:** https://github.com/Pardhu2329/cover · **Companion for AI/developers:** [`docs/AI_HANDOVER.md`](AI_HANDOVER.md) (current state, rules, step-by-step playbooks for remaining work)
+**Repo:** https://github.com/Pardhu2329/cover · **Companions for AI/developers:** [`docs/AI_HANDOVER.md`](AI_HANDOVER.md) (current state, rules, step-by-step playbooks) · [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) (completion gates + deployment modes)
 
 > **Read this when you need to explain COVER to anyone** — a friend, a beta tester, a developer, an investor, or a skeptic. Every section answers a "what?" or a "why this instead of that?" in plain words. Short quotable answers are at the end.
 

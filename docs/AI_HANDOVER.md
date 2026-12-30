@@ -1,13 +1,13 @@
 # COVER — AI handover & continuation guide
 
 **Repository:** https://github.com/Pardhu2329/cover (branch `main`, remote `origin`) · **Updated:** 2026-12-30 · **Version:** `v0.1.0` reference implementation
-**Purpose of this file:** give this + `docs/EXPLAINER.md` to any AI coding agent so it can continue COVER without breaking its honesty/evidence guarantees. It covers **what is done**, **what remains**, and **exact playbooks** for finishing each remaining part smoothly.
+**Purpose of this file:** give this + `docs/EXPLAINER.md` + `docs/DEPLOYMENT.md` to any AI coding agent so it can continue COVER without breaking its honesty/evidence guarantees. It covers **what is done**, **what remains**, and **exact playbooks** for finishing each remaining part smoothly. **Whole-project completion gates + smooth deployment in 3 modes: [`docs/DEPLOYMENT.md`](DEPLOYMENT.md).**
 
 ---
 
 ## 0. Copy-paste prompt for a new AI agent
 
-> Read `docs/EXPLAINER.md`, `docs/AI_HANDOVER.md`, `STATUS.md`, `docs/TODO.md`, `docs/POLICY_VERIFICATION.md` and `docs/POLICY_PACKS.md` first. Summarize the current state in 5 bullets, then work on the item I name (or the top AI-executable item in section 6 of `AI_HANDOVER.md`). Follow the non-negotiable rules in section 2. Never invent a policy, a deadline, a warranty duration, an accuracy number or a citation. After changes, run the Definition of Done in section 4, update every doc listed in section 5, append a session row to `docs/COMPLETED.md`, and commit with a clear message. If a merchant page is blocked or lacks a stated rule/anchor, document it as pending in `docs/POLICY_VERIFICATION.md` instead of guessing.
+> Read `docs/EXPLAINER.md`, `docs/AI_HANDOVER.md`, `docs/DEPLOYMENT.md`, `STATUS.md`, `docs/TODO.md`, `docs/POLICY_VERIFICATION.md` and `docs/POLICY_PACKS.md` first. Summarize the current state in 5 bullets, then work on the item I name (or the top AI-executable item in section 6 of `AI_HANDOVER.md`). Follow the non-negotiable rules in section 2. Never invent a policy, a deadline, a warranty duration, an accuracy number or a citation. After changes, run the Definition of Done in section 4, update every doc listed in section 5, append a session row to `docs/COMPLETED.md`, and commit with a clear message. If a merchant page is blocked or lacks a stated rule/anchor, document it as pending in `docs/POLICY_VERIFICATION.md` instead of guessing.
 
 Then tell it the target task (e.g. "Do 7.2 Croma product-page 7-day tag" or "Do 7.4 seller/fulfilment dimension").
 
@@ -152,7 +152,7 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 - `scripts/fetch_policy_evidence.py` — static fetch + `SOURCES` + `RENDERED` list (reproducible manifest).
 - `scripts/capture_policy_dom.py` — headless Chrome/Playwright rendered capture for JS pages/product pages (see 7.2).
 - `fixtures/emails/`, `fixtures/eval_corpus/`, `fixtures/catalog/`, `reports/` — synthetic demo/eval/catalogue + committed synthetic report.
-- `docs/` — `EXPLAINER.md`, `AI_HANDOVER.md`, `STATUS.md` (root), `TODO.md`, `COMPLETED.md`, `POLICY_VERIFICATION.md`, `POLICY_PACKS.md`, `MARKET_TELUGU.md`, `BETA_TELUGU_LAUNCH.md`, `BETA_PLAN.md`, `DESIGN_QA.md`, `ROADMAP.md`, `beta/index.html`, `screenshots/`.
+- `docs/` — `EXPLAINER.md`, `AI_HANDOVER.md`, `DEPLOYMENT.md`, `STATUS.md` (root), `TODO.md`, `COMPLETED.md`, `POLICY_VERIFICATION.md`, `POLICY_PACKS.md`, `MARKET_TELUGU.md`, `BETA_TELUGU_LAUNCH.md`, `BETA_PLAN.md`, `DESIGN_QA.md`, `ROADMAP.md`, `beta/index.html`, `screenshots/`.
 - Tests: `tests/` 18 files, 152 tests. Counts are hardcoded in `tests/test_verified_pack.py` (rows 29, validate 29, tagged 23, generic 6, myntra_tags dict, CLI tags 23, "Imported 29 policy versions") and `tests/test_merchants.py` (verified dict counts, 11 verified / 16 pending).
 - Scripts: `build_fixtures.py`, `fetch_policy_evidence.py`, `capture_policy_dom.py`, `make_demo_gif.py`, `sync_bundled_data.py`.
 - Workflows: `.github/workflows/ci.yml` (tests/demos/eval), `.github/workflows/policy-watch.yml` (demo watchlist scaffold — not real URLs).
@@ -324,6 +324,8 @@ All pages are public; use static fetch when it works, rendered capture when not.
 - AI can help prepare order JSONs, review pilots, summarize feedback; cannot send invites/onboard people.
 
 ### 7.11 Phase 4 (deferred — only after Go reset/top-up or explicit user request; pilot gates first)
+
+**Whole-project completion stages and smooth deployment (operator-assisted beta today → self-host → hosted production with auth/Postgres/TLS/workers/backups/DPDP checklist, CI/CD + rollback, go/no-go gates): see [`docs/DEPLOYMENT.md`](DEPLOYMENT.md).** Stage order there: Stage 0 operator beta now → Stage 1 evidence/model completion → Stage 2 real-world validation → Stage 3 self-serve readiness → Stage 4 launch & operate.
 
 Order in `docs/BETA_PLAN.md` / `TODO.md`:
 1. **P2-13 residual** Tier-2 policies + seller/fulfilment + non-returnable tags + TTL refresh.

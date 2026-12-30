@@ -1,0 +1,228 @@
+# COVER — Completion & Deployment Playbook
+
+**Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-30 · **Version:** `v0.1.0` reference implementation
+**Read with:** `docs/EXPLAINER.md` (what/how it works), `docs/AI_HANDOVER.md` (exact code playbooks), `STATUS.md`, `docs/TODO.md`, `docs/BETA_PLAN.md`.
+**Purpose:** what "the whole project is complete" means, the ordered path to get there, and how to deploy smoothly in each mode — from today's operator-assisted local beta to a hosted self-serve service.
+
+> **Honest framing:** COVER is **beta-ready today as a local, operator-assisted tool**. It is **not yet a public self-serve hosted product** (no auth/hosted DB, no WhatsApp/OCR intake, no live notification verification, no real-user accuracy evidence). This playbook separates "can deploy now" from "must build before public launch".
+
+---
+
+## 0. The two milestones (what "complete" means)
+
+| Milestone | Meaning | Required gates | Status today |
+|---|---|---|---|
+| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit exists, verified pack 29 rules / 11 verified merchants / 16 pending, 152 tests) |
+| **M2 — Public self-serve launch** | Users sign up themselves on a hosted or installable app, ingest their own receipts, receive automatic reminders | All gates A–E below | **Not ready** — Phase 4 items open |
+
+### Launch gates for M2 (all must be green before public self-serve)
+| Gate | What must be true | Where it lives |
+|---|---|---|
+| **A. Evidence & policy ops** | Verified rules for top Tier-1+Tier-2 merchants; TTL fresh (<30 days); scheduled policy watcher with durable DB/retention; seller/fulfilment + non-returnable marketplace tags handled; no guessed policies | P2-13 residual, P2-12, `docs/POLICY_VERIFICATION.md` |
+| **B. Real-world validation** | Consented real holdout corpus evaluated; calibration gates usable or auto-accept disabled; pilot report with real counts; claim-outcome evidence (or explicitly unclaimed) | P2-11, P2-14, P3-06/P3-08/P3-09 |
+| **C. Channels & intake** | Live SMTP + Telegram verified (WhatsApp if promised); automatic outbox worker; WhatsApp/Telegram receipt intake or OCR (or an honest alternative operator flow); tag-capture UX for non-technical users; Telugu UI if promised | P3-12, P4-01/03/04 |
+| **D. Hosted platform & compliance** | Auth + TLS + Postgres + file storage + backups/restore test; multi-user data isolation; DPDP-safe consent, export & deletion; rate limits/CSP/CSRF; monitoring/alerts; secrets management; no unauthenticated exposure | P4-05, P4-06 |
+| **E. Release & operations** | Docker build smoke + image; CI/CD gates; release/tag/changelog; rollback tested; support + incident runbook; pricing/terms if any; landing/onboarding | P3-10, CI |
+
+**No gate can be skipped by claiming it in docs.** If a gate is not met, disable that mode (e.g., review-only mode) and say so.
+
+---
+
+## 1. What is done today (one-screen recap)
+
+- **Reference implementation v0.1.0**, 152 tests / 18 modules, 5 self-asserting demos, `cover policy validate` OK (29 rules, 0 warnings), 17 archived evidence snapshots.
+- **Verified public pack** (real snapshots/citations, verified_on 2026-12-30, TTL 30d): Amazon.in (5 tags), Flipkart (8 tags), BigBasket (2), Blinkit (4 complaint windows), Myntra (4 product-page descriptors), Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date anchor), Vijay Sales (explicit `NON_RETURNABLE`), Croma (48h damaged-product) = **29 rules across 11 verified merchants**; 16 Tier-2 merchants pending in the 27-app directory.
+- **Kernel:** versioned policies, resolver with abstention/conflicts, immutable deadline versions/traces, overrides, bitemporal corrections, entitlements + eligibility matrix, claim packets, reminders outbox (crash-safe), ICS/SMTP/Telegram adapters (fake-tested), semantic policy monitor runner, evaluation harness + gates, sandboxed PDF ingestion, deterministic parsers, catalogue/corrections, plan T&C draft parser.
+- **Web UI:** dashboard, review queue, deadline detail + override, policy library, audit, `/merchants` directory, `/requests`, dedicated wait pages (orange/red → green), added-merchant pop-up.
+- **Beta kit:** market brief, bilingual launch kit, shareable `docs/beta/index.html`, pilot/holdout kit, explainer, AI handover, rendered-capture helper.
+
+**Not done:** real receipts/pilot, claim impact, live channels, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, Docker build smoke, real policy watcher, TTL refresh (stale after **2027-01-29**).
+
+---
+
+## 2. Completion roadmap (ordered path to M2)
+
+Sizes are relative ("S" = hours, "M" = days, "L" = multiple days/weeks); no calendar promises.
+
+### Stage 0 — Operate the operator-assisted beta (NOW, human-led; AI can support)
+- Run P3-14: `cover --db telugu_beta.db init --pack fixtures/policy_pack/verified_public.yaml`; share invite + `docs/beta/index.html`; onboard 5–8 testers (1–2 orders each); deliver `.ics`/operator reminder text; route missing apps to `/merchants`; collect feedback + waitlist demand; write `docs/PILOT_REPORT.md`.
+- **Exit:** real tester feedback + ≥10 tracked items + identified demand for Tier-2 apps + first real (consented, anonymised) receipts.
+- **Why first:** everything below is easier with real user evidence; and it costs only your time, no hosted infra.
+
+### Stage 1 — Evidence & coverage completion (AI-executable, S; see AI_HANDOVER §7)
+1. **Croma 7-day product-page tag** (currently only damaged 48h clause) — sample product pages showing "7 Days Brand Replacement", capture, encode descriptor tag + caveat.
+2. **Non-returnable marketplace tags** (Amazon/Flipkart "Non-Returnable") using existing snapshots → `return_type: none` tags (`NON_RETURNABLE` outcome; damaged exception documented).
+3. **Myntra extra descriptors** (sample more categories; encode only observed).
+4. **JioMart category annexure mapping** + product-page descriptor check; **Tata Cliq** product-page tag vocabulary; **Swiggy Instamart / Flipkart Minutes / Zepto** official policy capture; brand stores as feasible.
+5. **Seller/fulfilment dimension** (schema v6) for Amazon/Flipkart replacement eligibility; **product-page tag capture UX** support (operator already manual).
+6. **P2-12 policy watcher:** real watchlist (static verified URLs), durable DB, snapshot retention, scheduled workflow; extend to rendered pages or document manual cadence.
+7. **TTL refresh (deadline 2027-01-29):** re-fetch/re-capture every verified snapshot; if text unchanged refresh verified_on via new version? (policy versions immutable — add new version with refreshed snapshot/verified_on when required); if text changed add new rule version with new effective date; never edit old rows.
+- **Exit:** top 15–20 Telugu-shopper apps covered or explicitly pending; `cover policy validate` clean; TTL fresh; watcher producing review events; full DoD green.
+
+### Stage 2 — Real-world validation (human + AI, M–L)
+1. **P2-11 real holdout corpus** (consented, anonymised, kept out of tuning): even 20–50 gives directional numbers; gates require ≥300/segment for auto-accept. Run `cover eval --corpus ... --out reports/holdout --as-of ...`, publish report/calibration.
+2. **P3-06/P3-08 pilot evaluation:** confirmed saves vs self-reported prevented misses (kept separate), missed-deadline incidents, review-queue rate, overrides/reasons, time saved; update gates/policy pack/roadmap.
+3. **P3-09 claim-workflow outcomes:** alternating evidence packet vs user-written claim (consented); record approval/time-to-resolution; don't claim improvement before data.
+4. **P2-14 usable calibration artifact** if sample/accuracy/zero-silent-error gates pass; feed into auto-accept routing; otherwise keep manual/review-only.
+- **Exit:** published pilot + holdout reports with honest numbers; go/no-go decision for self-serve.
+
+### Stage 3 — Self-serve readiness (Phase 4, L; default deferred until Go reset Jan 1, 2027 or top-up — do after Stage 2/3 gates)
+1. **Hosted platform (P4-05):** auth + sessions, TLS termination, Postgres adapter behind `Store`/repository layer, object storage/files for documents, multi-user isolation, rate limits, CSRF/CSP, secrets, backups with restore test, deletion/export API for DPDP-style consent; move web off local-only stdlib server or put authenticated proxy in front.
+2. **Intake (P4-04/P4-03/P4-01):** WhatsApp/Telegram receipt submission (Meta Business API or bot), Gmail OAuth/forwarding address, sandboxed OCR for paper bills; all extraction confidence-flagged, wrong/unsure → review.
+3. **Notifications:** live SMTP + Telegram (real smoke tests), automatic outbox worker (cron/worker/queue), WhatsApp messages if promised, Telugu reminder templates/UI.
+4. **Optional LLM fallback (P4-02):** strict JSON schema, no tools/side effects, prompt-injection defenses, deterministic cross-checks; never the source of policy/deadline or an unreviewed auto-accept.
+5. **UX/polish:** self-serve onboarding, Telugu UI labels, product-page screenshot tag helper, help/FAQ, privacy notice/consent screens, support contact, pricing/terms if charging.
+6. **Packaging (P3-10):** Docker build smoke, image registry, compose deployment (app + Postgres + worker + reverse proxy + volumes), PyPI/private package if needed, release checklist.
+- **Exit:** all M2 gates A–E green.
+
+### Stage 4 — Launch & operate (ongoing)
+- Soft launch to beta testers first → public Telugu community launch → monitor review queue, reminder failures, policy staleness, ingest errors; keep policy watcher on schedule; re-verify TTL; collect feedback continuously; incident runbook; then Phase 4 extras: sync (P4-06), serial lookup (P4-07), community policy portal (P4-09), browser extension (P4-10), OS sandbox (P4-11).
+
+---
+
+## 3. Smooth deployment guide (3 modes)
+
+### Mode A — Operator-assisted beta (deploy TODAY, local machine)
+**Prereqs:** Windows (cmd) or Linux/macOS; Python 3.11+ (tested 3.13); Git optional; internet only for policy checks/capture.
+
+```bat
+cd /d P:\projects\cover
+python -m pip install -e ".[dev]"          :: or: pip install dist\cover-0.1.0-py3-none-any.whl
+python -m pytest -q
+cover --db telugu_beta.db init --pack fixtures/policy_pack/verified_public.yaml
+cover --db telugu_beta.db tags
+cover --db telugu_beta.db web --host 127.0.0.1 --port 8765
+```
+- Open `http://127.0.0.1:8765`; share `docs/beta/index.html` (file or GitHub Pages) + invite copy from `docs/BETA_TELUGU_LAUNCH.md`.
+- Operator onboarding per user: consent → invoice/screenshot + product-page tag → `cover purchase add --json ...` or ingest → `cover product set-policy-tag --line-item ID --tag TAG` → `cover reminder ics --out user.ics` / reminder text → route missing apps to `/merchants` → feedback.
+- **Safety rules:** local UI has **no auth** — keep it on `127.0.0.1`; **never port-forward/expose 8765** publicly. Keep `telugu_beta.db` + `documents/` private; never commit (gitignored). Use one DB per operator (or per tester for easy deletion); current local tool has **no per-user delete command** — deleting a tester's data = remove their dedicated DB + `documents/` (manual), or manage via review/DB backup; hosted deletion API is Gate D.
+- **Backups:** stop writes or use SQLite backup; copy `telugu_beta.db` (+ `-wal`/`-shm` if present) and `documents/` folder to a safe offline location; test restore by opening a copy.
+- **Reminders:** `cover --db telugu_beta.db reminder schedule`; `cover --db telugu_beta.db reminder run --sink outbox.jsonl` (or `--smtp-*`/`--telegram-*` once credentials verified); `.ics` for phone calendar alarms. Run daily via Task Scheduler/cron; catch-up handles downtime.
+- **Exit/offboard:** delete DB + `documents/` + `.cover_snapshots/` if policy snapshots stored locally; remove WhatsApp group data on request.
+
+### Mode B — Single-user self-host (available today, tech-savvy testers)
+- `python -m venv .venv && .venv\Scripts\activate` (cmd) → `pip install -e .` → `cover init --pack fixtures/policy_pack/verified_public.yaml` → `cover web` (127.0.0.1).
+- **Remote access?** Not built-in auth. If absolutely needed, put it behind a TLS reverse proxy with strong auth (Caddy/Nginx + OAuth/basic auth/mTLS), bind app to 127.0.0.1 still, limit uploads, and understand this is your own perimeter — not a supported multi-user service.
+- Environment variables (built today): `COVER_DB` (DB path), `COVER_IMAP_HOST`, `COVER_IMAP_USER`, `COVER_IMAP_PASSWORD` (for `cover ingest-imap`), `COVER_SMTP_HOST`, `COVER_SMTP_USER`, `COVER_SMTP_PASSWORD`, `COVER_SMTP_FROM`, `COVER_SMTP_TO` (for `cover reminder run --smtp-*`), `COVER_TELEGRAM_CHAT_ID` + any env var named by `--telegram-token-env` (e.g. `COVER_TELEGRAM_TOKEN`) for `cover reminder run --telegram-*`; `COVER_CHROME_PATH` for `scripts/capture_policy_dom.py`.
+- **Docker (not yet build-smoked, P3-10):** `docker build -t cover .`; `docker run --rm -v cover-data:/data cover init --pack fixtures/policy_pack/verified_public.yaml`; `docker run --rm -v cover-data:/data -p 127.0.0.1:8765:8765 cover web --host 0.0.0.0 --port 8765` (0.0.0.0 inside container; host publish restricted to loopback). The Dockerfile currently copies the repo `fixtures/`/`scripts/` — verify paths inside image when building; fix and record results before relying on it.
+- **Wind-down / data export:** copy DB + `documents/`; no telemetry is sent anywhere.
+
+### Mode C — Hosted multi-user production (future; Gate D — not built)
+**Target topology (proposal):**
+```
+Internet ──► reverse proxy (TLS/HSTS, WAF/rate limits, auth at edge optional)
+                 │
+                 ▼
+          app server (auth + sessions + CSRF/CSP, upload limits, tenant isolation)
+             │        │            │
+             ▼        ▼            ▼
+          Postgres  document store  worker/cron (reminder outbox sender, IMAP/WhatsApp intake, policy watcher, OCR queue)
+                         │
+                         ▼
+             observability: structured logs, metrics, alerts; encrypted backups
+```
+**What must be built first (P4-05 and friends):** repository/Postgres adapter; auth (sign-in, sessions, RBAC user/operator/admin); tenant isolation on every query; CSRF + secure cookies + CSP/HSTS; upload sandboxing; background worker/leases (outbox already has); storage for `documents/` (local volume or object store with encryption); deletion/export endpoints; consent record (what/why/retention); rate limits/abuse controls; admin runbooks; CI/CD with staging.
+
+**Deployment steps once built (recommended order):**
+1. Provision host/VM or container platform; domain + TLS certificate (Caddy/Let's Encrypt or managed TLS); firewall only 443/80.
+2. Provision managed Postgres (or container with persistent volume) + encrypted backups/PITR; object storage/volume for documents.
+3. Store secrets in a secret manager/env (never in image/repo): DB creds, auth/OAuth secrets, SMTP/IMAP/WhatsApp/Telegram tokens, encryption keys.
+4. Build immutable image tagged by release; run DB migrations (additive; backup first); seed **verified** policy pack (`verified_public.yaml`) — never demo `core.yaml` in production.
+5. Start web/app + worker (reminder sender, policy watcher, intake/OCR as available); configure cron for `policy watch` and reminder schedule/run or a worker loop.
+6. Configure health checks, structured logs, metrics/alerts: failed reminders, pending policy events, stale policies, review queue growth, ingest failures, auth failures.
+7. Smoke test staging: sign-up/login/reset, upload invoice (review path), set tag, see deadline, reminder dry-run, consent/export/delete, waitlist request, admin review queue, policy event approval, backup restore.
+8. Progressive rollout: beta users first → monitor → public. Rollback: previous image + restore pre-deploy backup (migrations are additive/forward; rollback = restore + previous code); document it.
+9. Post-launch: weekly policy refresh/TTL monitoring, monthly restore test, incident runbook (leaked secret, bad policy version → corrections, failed sends, outage), privacy request SLA, feedback loop.
+
+**DPDP/privacy & security checklist for hosted (informational, not legal advice):**
+- Consent notice in English + Telugu: what is stored (merchant, dates, products, amounts, invoice files, contact), purpose (deadline reminders/claims), retention period, who can access, withdrawal/deletion process, contact.
+- Minimise data: don't collect OTPs/UPI PINs/card numbers/passwords/bank statements; allow redacted invoices; separate sensitive fields; encrypt at rest & in transit; encrypted backups.
+- User rights: export their data; delete account/orders/documents; deletion propagates to backups per policy; audit deletion event.
+- Roles: user sees only their data; operator/admin support access logged; audit trail for overrides/policy changes.
+- Security: OWASP basics (auth, session fixation/rotation, CSRF, XSS/CSP, SQLi via parameterised queries, upload sandbox, path traversal, SSRF for policy fetch allowlist, rate limits, dependency scanning, secret scanning, least-privilege), periodic restore tests.
+- Incident response: contact + notification procedure; kill-switch/disabling of channels; data-breach escalation.
+
+---
+
+## 4. CI/CD & release checklist
+
+**Existing:** `.github/workflows/ci.yml` — on push/PR: Python 3.11–3.13 matrix; `pytest -q`; `cover demo all`; synthetic `cover eval` (must report `insufficient_sample`). `.github/workflows/policy-watch.yml` — example scheduled watcher (currently demo watchlist; replace with real watchlist + durable state before relying on it).
+
+**Before every release/commit:**
+```bat
+python -m pytest -q
+python scripts/sync_bundled_data.py
+cover policy validate fixtures/policy_pack/verified_public.yaml
+cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
+python -m pytest tests/test_packaging.py -q
+```
+**To add to CI/CD (recommended):** Docker build + smoke job (`docker build`, init verified pack, run `cover tags`/`cover status`), wheel/sdist build + fresh-venv install smoke, secret scanning, dependency audit, release workflow on tags, deploy staging/prod with manual approval; optionally publish to GitHub Pages for `docs/beta/index.html` (no personal data) and PyPI (optional).
+
+**Release steps (once hosting exists):** freeze features → DoD green → validate pack & TTL fresh → bump version/changelog → tag `vX.Y.Z` → build image/wheel → backup DB → run migrations → deploy → smoke tests (health/login/ingest/tag/deadline/reminder dry-run/export/delete/review) → monitor → announce. **Rollback plan:** previous image + pre-deploy backup; additive migrations keep old code compatible where possible; test rollback before launch.
+
+---
+
+## 5. Master completion checklist (copy into issue tracker)
+
+### Evidence & policy
+- [ ] Tier-1 pack fresh (TTL < 30d, re-verified) + policy watcher deployed with durable DB/retention (P2-12)
+- [ ] Tier-2 coverage for top Telugu-shopper apps or documented pending; product-page descriptors (Croma 7-day/JioMart/Tata Cliq/Myntra) + merchant-wide rules (AI_HANDOVER §7)
+- [ ] Seller/fulfilment dimension + marketplace non-returnable product-page tags
+- [ ] Snapshot/citation/hash/TTL rules enforced in CI (`cover policy validate`)
+### Validation
+- [ ] Real holdout corpus (consented, anonymised) evaluated; gates/calibration usable or review-only (P2-11/P2-14)
+- [ ] Telugu pilot completed; metrics + retrospective + `docs/PILOT_REPORT.md` (P3-06/P3-08/P3-14)
+- [ ] Claim-outcome study done or claim explicitly unmeasured (P3-09)
+### Channels & intake
+- [ ] Live SMTP + Telegram verified (P3-12/P4-04); WhatsApp if promised
+- [ ] Automatic reminder worker/cron in production
+- [ ] Self-serve receipt intake: WhatsApp/Telegram bot and/or OCR for paper bills; Gmail OAuth (P4-01/P4-03/P4-04)
+- [ ] Product-page screenshot → tag capture UX; Telugu UI labels/templates
+### Platform & security
+- [ ] Hosted auth/sessions + TLS + Postgres + document storage + tenant isolation (P4-05)
+- [ ] Consent/export/delete endpoints + privacy notice (EN+TE); DPDP-style retention policy
+- [ ] Backups with restore test; monitoring/alerts; rate limits/CSP/CSRF; secrets management; rollback runbook
+### Release & operations
+- [ ] Docker build smoke + compose deploy; PyPI/wheel optional; CI/CD deploy gates (P3-10)
+- [ ] Support contact + incident runbook + feedback loop; pricing/terms if any
+- [ ] Launch go/no-go review signed; post-launch roadmap (sync P4-06, serial P4-07, community portal P4-09, extension P4-10, OS sandbox P4-11)
+
+---
+
+## 6. Go/no-go for public self-serve (must all be true)
+1. Evidence pack fresh + CI green (tests, validate, demos, packaging).
+2. Real pilot results published; auto-accept disabled wherever gates don't pass; no unproven accuracy/claim claims.
+3. Live channels verified; no silent reminder loss; outbox monitored.
+4. Hosted security baseline (auth, TLS, Postgres, backups tested, rate limits) + privacy consent/export/delete implemented.
+5. Rollback tested; support/incident runbook ready; Telugu UI/onboarding available if promised.
+If any is false: launch only the operator-assisted beta on a local verified DB, clearly labelled as such.
+
+---
+
+## 7. Risks & mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Merchant policies change / product pages differ | Snapshot + citation + TTL 30d; stale abstains; per-purchase pinning; policy watcher → review (never auto-apply); explicit pending list |
+| Wrong rule/anchor shipped | `cover policy validate`; verbatim citation check; tests; one-rule reviews; corrections append new version + notices; never edit immutable versions |
+| No real accuracy evidence | Holdout corpus + eval gates (`insufficient_sample` until n/accuracy/zero-silent-error met); pilot report; don't claim unmeasured impact |
+| Reminder loss/duplicates | Durable outbox, leases/idempotency, crash matrix, `.ics` fallback, live channel smoke tests, provider idempotency where available |
+| Privacy leak (invoices/OTPs) | Local-first, no OTP/card/password requests, operator consent, redaction, encryption, deletion/export, DPDP checklist; never commit data/secrets |
+| Hosted bash / no auth exposure | Keep web on 127.0.0.1 today; only expose behind auth/TLS after P4-05; never run current no-auth server publicly |
+| WhatsApp/LLM/OCR mistakes | Deterministic parsers first; OCR/LLM outputs confidence-flagged + reviewed; LLM no tools/no direct deadline authority; prompt-injection defenses |
+| Go allowance / budget | Small committed increments; Phase 4 deferred until allowance reset (Jan 1, 2027) or top-up; local beta requires no hosting spend; hosting costs only after validation |
+
+---
+
+## 8. What the user can do right now (human-only steps)
+
+1. **Start the Telugu beta (Mode A)** — run the commands, send the invite, onboard 5–8 testers, collect feedback + consent for receipts.
+2. **Collect consented anonymised invoices** for the holdout corpus (P2-11) — even 20–50 gives honest directional numbers.
+3. **Provide credentials when ready** for live SMTP/Telegram/IMAP smoke tests (env vars; never paste into chat/repo).
+4. **Decide when to start Phase 4** — default after Go resets (Jan 1, 2027) or top-up; then follow Stage 3 order.
+
+**AI-only next steps** (see `docs/AI_HANDOVER.md` §7/§9): Croma 7-day product-page tag, non-returnable marketplace tags, Myntra extra descriptors, seller/fulfilment dimension, JioMart/Tata Cliq mapping, then TTL refresh before 2027-01-29, deployed watcher, CI Docker smoke. Commit each verified step.
+
+---
+
+*This is engineering/deployment guidance, not legal advice. Merchant terms, statutory rights and privacy law compliance remain the operator's responsibility.*

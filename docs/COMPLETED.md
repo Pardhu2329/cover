@@ -232,6 +232,17 @@ Suite after session 12: **152 tests pass** across 18 test modules. Bundled data 
 
 ---
 
+## 2026-12-30 — Session 13: completion & deployment playbook (session wrap-up)
+
+| ID | Item | Evidence |
+|---|---|---|
+| Completion & deployment guide | **`docs/DEPLOYMENT.md`** — defines the two milestones (M1 operator-assisted beta ready now vs M2 public self-serve launch) and gates A–E (evidence/policy ops, real-world validation, channels & intake, hosted platform & compliance, release & ops); ordered completion roadmap Stages 0–4 with exit criteria; **3 deployment modes**: (A) operator-assisted local beta today with exact commands, safety rules (no auth on 127.0.0.1, backups, deletion limitation), ICS/outbox; (B) single-user self-host + env var reference (`COVER_DB`, `COVER_IMAP_*`, `COVER_SMTP_*`, telegram chat/token env, `COVER_CHROME_PATH`) + Docker note; (C) future hosted multi-user architecture (reverse proxy/TLS → app → Postgres/document store → worker/cron → observability) with security & DPDP-style consent/export/delete checklist, deploy steps, rollback/backups, monitoring; CI/CD release checklist + existing workflows; master completion checklist; go/no-go for public self-serve; risk table; human-only next steps. Linked from README header/docs index, STATUS, TODO, EXPLAINER, AI_HANDOVER, ROADMAP, BETA_PLAN. | `docs/DEPLOYMENT.md` |
+| Session wrap | All work committed & pushed to https://github.com/Pardhu2329/cover (branch `main`, tag `v0.1.0`); DoD: 152 tests pass, `cover policy validate` OK 29 versions 0 warnings, bundled data synced, demos pass, clean tree. | git log, `docs/DEPLOYMENT.md` |
+
+Suite after session 13: **152 tests pass** across 18 test modules. Bundled data re-synced. Session wrapped.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

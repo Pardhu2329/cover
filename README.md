@@ -4,7 +4,7 @@
 
 > Know your coverage. Prove your claim. Beat the deadline.
 
-**Repository:** https://github.com/Pardhu2329/cover · **New AI/developer?** Read [`docs/AI_HANDOVER.md`](docs/AI_HANDOVER.md) (current state + remaining-work playbooks) and [`docs/EXPLAINER.md`](docs/EXPLAINER.md) (plain-language what & why).
+**Repository:** https://github.com/Pardhu2329/cover · **New AI/developer?** Read [`docs/AI_HANDOVER.md`](docs/AI_HANDOVER.md) (current state + remaining-work playbooks), [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (whole-project completion gates + smooth deployment in 3 modes) and [`docs/EXPLAINER.md`](docs/EXPLAINER.md) (plain-language what & why).
 
 COVER is a privacy-first, evidence-backed tracker for purchase entitlements: return windows, replacement windows, manufacturer/seller/extended warranties and accidental-damage/protection plans. It turns receipts, invoices and emails into **versioned, provenance-carrying deadlines**, reminds you before they close, and assembles a **claim evidence packet** when something fails.
 
@@ -256,6 +256,7 @@ The adversarial questions (30 + 20) and answers live in [`docs/DESIGN_QA.md`](do
 ## Documentation index
 
 - [`docs/AI_HANDOVER.md`](docs/AI_HANDOVER.md) — **AI handover & continuation guide**: current state, non-negotiable rules, Definition of Done, step-by-step playbooks for every remaining part, platform pitfalls, copy-paste prompt for any AI
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — **completion & deployment playbook**: launch gates for self-serve, ordered roadmap to finish the whole project, 3 deployment modes (operator-assisted beta today, single-user self-host, future hosted production), CI/CD release + rollback checklists, privacy/security checklist, risks
 - [`docs/EXPLAINER.md`](docs/EXPLAINER.md) — **what COVER is and why every choice was made** (plain-language explainer + question bank to answer any question)
 - [`STATUS.md`](STATUS.md) — implemented vs prototype vs proposed, with evidence and limitations
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — ordered build plan, exit gates, sequencing principles
