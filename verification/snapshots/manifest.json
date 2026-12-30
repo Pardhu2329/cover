@@ -173,6 +173,36 @@
       "note": "Browser-rendered DOM (headless Chrome/Playwright); the page is an SPA tab and renders policy text client-side. Evidence only.",
       "rendered_html": "verification/snapshots/dmart_ready_refund_policy_rendered.html",
       "text": "verification/snapshots/dmart_ready_refund_policy_rendered.txt"
+    },
+    {
+      "slug": "myntra_product_saree_return7_rendered",
+      "url": "https://www.myntra.com/sarees/sangria/sangria-embellished-embroidered-sequinned-sarees-with-unstitched-blouse-piece/41637578/buy",
+      "merchant": "myntra",
+      "label": "Myntra product page \u2014 7-day returns/exchanges descriptor (sample: Sangria saree)",
+      "http_status": null,
+      "bytes": 532337,
+      "sha256": "184a27af14fd99eb9bfa4703de9ea34360cae5d92c4ba1d40be3505596d74a9e",
+      "title": "Buy Sangria Embellished Embroidered Sequinned Sarees With Unstitched Blouse Piece - Sarees for Women 41637578 | Myntra",
+      "text_lines": 1056,
+      "keyword_lines": 3,
+      "note": "Product page browser-rendered DOM (headless Chrome/Playwright); product-page descriptor is the authoritative Myntra return/exchange period per Myntra FAQ. Evidence sample, not a universal rule.",
+      "rendered_html": "verification/snapshots/myntra_product_saree_return7_rendered.html",
+      "text": "verification/snapshots/myntra_product_saree_return7_rendered.txt"
+    },
+    {
+      "slug": "myntra_product_beauty_exchange14_rendered",
+      "url": "https://www.myntra.com/lip-mask/laneige/laneige-korean-lip-sleeping-mask-ex-with-hyaluronic-acid--vitamin-c-8-g---berry/20174150/buy",
+      "merchant": "myntra",
+      "label": "Myntra product page \u2014 14-day exchange-only descriptor (sample: Laneige lip mask)",
+      "http_status": null,
+      "bytes": 539764,
+      "sha256": "e91ae27879a1298c65dba579abb882c2d9c891e09792ea30465db45bd60dc57d",
+      "title": "Buy LANEIGE Korean Lip Sleeping Mask EX With Hyaluronic Acid & Vitamin C 8 G Berry - Lip Mask for Unisex 20174150 | Myntra",
+      "text_lines": 973,
+      "keyword_lines": 4,
+      "note": "Product page browser-rendered DOM (headless Chrome/Playwright); product-page descriptor is the authoritative Myntra return/exchange period per Myntra FAQ. Evidence sample, not a universal rule.",
+      "rendered_html": "verification/snapshots/myntra_product_beauty_exchange14_rendered.html",
+      "text": "verification/snapshots/myntra_product_beauty_exchange14_rendered.txt"
     }
   ],
   "fetched_at": "2026-12-30T05:07:57+00:00"

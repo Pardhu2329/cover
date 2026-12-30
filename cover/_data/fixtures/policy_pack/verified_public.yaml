@@ -29,6 +29,11 @@
 #   Blinkit   : blinkit_consumable_3d, blinkit_general_1d, blinkit_freebie_missing_3d,
 #               blinkit_wrong_order_1d  (these are complaint/raise-issue windows, not
 #               standard change-of-mind returns — quote the FAQ citation)
+#   Myntra    : myntra_return_7, myntra_exchange_14  (product-details page descriptor is
+#               authoritative; tags verified from live product-page samples on
+#               2026-12-30 — "Easy 7 days returns and exchanges" and "Easy 14 days
+#               exchanges" (exchange-only, cannot be returned). Product pages do not
+#               state a start event; anchor is delivery_date per Myntra FAQ wording.)
 #   Merchant-wide verified rules (no product_policy_tag required; precedence 95):
 #   Pai International : paiinternational:general_damaged_doa_4d — returns ONLY for
 #               damaged-on-delivery / dead-on-arrival items, initiated within 4 days
@@ -461,5 +466,44 @@ policies:
         source_url: "https://www.vijaysales.com/faqs"
         citation: "After acceptance of delivery of the product, Vijaysales.com will not entertain any returns or refund requests."
         snapshot_path: ../policy_snapshots/verified/vijaysales_faqs.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ Myntra (fashion/lifestyle; product page prevails)
+  # Myntra FAQ: return/exchange period is shown on the product details page; non-returnable
+  # and high-value products have limited windows. Tags below are the product-page
+  # descriptors observed on live rendered product pages (sarees/kurtis/tshirts/flats/
+  # fashion jewellery = 7 days returns & exchanges; beauty sample = 14 days exchange-only,
+  # cannot be returned). Only observed descriptors are encoded; any other product-page
+  # wording must stay untagged -> no_policy/NEEDS_CONFIRMATION until verified.
+  - key: myntra:tag_myntra_return_7
+    merchant: myntra
+    product_policy_tag: myntra_return_7
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.myntra.com/sarees/sangria/sangria-embellished-embroidered-sequinned-sarees-with-unstitched-blouse-piece/41637578/buy"
+        citation: "Easy 7 days returns and exchanges"
+        snapshot_path: ../policy_snapshots/verified/myntra_product_saree_return7.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: myntra:tag_myntra_exchange_14
+    merchant: myntra
+    product_policy_tag: myntra_exchange_14
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 14
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.myntra.com/lip-mask/laneige/laneige-korean-lip-sleeping-mask-ex-with-hyaluronic-acid--vitamin-c-8-g---berry/20174150/buy"
+        citation: "Easy 14 days exchanges"
+        snapshot_path: ../policy_snapshots/verified/myntra_product_beauty_exchange14.html
         verified_on: "2026-12-30"
         ttl_days: 30

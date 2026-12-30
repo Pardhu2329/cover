@@ -112,6 +112,20 @@ RENDERED = [
         "label": "DMart Ready Pricing, Delivery, Return and Refund Policy (browser-rendered DOM)",
         "file": "dmart_ready_refund_policy_rendered.html",
     },
+    {
+        "slug": "myntra_product_saree_return7_rendered",
+        "url": "https://www.myntra.com/sarees/sangria/sangria-embellished-embroidered-sequinned-sarees-with-unstitched-blouse-piece/41637578/buy",
+        "merchant": "myntra",
+        "label": "Myntra product page — 7-day returns/exchanges descriptor (sample: Sangria saree)",
+        "file": "myntra_product_saree_return7_rendered.html",
+    },
+    {
+        "slug": "myntra_product_beauty_exchange14_rendered",
+        "url": "https://www.myntra.com/lip-mask/laneige/laneige-korean-lip-sleeping-mask-ex-with-hyaluronic-acid--vitamin-c-8-g---berry/20174150/buy",
+        "merchant": "myntra",
+        "label": "Myntra product page — 14-day exchange-only descriptor (sample: Laneige lip mask)",
+        "file": "myntra_product_beauty_exchange14_rendered.html",
+    },
 ]
 
 

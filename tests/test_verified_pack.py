@@ -27,7 +27,7 @@ VERIFIED = FIXTURES / "policy_pack" / "verified_public.yaml"
 def vstore():
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 24
+    assert len(rows) == 26
     yield s
     s.close()
 
@@ -42,17 +42,19 @@ def add_order(store, *, tag=None, merchant="amazon_in", ordered="2027-01-05", de
 
 def test_verified_pack_validates_cleanly():
     r = validate_policy_pack(str(VERIFIED))
-    assert r["ok"] is True and r["policies"] == 24 and r["versions"] == 24
+    assert r["ok"] is True and r["policies"] == 26 and r["versions"] == 26
     assert r["errors"] == [] and r["warnings"] == []
-    # imported policy versions carry archived snapshot hashes; 19 are product-page tagged
-    # rules and 5 are merchant-wide rules (Pai International, Reliance Digital,
-    # Bajaj Electronics, DMart Ready, Vijay Sales) with tag '*'.
+    # imported policy versions carry archived snapshot hashes; 21 are product-page tagged
+    # rules (including 2 Myntra descriptor tags) and 5 are merchant-wide rules (Pai
+    # International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales) with tag '*'.
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 24
+    assert len(rows) == 26
     tagged = [r for r in rows if r["product_policy_tag"] != "*"]
     generic = [r for r in rows if r["product_policy_tag"] == "*"]
-    assert len(tagged) == 19 and len(generic) == 5
+    assert len(tagged) == 21 and len(generic) == 5
+    myntra_tags = {r["product_policy_tag"]: r["return_days"] for r in tagged if r["merchant"] == "myntra"}
+    assert myntra_tags == {"myntra_return_7": 7, "myntra_exchange_14": 14}
     assert {r["merchant"] for r in generic} == {
         "paiinternational",
         "reliancedigital",
@@ -313,10 +315,51 @@ def test_dmart_ready_invoice_date_anchor_and_vijaysales_non_returnable(vstore):
     assert "No returns (non-returnable)" in pol
 
 
+def test_myntra_product_page_descriptor_tags(vstore):
+    """Myntra product-page descriptors: 7-day returns/exchanges and 14-day exchange-only."""
+    order, _ = add_order(
+        vstore,
+        merchant="myntra",
+        tag="myntra_return_7",
+        ref="VP-MYN-R7",
+        name="Sangria Embellished Saree",
+        category="apparel",
+    )
+    res = compute_deadlines_for_order(vstore, order["id"], as_of="2027-01-10")
+    assert len(res["deadlines"]) == 1 and res["issues"] == []
+    d = res["deadlines"][0]
+    assert d["kind"] == "RETURN" and d["due_date"] == "2027-01-14" and d["status"] == "RESOLVED"
+    assert d["policy_version_id"] == "myntra:tag_myntra_return_7@v1"
+    tr = json.loads(d["rule_trace"])
+    assert tr["citation"] == "Easy 7 days returns and exchanges"
+    assert tr["facts"]["product_policy_tag"] == "myntra_return_7"
+    assert tr["source_url"].startswith("https://www.myntra.com/sarees/") and tr["snapshot_sha256"]
+
+    order2, _ = add_order(
+        vstore,
+        merchant="myntra",
+        tag="myntra_exchange_14",
+        ref="VP-MYN-E14",
+        name="Laneige Lip Sleeping Mask",
+        category="beauty",
+    )
+    res2 = compute_deadlines_for_order(vstore, order2["id"], as_of="2027-01-10")
+    d2 = res2["deadlines"][0]
+    assert d2["due_date"] == "2027-01-21" and d2["status"] == "RESOLVED"  # Jan 7 + 14 days
+    assert d2["policy_version_id"] == "myntra:tag_myntra_exchange_14@v1"
+    tr2 = json.loads(d2["rule_trace"])
+    assert tr2["citation"] == "Easy 14 days exchanges" and "beauty" in tr2["facts"]["category"]
+
+    # Unverified Myntra descriptor (e.g. 30-day wording) or missing tag still abstains.
+    order3, _ = add_order(vstore, merchant="myntra", tag="myntra_return_30", ref="VP-MYN-UNK", name="Kurti", category="apparel")
+    res3 = compute_deadlines_for_order(vstore, order3["id"], as_of="2027-01-10")
+    assert res3["deadlines"] == [] and any(i["reason"] == "no_policy" for i in res3["issues"])
+
+
 def test_verified_tag_outranks_synthetic_demo_rules(store):
     """When both packs are loaded, a verified product-page tag rule (precedence 95) beats the demo category rule."""
     rows = import_policy_pack(store, str(VERIFIED))
-    assert len(rows) == 24
+    assert len(rows) == 26
     order, _ = add_order(store, tag="amazon_returnable_30", ref="VP-MIX")
     compute_deadlines_for_order(store, order["id"], as_of="2027-01-10")
     d = store.current_deadlines(order_id=order["id"])[0]
@@ -364,7 +407,7 @@ def test_verified_pack_cli_workflow(tmp_path):
     db = tmp_path / "verified.db"
     runner = CliRunner()
     r = runner.invoke(cli, ["--db", str(db), "init", "--pack", str(VERIFIED)], catch_exceptions=False)
-    assert r.exit_code == 0 and "Imported 24 policy versions" in r.output
+    assert r.exit_code == 0 and "Imported 26 policy versions" in r.output
     payload = {
         "merchant": "amazon_in",
         "order_ref": "VP-CLI-1",
@@ -406,4 +449,6 @@ def test_verified_pack_cli_workflow(tmp_path):
     r = runner.invoke(cli, ["--db", str(db), "tags", "--merchant", "blinkit"], catch_exceptions=False)
     assert r.exit_code == 0 and "blinkit_general_1d" in r.output and "24 hours" in r.output
     r = runner.invoke(cli, ["--db", str(db), "tags", "--json"], catch_exceptions=False)
-    assert r.exit_code == 0 and len(json.loads(r.output)) == 19
+    assert r.exit_code == 0 and len(json.loads(r.output)) == 21
+    r = runner.invoke(cli, ["--db", str(db), "tags", "--merchant", "myntra"], catch_exceptions=False)
+    assert r.exit_code == 0 and "myntra_return_7" in r.output and "myntra_exchange_14" in r.output
