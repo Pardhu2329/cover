@@ -1,5 +1,7 @@
 # COVER — what it is and why every choice was made (plain-language explainer)
 
+**Repo:** https://github.com/Pardhu2329/cover · **Companion for AI/developers:** [`docs/AI_HANDOVER.md`](AI_HANDOVER.md) (current state, rules, step-by-step playbooks for remaining work)
+
 > **Read this when you need to explain COVER to anyone** — a friend, a beta tester, a developer, an investor, or a skeptic. Every section answers a "what?" or a "why this instead of that?" in plain words. Short quotable answers are at the end.
 
 **30-second answer:** COVER is a local-first, evidence-backed reminder tool for online shopping. Send it an invoice or order email; it works out the **return / replacement / warranty deadline** from the merchant's actual policy (with a citation and an archived snapshot), reminds you before the deadline closes, and assembles a claim evidence packet if something fails. If the merchant or product-page policy isn't verified, it **says so and abstains** — it never guesses a date.

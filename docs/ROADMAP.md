@@ -1,6 +1,6 @@
 # COVER — Build Roadmap & Work Order
 
-This is the authoritative **order of work**. Open tasks are mirrored in `TODO.md`; finished work with evidence is logged in `COMPLETED.md`. Design claims and their limits are recorded in `DESIGN_QA.md`.
+This is the authoritative **order of work**. Open tasks are mirrored in `TODO.md`; finished work with evidence is logged in `COMPLETED.md`. Design claims and their limits are recorded in `DESIGN_QA.md`. **AI/developer handover with exact playbooks:** [`docs/AI_HANDOVER.md`](AI_HANDOVER.md). Repo: https://github.com/Pardhu2329/cover.
 
 > **Implementation status (2026-12-30):** Phase 0 complete. **Phase 1 complete.** **Phase 2** reference implementation complete on a synthetic corpus — real consented holdout and deploying/scheduling the policy watcher against real URLs remain open. **Phase 3** complete except the real-user pilot. **Phase 4** only offline `.mbox` + read-only IMAP ingestion, Telegram sender and heuristic plan-T&C draft parsing/validation are started; everything else proposed. Details: `STATUS.md`, `COMPLETED.md`, `TODO.md`.
 

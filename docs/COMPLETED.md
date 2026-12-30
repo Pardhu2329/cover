@@ -219,6 +219,19 @@ Suite after session 11: **152 tests pass** across 18 test modules. Bundled data 
 
 ---
 
+## 2026-12-30 — Session 12: GitHub repository + AI handover guide + rendered-capture helper
+
+| ID | Item | Evidence |
+|---|---|---|
+| GitHub repo | User created https://github.com/Pardhu2329/cover; local remote `origin` set to `https://github.com/Pardhu2329/cover.git` (branch `main`). Remote initial placeholder commit (`# cover`) has unrelated history; pushing local history requires user git credentials/confirmation (`gh` CLI not authenticated in this environment). | `git remote -v`, `README.md` header repo link |
+| AI handover & continuation guide | **`docs/AI_HANDOVER.md`** — copy-paste prompt for any AI; current state (what's done, 29 rules / 11 verified / 16 pending / 152 tests / 17 snapshots, explicit not-done list); 13 non-negotiable evidence/privacy rules; Definition of Done command checklist; repo map + complete "where counts live" table; priority queue for every remaining item; detailed step-by-step playbooks: add a verified rule (static/rendered evidence, YAML templates for tag/merchant-wide/explicit non-returnable/invoice-date, test/doc sync), Myntra/Croma product-page descriptor sampling, per-platform Tier-2 notes (Croma 7-day, JioMart annexure, Tata Cliq, AJIO/Meesho/Nykaa, Zepto/Instamart/Flipkart Minutes, brand stores), seller/fulfilment schema v6 design, non-returnable marketplace tags, TTL refresh (after 2027-01-29), P2-11 holdout + P2-14 calibration, P2-12 deployed watcher, live SMTP/Telegram/IMAP tests, P3-14 beta run, Phase 4 queue + guardrails; Windows/Playwright/Git pitfalls; suggested first tasks. Linked from README/STATUS/TODO/EXPLAINER/ROADMAP. | `docs/AI_HANDOVER.md` |
+| Rendered evidence helper | **`scripts/capture_policy_dom.py`** — headless Chrome/Edge via Playwright capture for JS-only/product pages: saves rendered HTML + cleaned text under `verification/snapshots/`, upserts `manifest.json` with bytes/SHA-256/title/keyword counts, optional `--fixture` copy to `fixtures/policy_snapshots/verified/`, `--citation` verbatim verification (exit 1 on miss), `--dry-run`, auto-detects system Chrome/Edge (`--chrome`/`COVER_CHROME_PATH` override). Smoke-tested live against Croma (`--dry-run`, citation_present=True, 641,438 bytes, 127 keyword lines); makes future rendered captures repeatable for any AI. | `scripts/capture_policy_dom.py`, `docs/AI_HANDOVER.md` §7.1–7.2 |
+| Docs fixes | Repo URL + handover links added (README header/docs index, STATUS row, TODO header, EXPLAINER header, ROADMAP); corrected `tests/test_merchants.py` count to 8 tests in README/STATUS/POLICY_VERIFICATION. | docs |
+
+Suite after session 12: **152 tests pass** across 18 test modules. Bundled data re-synced.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |
