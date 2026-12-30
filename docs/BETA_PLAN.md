@@ -1,6 +1,6 @@
 # Beta launch plan, pilot/holdout kit, and deferred Phase 4 queue
 
-**Status agreed 2026-12-30:** the reference implementation (`v0.1.0`, 136 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
+**Status agreed 2026-12-30:** the reference implementation (`v0.1.0`, 137 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
 
 ## What "beta" still needs (in order)
 

@@ -129,12 +129,21 @@
 {% else %}
   <div class="empty">
     <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
+    {% if counts.open_reviews %}
+    <h3>No deadlines yet — {{ counts.open_reviews }} item{% if counts.open_reviews != 1 %}s{% endif %} need review</h3>
+    <p>Purchases from merchants not covered by the loaded policy pack (or without a product-page policy tag) are never guessed: they wait in the review queue as <code>no_policy</code>. Add a verified policy version, set the product-page tag, or enter a manual deadline.</p>
+    <div style="margin-top: 14px;">
+      <a class="btn primary" href="/reviews">Open review queue</a>
+      <a class="btn ghost" href="/policies">Policy library</a>
+    </div>
+    {% else %}
     <h3>No deadlines yet</h3>
     <p>Import the demo policy pack, then add a purchase or ingest receipts. Every deadline will show its rule trace and evidence here.</p>
     <div>
       <span class="cmd">cover init --pack fixtures/policy_pack/core.yaml</span>
       <span class="cmd">cover ingest fixtures/emails --as-of 2026-12-30</span>
     </div>
+    {% endif %}
   </div>
 {% endif %}
 </div>

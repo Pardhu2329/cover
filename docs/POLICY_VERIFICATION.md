@@ -75,6 +75,17 @@ Files: `verification/snapshots/<slug>.html.gz` (raw), `<slug>.txt` (visible text
 - **Explicit non-returnable state** and damaged/defective exception paths (e.g. Amazon's 5-day contact window for damaged non-returnable items).
 - **Freshness:** TTL is 30 days; re-run `python scripts/fetch_policy_evidence.py`, diff SHA-256, and add new versions rather than editing existing ones.
 
+## Purchases outside Amazon.in / Flipkart (or with an unknown product-page tag)
+
+With the **verified-only** database (`cover --db verified.db init --pack fixtures/policy_pack/verified_public.yaml`):
+
+- A purchase from any other merchant (Myntra, Croma, a local store, an unknown website) or a tagged merchant without a recognised `product_policy_tag` has **no matching policy version** → resolver returns `UNRESOLVED` (`no_policy`), **no deadline is created**, and a `no_policy` review item is opened for that line item (visible in `cover reviews`, `cover deadline list --all`, the web review queue, and the dashboard empty state). Nothing is guessed from a similar merchant or tag.
+- The order, line items, invoice evidence, claims/entitlements still work. You can:
+  1. **Set the product-page tag** if the merchant is covered but the tag was missing: `cover product set-policy-tag --line-item ID --tag <covered tag>` → deadlines are computed and the `no_policy` review is resolved.
+  2. **Add a verified policy pack** for that merchant: archive a snapshot + citation in YAML (see `docs/POLICY_PACKS.md`), `cover policy validate`, `cover policy import <yaml>` (or `cover policy check` + review for new versions), then re-run `cover product set-policy-tag` / `cover deadline recompute <order-id>`.
+  3. **Enter the deadline manually** with a reason: `cover deadline override --line-item ID --kind RETURN --due YYYY-MM-DD --reason "..."` → appends a `USER_CONFIRMED` version (audited; no policy citation claimed).
+- **Do not mix the synthetic demo pack into a real DB if you want uncovered merchants to abstain.** `core.yaml` contains fake `myntra` / general `amazon_in`/`flipkart` fallback rules for tests and demos; if both packs are loaded, untagged purchases can fall back to those synthetic rules. Verified pack alone = strict abstention; demo DB = synthetic demos only.
+
 ## Honest limits
 
 - Pages change; a snapshot is evidence of what the page said at fetch time, not a guarantee of the merchant's future decision. Checkout/product-page terms and statutory rights can override general help pages.

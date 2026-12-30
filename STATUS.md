@@ -1,7 +1,7 @@
 # COVER — Status: implemented vs prototype vs proposed
 
 **As of:** 2026-12-30 · **Version:** 0.1.0 (reference implementation)
-**Verification:** 136 tests pass (`python -m pytest -q` across 17 test modules); all acceptance demos pass (`cover demo all`); evaluation report + calibration artifact generated at `reports/eval_report.md` / `reports/calibration.json`.
+**Verification:** 137 tests pass (`python -m pytest -q` across 17 test modules); all acceptance demos pass (`cover demo all`); evaluation report + calibration artifact generated at `reports/eval_report.md` / `reports/calibration.json`.
 
 Legend: **Implemented** = working code covered by tests/CLI/web · **Prototype/manual** = works but not fully automatic/operational · **Proposed** = design only, no code.
 

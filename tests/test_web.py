@@ -35,6 +35,28 @@ def test_render_functions_direct(empty_store):
     assert "No audit events yet" in render_audit(empty_store)
 
 
+def test_dashboard_uncovered_merchant_points_to_review_queue(empty_store):
+    from cover.deadlines import compute_deadlines_for_order
+    from cover.orders import add_purchase_from_dict
+
+    out = add_purchase_from_dict(
+        empty_store,
+        {
+            "merchant": "croma",
+            "order_ref": "CROMA-1",
+            "ordered_at": "2026-12-12",
+            "delivered_at": "2026-12-14",
+            "items": [{"name": "LG 55 inch 4K Smart TV", "category": "television", "seller_type": "marketplace", "price": 54990}],
+        },
+    )
+    res = compute_deadlines_for_order(empty_store, out["order"]["id"], as_of=AS_OF)
+    assert res["deadlines"] == [] and any(i["reason"] == "no_policy" for i in res["issues"])
+    html = render_dashboard(empty_store, as_of=AS_OF)
+    assert "No deadlines yet" in html and "need review" in html
+    assert "no_policy" in html and "Open review queue" in html
+    assert "cover init --pack fixtures/policy_pack/core.yaml" not in html
+
+
 def test_web_server_pages_and_actions(tmp_path):
     db, s = make_db(tmp_path)
     # flag review items exist (from eval docs: Myntra category_unknown, unknown merchant, etc.)
