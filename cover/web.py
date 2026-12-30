@@ -90,6 +90,19 @@ def render_deadline(store: Store, deadline_id: str, *, as_of: Any = None) -> str
     return tpl.render(**_base_ctx(store, "dashboard"), deadline=row, versions=versions, line_item=line_item, audit=audit, trace_json=pretty_json(trace))
 
 
+def render_not_found(store: Store, heading: str, message: str, ref: str | None = None) -> str:
+    tpl = _env.get_template("not_found.html")
+    return tpl.render(**_base_ctx(store), heading=heading, message=message, ref=ref)
+
+
+def deadline_not_found_message() -> str:
+    return (
+        "This deadline link doesn't exist in the current database. Deadline IDs are regenerated "
+        "when cover.db is recreated, so links from an older demo database will not resolve. "
+        "Go back to the dashboard and open a current deadline."
+    )
+
+
 def render_policies(store: Store, *, as_of: Any = None) -> str:
     today = _today(as_of)
     rows = list_policy_versions(store)
@@ -150,11 +163,17 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 did = unquote(path.split("/", 2)[2])
                 html = render_deadline(store, did)
                 if html is None:
-                    self._send_text(f"deadline not found: {did}", 404)
+                    self._send_html(
+                        render_not_found(store, "Deadline not found", deadline_not_found_message(), ref=did),
+                        404,
+                    )
                 else:
                     self._send_html(html)
             else:
-                self._send_text("not found", 404)
+                self._send_html(
+                    render_not_found(store, "Page not found", "That page does not exist. Use the navigation to continue.", ref=path),
+                    404,
+                )
         except Exception as exc:  # noqa: BLE001
             self._send_text(f"internal error: {type(exc).__name__}: {exc}", 500)
         finally:

@@ -105,10 +105,19 @@ def test_web_server_pages_and_actions(tmp_path):
         html = urllib.request.urlopen(base + "/audit", timeout=10).read().decode("utf-8")
         assert "deadline.overridden" in html and "policy.change.approved" in html and "review.resolved" in html
 
-        # 404
+        # 404 (unknown page) uses a friendly styled not-found page
         with pytest.raises(urllib.error.HTTPError) as exc:
             urllib.request.urlopen(base + "/nope", timeout=10)
         assert exc.value.code == 404
+        assert "Page not found" in exc.value.read().decode("utf-8")
+        # stale deadline id (e.g. from a deleted database) → friendly page pointing back to dashboard
+        with pytest.raises(urllib.error.HTTPError) as exc_stale:
+            urllib.request.urlopen(base + "/deadlines/dl_607f92afb93a", timeout=10)
+        assert exc_stale.value.code == 404
+        stale_body = exc_stale.value.read().decode("utf-8")
+        assert "Deadline not found" in stale_body and "Go to dashboard" in stale_body
+        assert 'href="/"' in stale_body
+        assert "dl_607f92afb93a" in stale_body
         # invalid override is rejected with 400
         data = urllib.parse.urlencode({"due_date": "2026-12-24", "reason": ""}).encode()
         req = urllib.request.Request(f"{base}/deadlines/{deadline_id}/override", data=data, method="POST")
