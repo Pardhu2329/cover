@@ -1,10 +1,11 @@
 # Beta launch plan, pilot/holdout kit, and deferred Phase 4 queue
 
-**Status agreed 2026-12-30:** the reference implementation (`v0.1.0`, 138 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
+**Status agreed 2026-12-30:** the reference implementation (`v0.1.0`, 147 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
 
 ## What "beta" still needs (in order)
 
-1. **Verified public policy pack + `product_policy_tag` dimension** — **done for Tier-1**: Amazon.in (5 tags), Flipkart (8), BigBasket (2), Blinkit (4 complaint-window tags) = **19 tags** (`fixtures/policy_pack/verified_public.yaml`, migration v3, `cover tags` chooser, `cover product set-policy-tag`; see `docs/POLICY_VERIFICATION.md`). Pending: Tier-2 platforms (Myntra/Ajio/Meesho/Nykaa/JioMart/Zepto/Instamart/Croma/Reliance Digital/Vijay Sales/Bajaj Electronics/Pai International), seller/fulfilment dimension, explicit non-returnable state, snapshot refresh before 30-day TTL. Keep the synthetic demo pack labelled synthetic.
+1. **Verified public policy pack + `product_policy_tag` dimension** — **done for Tier-1 + one Tier-2**: Amazon.in (5 tags), Flipkart (8), BigBasket (2), Blinkit (4 complaint-window tags) = **19 tags** + **Pai International** merchant-wide 4-day damaged/DOA rule (no tag required) = **20 rules** (`fixtures/policy_pack/verified_public.yaml`, migration v3, `cover tags` chooser, `cover product set-policy-tag`; see `docs/POLICY_VERIFICATION.md`). Loaded verified pack → 5 verified / 22 pending. Pending: remaining Tier-2 platforms (Myntra/Ajio/Meesho/Nykaa/JioMart/Zepto/Instamart/Croma/Reliance Digital/Vijay Sales/Bajaj Electronics), seller/fulfilment dimension, explicit non-returnable state, snapshot refresh before 30-day TTL. Keep the synthetic demo pack labelled synthetic.
+   **Tier-2 directory + waitlist pages + added pop-up (done, schema v4):** all 23 Tier-2 apps are in the merchant registry (`cover merchants`, `/merchants`); pending apps show orange/red `POLICY PENDING`; requesting any pending/unlisted website creates a wait page `/requests/<id>` whose component stays orange/red (auto-refresh 30s) until verified coverage is imported, then turns green and shows a dismissible pop-up on every page. CLI `cover request-website NAME`, `cover requests`, `cover requests-seen`.
    **Telugu community launch kit:** `docs/BETA_TELUGU_LAUNCH.md` (bilingual invite, operator onboarding, tag cheat-sheet, feedback form, 2-week plan) + `docs/beta/index.html` (shareable page) + `docs/MARKET_TELUGU.md` (most/least bought categories + platform matrix).
 2. **Product-page tag capture UX** — user enters/selects the product-page policy tag (e.g. "7 days replacement", "10 days returnable") or stores a product-page screenshot; resolver prefers it over category rules and abstains when missing.
 3. **Pilot/holdout kit** — consent text, anonymisation checklist, labelled manifest schema, evaluation runbook (below).
@@ -25,7 +26,7 @@ Target: consented, anonymised invoices kept **out of parser tuning**; gate minim
 
 Pick in this order unless a job target says otherwise:
 
-1. **P2-13 residual** — Myntra rendered FAQ snapshot + rules, seller/fulfilment dimension, explicit non-returnable state, refresh verified snapshots before TTL.
+1. **P2-13 residual** — remaining Tier-2 policies (Myntra product-page window tags, Ajio, Meesho, Nykaa, JioMart, Zepto, Instamart, Croma, Reliance Digital, etc.), seller/fulfilment dimension, explicit non-returnable state, refresh verified snapshots before TTL (including browser-rendered Pai snapshot).
 2. **LLM fallback extraction** behind a strict JSON schema with prompt-injection defenses and deterministic cross-checks (P4-02).
 3. **OCR for paper bills** in the sandboxed worker (P4-01).
 4. **Live channel smoke tests** — SMTP, Telegram (already adapter-tested), IMAP with a real app password (P3-12, P4-03, P4-04).

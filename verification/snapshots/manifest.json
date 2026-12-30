@@ -99,6 +99,21 @@
       "keyword_lines": 4,
       "raw_gz": "verification/snapshots/jiomart_return_policy.html.gz",
       "text": "verification/snapshots/jiomart_return_policy.txt"
+    },
+    {
+      "slug": "paiinternational_return_policy_rendered",
+      "url": "https://www.paiinternational.in/return-policy",
+      "merchant": "paiinternational",
+      "label": "Pai International Return Policy (browser-rendered DOM)",
+      "http_status": null,
+      "bytes": 136587,
+      "sha256": "361359ec96226473744ab089cc9193182d3b0e601d681bfcb4b4d9b70f105185",
+      "title": "Return Page",
+      "text_lines": 673,
+      "keyword_lines": 38,
+      "note": "Browser-rendered DOM (headless Chrome/Playwright); static requests fetch returns a JS shell. Evidence only.",
+      "rendered_html": "verification/snapshots/paiinternational_return_policy_rendered.html",
+      "text": "verification/snapshots/paiinternational_return_policy_rendered.txt"
     }
   ],
   "fetched_at": "2026-12-30T05:07:57+00:00"

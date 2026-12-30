@@ -27,7 +27,7 @@ VERIFIED = FIXTURES / "policy_pack" / "verified_public.yaml"
 def vstore():
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 19
+    assert len(rows) == 20
     yield s
     s.close()
 
@@ -42,13 +42,17 @@ def add_order(store, *, tag=None, merchant="amazon_in", ordered="2027-01-05", de
 
 def test_verified_pack_validates_cleanly():
     r = validate_policy_pack(str(VERIFIED))
-    assert r["ok"] is True and r["policies"] == 19 and r["versions"] == 19
+    assert r["ok"] is True and r["policies"] == 20 and r["versions"] == 20
     assert r["errors"] == [] and r["warnings"] == []
-    # imported policy versions carry the tag dimension and archived snapshot hashes
+    # imported policy versions carry archived snapshot hashes; 19 are product-page tagged
+    # rules and 1 is Pai International's merchant-wide damaged/DOA rule (tag '*').
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 19
-    assert all(r["product_policy_tag"] != "*" for r in rows)
+    assert len(rows) == 20
+    tagged = [r for r in rows if r["product_policy_tag"] != "*"]
+    generic = [r for r in rows if r["product_policy_tag"] == "*"]
+    assert len(tagged) == 19 and len(generic) == 1
+    assert generic[0]["merchant"] == "paiinternational" and generic[0]["precedence"] == 95
     assert all(r["snapshot_sha256"] for r in rows)
     # no warranty durations are asserted by these return-policy pages
     assert all(r["warranty_months"] is None for r in rows)
@@ -140,10 +144,50 @@ def test_bigbasket_and_blinkit_product_policy_tags(vstore):
     assert any(r["reason"] == "no_policy" and r["entity_id"] == li4["id"] for r in vstore.open_reviews("deadline"))
 
 
+def test_pai_international_merchant_wide_verified_rule(vstore):
+    """Pai International (Telugu-states electronics chain): 4-day damaged/DOA return window, no tag needed."""
+    order, li = add_order(
+        vstore,
+        merchant="paiinternational",
+        tag=None,
+        ref="VP-PAI1",
+        name="Samsung 55 inch 4K Smart TV",
+        category="television",
+    )
+    res = compute_deadlines_for_order(vstore, order["id"], as_of="2027-01-10")
+    assert len(res["deadlines"]) == 1 and res["issues"] == []
+    d = res["deadlines"][0]
+    assert d["kind"] == "RETURN" and d["due_date"] == "2027-01-11"  # delivered Jan 7 + 4 days
+    assert d["status"] == "RESOLVED"
+    assert d["policy_version_id"] == "paiinternational:general_damaged_doa_4d@v1"
+    trace = json.loads(d["rule_trace"])
+    assert "within 4 days of delivery" in trace["citation"]
+    assert "demo or installation" in trace["citation"]
+    assert trace["source_url"] == "https://www.paiinternational.in/return-policy"
+    assert trace["snapshot_sha256"] and trace["facts"]["product_policy_tag"] is None
+    # Resolver matches the merchant-wide rule without any product_policy_tag fact.
+    facts = {
+        "merchant": "paiinternational",
+        "category": "television",
+        "seller_type": "marketplace",
+        "channel": "online",
+        "region": "IN",
+        "promo_tag": None,
+        "product_policy_tag": None,
+        "pin_date": "2027-01-05",
+    }
+    r = resolve_policy(vstore, facts, as_of="2027-01-10")
+    assert r["status"] == STATUS_RESOLVED and r["reason"] == "exact_match"
+    assert r["version"]["id"] == "paiinternational:general_damaged_doa_4d@v1"
+    # A merchant with no verified rules still abstains (Myntra remains product-page driven).
+    r2 = resolve_policy(vstore, {**facts, "merchant": "myntra"}, as_of="2027-01-10")
+    assert r2["status"] == STATUS_UNRESOLVED and r2["reason"] == "no_policy"
+
+
 def test_verified_tag_outranks_synthetic_demo_rules(store):
     """When both packs are loaded, a verified product-page tag rule (precedence 95) beats the demo category rule."""
     rows = import_policy_pack(store, str(VERIFIED))
-    assert len(rows) == 19
+    assert len(rows) == 20
     order, _ = add_order(store, tag="amazon_returnable_30", ref="VP-MIX")
     compute_deadlines_for_order(store, order["id"], as_of="2027-01-10")
     d = store.current_deadlines(order_id=order["id"])[0]
@@ -191,7 +235,7 @@ def test_verified_pack_cli_workflow(tmp_path):
     db = tmp_path / "verified.db"
     runner = CliRunner()
     r = runner.invoke(cli, ["--db", str(db), "init", "--pack", str(VERIFIED)], catch_exceptions=False)
-    assert r.exit_code == 0 and "Imported 19 policy versions" in r.output
+    assert r.exit_code == 0 and "Imported 20 policy versions" in r.output
     payload = {
         "merchant": "amazon_in",
         "order_ref": "VP-CLI-1",

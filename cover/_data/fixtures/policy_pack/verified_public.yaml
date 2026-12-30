@@ -1,8 +1,11 @@
-# COVER verified public policy pack (P2-13) — Amazon.in + Flipkart product-page tags
+# COVER verified public policy pack (P2-13) — Amazon.in, Flipkart, BigBasket,
+# Blinkit product-page tags + Pai International merchant-wide policy
 #
 # Evidence: live public help pages fetched 2026-12-30, raw HTML archived under
-# fixtures/policy_snapshots/verified/ (hashes computed at import). See
-# docs/POLICY_VERIFICATION.md and verification/snapshots/manifest.json.
+# fixtures/policy_snapshots/verified/ (hashes computed at import). Pai International
+# was captured as a browser-rendered DOM (headless Chrome) because scripted fetch
+# returned a JS shell. See docs/POLICY_VERIFICATION.md and
+# verification/snapshots/manifest.json.
 #
 # IMPORTANT:
 #  * Both merchants state that the return/replacement policy shown on the PRODUCT
@@ -26,6 +29,11 @@
 #   Blinkit   : blinkit_consumable_3d, blinkit_general_1d, blinkit_freebie_missing_3d,
 #               blinkit_wrong_order_1d  (these are complaint/raise-issue windows, not
 #               standard change-of-mind returns — quote the FAQ citation)
+#   Merchant-wide verified rules (no product_policy_tag required; precedence 95):
+#   Pai International : paiinternational:general_damaged_doa_4d — returns ONLY for
+#               damaged-on-delivery / dead-on-arrival items, initiated within 4 days
+#               of delivery and before brand demo/installation is completed. NOT a
+#               change-of-mind return right (see docs/POLICY_VERIFICATION.md).
 # (Non-returnable product-page tags are intentionally not encoded as deadlines.)
 pack_version: 1
 policies:
@@ -334,5 +342,25 @@ policies:
         source_url: "https://www.blinkit.com/faq"
         citation: "Entire wrong order and MDND (24 hours)"
         snapshot_path: ../policy_snapshots/verified/blinkit_faq.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ Pai International (Telugu-states electronics chain)
+  # Merchant-wide verified rule (no product_policy_tag): the return page applies to
+  # all products but ONLY for Damaged-at-Delivery / Dead-on-Arrival items, and only
+  # before demo/installation is completed. Change-of-mind returns are explicitly
+  # not applicable. No warranty duration is asserted (brand service channels apply).
+  - key: paiinternational:general_damaged_doa_4d
+    merchant: paiinternational
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 4
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.paiinternational.in/return-policy"
+        citation: "Customers must initiate a return within 4 days of delivery. Return requests must be made before the demo or installation is completed by the brand's service team. Once demo/installation is done and acknowledged by the customer, returns will not be accepted unless there is a manufacturing defect."
+        snapshot_path: ../policy_snapshots/verified/paiinternational_return_policy.html
         verified_on: "2026-12-30"
         ttl_days: 30

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}COVER · {{ req.registered_name or req.display_name }} waitlist{% endblock %}
+{% block head %}{% if state == 'waiting' %}<meta http-equiv="refresh" content="30">{% endif %}{% endblock %}
+{% block content %}
+<a class="back-link" href="/requests">← Back to my waitlist</a>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Coverage request · {{ 'waiting' if state == 'waiting' else 'added' }}</p>
+    <h1>{{ req.registered_name or req.display_name }}</h1>
+    <p class="lede">
+      {% if state == 'waiting' %}This website or app doesn't have verified policy coverage in COVER yet. Your request is on the waitlist — this page stays orange/red until it's added.
+      {% else %}This website or app now has verified policy coverage. The wait-page component has turned green and the pop-up notification was raised.{% endif %}
+    </p>
+  </div>
+  <div class="head-actions">
+    <a class="btn ghost" href="/merchants">Merchants directory</a>
+  </div>
+</header>
+
+<section class="wait-card {{ 'waiting' if state == 'waiting' else 'added' }}" id="wait-component" data-wait-state="{{ state }}" data-request-id="{{ req.id }}" aria-live="polite">
+  <div class="wait-icon" aria-hidden="true">
+    {% if state == 'waiting' %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12"/><path d="M6 21h12"/><path d="M7 3c0 5 5 6 5 9s-5 4-5 9"/><path d="M17 3c0 5-5 6-5 9s5 4 5 9"/></svg>
+    {% else %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 6"/></svg>
+    {% endif %}
+  </div>
+  <div class="wait-body">
+    {% if state == 'waiting' %}
+    <span class="wait-badge waiting">WAITING FOR POLICY</span>
+    <h2>{{ req.registered_name or req.display_name }} isn't covered yet — you're on the waitlist</h2>
+    <p>
+      This component stays <strong>orange/red</strong> until a verified policy with product-page tags is imported for {{ req.registered_name or req.display_name }}.
+      Purchases from {{ req.registered_name or req.display_name }} stay in the review queue as <code class="inline">no_policy</code> — COVER never guesses a deadline.
+      When coverage is added, this page turns green and a pop-up notifies you automatically.
+    </p>
+    <div class="wait-steps">
+      <span class="wait-step done">✓ Request received</span>
+      <span class="wait-step now">● Policy verification in progress</span>
+      <span class="wait-step">Coverage added + pop-up</span>
+    </div>
+    {% else %}
+    <span class="wait-badge added">ADDED · POLICY VERIFIED</span>
+    <h2>{{ req.registered_name or req.display_name }} is now covered by COVER</h2>
+    <p>
+      Verified policy coverage is loaded for {{ req.registered_name or req.display_name }} ({{ merchant.rule_count }} rule{% if merchant.rule_count != 1 %}s{% endif %}). The wait-page component is now green, and a pop-up notification was raised.
+      {% if merchant.tag_count %}Add a purchase and choose one of its product-page tags below to compute deadline reminders.{% else %}This is a merchant-wide rule — no product-page tag is required; add a purchase to compute deadline reminders.{% endif %}
+    </p>
+    <div class="wait-steps">
+      <span class="wait-step done">✓ Request received</span>
+      <span class="wait-step done">✓ Verified policy added</span>
+      <span class="wait-step done">✓ Pop-up notification</span>
+    </div>
+    {% endif %}
+    <div class="wait-meta">
+      <span class="wait-chip">Request {{ req.id }}</span>
+      <span class="wait-chip">Requested {{ (req.requested_at or '')[:16].replace('T', ' ') }}</span>
+      {% if req.added_at %}<span class="wait-chip">Added {{ (req.added_at or '')[:16].replace('T', ' ') }}</span>{% endif %}
+      {% if req.category %}<span class="wait-chip">{{ req.category }}</span>{% endif %}
+      {% if req.website %}<a class="wait-chip" href="{{ req.website }}" target="_blank" rel="noopener noreferrer">{{ req.website }} ↗</a>{% endif %}
+    </div>
+    {% if req.note %}<p style="margin-top:10px;"><strong>Your note:</strong> {{ req.note }}</p>{% endif %}
+  </div>
+</section>
+
+{% if state == 'added' %}
+<div class="section-head">
+  <h2>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h4"/></svg>
+    Verified coverage for {{ req.registered_name or req.display_name }} <span class="section-count">{{ (tags|length) + (rules|length) }}</span>
+  </h2>
+  <span class="muted small">{% if tags %}Apply a tag with <code class="inline">cover product set-policy-tag --tag TAG</code>{% else %}Merchant-wide rule — no product-page tag needed{% endif %}</span>
+</div>
+{% if tags %}
+<div class="merchant-grid">
+  {% for t in tags %}
+  <article class="policy-card">
+    <div class="policy-head">
+      <div>
+        <div class="policy-key">{{ t.product_policy_tag }}</div>
+        <div class="policy-merchant">{{ t.merchant }} · {{ t.policy_version_id }}</div>
+      </div>
+      <span class="pill ok">VERIFIED</span>
+    </div>
+    <div class="rule-grid">
+      <div class="rule"><div class="k">Return window</div><div class="v">{{ t.return_days if t.return_days is not none else '—' }} day{% if t.return_days != 1 %}s{% endif %}</div></div>
+      <div class="rule"><div class="k">Type</div><div class="v">{{ t.return_type or '—' }}</div></div>
+    </div>
+    {% if t.citation %}<blockquote class="quote">“{{ t.citation }}”</blockquote>{% endif %}
+    <div class="source">Source: <a href="{{ t.source_url }}" target="_blank" rel="noopener noreferrer">{{ t.source_url }}</a></div>
+    <div class="policy-foot">
+      <span>verified {{ t.verified_on }}</span>
+      <span>anchor: {{ t.start_anchor }}</span>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% if rules %}
+<div class="merchant-grid" style="margin-top: {% if tags %}14px{% else %}0{% endif %};">
+  {% for p in rules %}
+  <article class="policy-card">
+    <div class="policy-head">
+      <div>
+        <div class="policy-key">{{ p.policy_key }}</div>
+        <div class="policy-merchant">{{ p.merchant }} · {{ p.id }} · merchant-wide</div>
+      </div>
+      <span class="pill ok">VERIFIED</span>
+    </div>
+    <div class="rule-grid">
+      <div class="rule"><div class="k">Return window</div><div class="v">{{ p.return_days if p.return_days is not none else '—' }} day{% if p.return_days != 1 %}s{% endif %}</div></div>
+      <div class="rule"><div class="k">Type</div><div class="v">{{ p.return_type or '—' }}</div></div>
+    </div>
+    {% if p.citation %}<blockquote class="quote">“{{ p.citation }}”</blockquote>{% endif %}
+    <div class="source">Source: <a href="{{ p.source_url }}" target="_blank" rel="noopener noreferrer">{{ p.source_url }}</a></div>
+    <div class="policy-foot">
+      <span>verified {{ p.verified_on }} · effective {{ p.effective_from }}</span>
+      <span>anchor: {{ p.start_anchor }}</span>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% if not tags and not rules %}
+<div class="panel">
+  <div class="empty">
+    <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></div>
+    <h3>Coverage registered — rule list loading</h3>
+    <p>Policy versions exist for {{ req.registered_name or req.display_name }} but no verified rules were found yet. Check the policy library.</p>
+    <a class="btn primary" href="/policies">Policy library</a>
+  </div>
+</div>
+{% endif %}
+{% else %}
+<div class="two-col" style="margin-top: 16px;">
+  <section class="panel">
+    <div class="panel-pad">
+      <h3 class="panel-title">What happens while you wait</h3>
+      <ul style="margin: 8px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 13.5px; line-height: 1.7;">
+        <li>Nothing is guessed: purchases from {{ req.registered_name or req.display_name }} are flagged <code class="inline">no_policy</code> in the review queue, with no deadline.</li>
+        <li>This wait page auto-refreshes every 30 seconds; when verified coverage is imported it turns <strong style="color:#067647;">green</strong>.</li>
+        <li>The moment coverage is added, a pop-up notification appears on the dashboard and every page until you dismiss it.</li>
+        <li>The orange/red indicator stays on this page and in the sidebar until verified coverage is added.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-pad">
+      <h3 class="panel-title">Need another app or website added too?</h3>
+      <p class="panel-hint" style="margin-bottom: 12px;">Request any shopping app/website — Tier-2 platforms and local stores included. Each request gets its own wait page.</p>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a class="btn wait" href="/merchants">Request another app</a>
+        <a class="btn ghost" href="/requests">All my requests</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

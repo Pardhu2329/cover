@@ -1,7 +1,7 @@
 # Live policy verification review (P2-13) — evidence & findings
 
 **Review date:** 2026-12-30 (UTC) · **Reviewer:** COVER maintainer (AI-assisted fetch + human review required)
-**Status:** *evidence captured; verified public pack now covers **Amazon.in (5 tags), Flipkart (8), BigBasket (2), Blinkit (4) = 19 tags** (`fixtures/policy_pack/verified_public.yaml`, migration v3 `product_policy_tag`; refreshed live fetch 2026-12-30).* Myntra is product-details-page driven (FAQ JSON embedded in scripts); many other platforms block scripted fetch / are JS-rendered (see probed list below). The synthetic demo pack (`fixtures/policy_pack/core.yaml`) is unchanged and remains **demo-only**.
+**Status:** *evidence captured; verified public pack now covers **Amazon.in (5 tags), Flipkart (8), BigBasket (2), Blinkit (4) = 19 product-page tags + Pai International merchant-wide damaged/DOA rule = 20 rules across 5 merchants** (`fixtures/policy_pack/verified_public.yaml`, migration v3 `product_policy_tag`; refreshed live fetch + headless-Chrome rendered capture 2026-12-30).* The merchant directory (schema v4) lists **4 Tier-1 verified + 1 verified Tier-2 (Pai International) = 5 verified / 22 pending**; pending apps (Myntra, Ajio, Meesho, Nykaa, Croma, Reliance Digital…) have request → wait page → added pop-up flow. Myntra is product-details-page driven (FAQ JSON embedded in scripts); many other platforms block scripted fetch / are JS-rendered (see probed list below). The synthetic demo pack (`fixtures/policy_pack/core.yaml`) is unchanged and remains **demo-only**.
 
 ## How this was collected
 
@@ -16,8 +16,9 @@
 | `bigbasket_faq` | bigbasket | https://www.bigbasket.com/faq/ | 200 | 2,381,335 | `226f88f175068309…` | 19 |
 | `blinkit_faq` | blinkit | https://www.blinkit.com/faq | 200 | 100,517 | `dda2fb6b02357477…` | 13 |
 | `jiomart_return_policy` | jiomart | https://www.jiomart.com/return-policy | 200 | 749,772 | `28b6400e5c976218…` | 4 (headings only — client-rendered) |
+| `paiinternational_return_policy_rendered` | paiinternational | https://www.paiinternational.in/return-policy | browser DOM (headless Chrome) | 136,587 | `361359ec96226473…` | 38 |
 
-Files: `verification/snapshots/<slug>.html.gz` (raw), `<slug>.txt` (visible text), `manifest.json` (hashes/metadata).
+Files: `verification/snapshots/<slug>.html.gz` (raw static fetch) or `paiinternational_return_policy_rendered.html` (browser-rendered DOM), `<slug>.txt` (visible text), `manifest.json` (hashes/metadata). `scripts/fetch_policy_evidence.py` now has a `RENDERED` list so the browser-rendered Pai DOM is included in `manifest.json` (hash `361359ec…`); the Playwright/Chrome capture script is re-run manually when the page changes.
 
 ## Findings (quoted from the archived snapshots)
 
@@ -60,6 +61,17 @@ Files: `verification/snapshots/<slug>.html.gz` (raw), `<slug>.txt` (visible text
 - FAQ (Cancellation and return → "What If I want to return something?"): *"The timeline to raise a complaint depends on the category in which the product falls into: Consumable Perishables – meats, seafood, frozen food and FnV, dairy category including milk, eggs and bread, etc. (72 hours); Consumable Non-perishables – groceries, etc. (72 hours); General Merchandise – Electronics, home furnishings, fashion, etc. (24 hours); Freebie missing issue (72 hours); Entire wrong order and MDND (24 hours); boAt products (24 hours); book products (24 hours); and Other issues – insect, fungus or foreign material, expired products, etc. (no restriction)."*
 - Encoded tags (treated as complaint-window deadlines with citations): `blinkit_consumable_3d`, `blinkit_general_1d`, `blinkit_freebie_missing_3d`, `blinkit_wrong_order_1d`. Blinkit also refunds full order/partial amounts on cancellation/return per FAQ — not a substitute for the complaint window.
 
+### Pai International (Telugu-states electronics chain) — merchant-wide damaged/DOA window, no change-of-mind returns
+
+Scripted requests fetch returned a JS shell, so the page was captured with **headless Chrome (Playwright)** after JS rendering (`verification/snapshots/paiinternational_return_policy_rendered.html`; archived in the verified pack as `fixtures/policy_snapshots/verified/paiinternational_return_policy.html`). Verbatim quotes from the rendered DOM:
+
+- *"Customers may cancel their order within 24 hours of placing it. Once the order is dispatched, cancellation will no longer be possible."* — Order Cancellation Policy (not a post-delivery return window; not encoded).
+- *"We accept returns only under the following conditions: The product is Damaged at the Time of Delivery. The product is Dead on Arrival (DOA). Returns for any other reason (e.g., change of mind, preference, etc.) are not applicable."* — Return Policy.
+- *"Customers must initiate a return within 4 days of delivery. Return requests must be made before the demo or installation is completed by the brand's service team. Once demo/installation is done and acknowledged by the customer, returns will not be accepted unless there is a manufacturing defect."* — Return Window.
+- Eligibility: original packaging incl. accessories/manuals/warranty cards, clear unboxing video showing damage, request via Customer Support. Approved returns: replacement (subject to stock) or brand-authorised repair/refund (7 bank working days if applicable). Warranty/repairs: most brands take service requests through their own support channels; Pai assists if direct support fails. Non-returnable products list "shared as per management updates"; free gifts/promotional items are non-returnable (gift value may be deducted).
+- Encoded rule: **`paiinternational:general_damaged_doa_4d`** — merchant-wide (`product_policy_tag: '*'`), `precedence: 95`, `return_days: 4`, `return_type: replacement_only`, `start_anchor: delivery_date`, snapshot hash computed at import, TTL 30d. **It is not a change-of-mind return right** and asserts no warranty duration — it is a 4-day damaged/DOA complaint/return window that closes early once demo/installation is completed.
+- A verified merchant-wide rule counts as coverage (precedence 95, no tag needed): requesting Pai International on `/merchants` flips its wait page from orange/red `WAITING` to green `ADDED` + pop-up when `verified_public.yaml` is imported.
+
 ### Myntra — product-details-page driven (FAQ JSON embedded in page scripts)
 
 - Static visible text is a JS shell (0 keyword lines), but the FAQ question/answer JSON is embedded in `<script>` tags. Quote from the snapshot: *"You can return products purchased from Myntra within the specified return/exchange period (check product details page for the same), except for our non-returnable products and high-value products which can only be returned for limited number of days."* And: *"Non- returnable products/categories cannot be exchanged."*
@@ -73,13 +85,15 @@ Files: `verification/snapshots/<slug>.html.gz` (raw), `<slug>.txt` (visible text
 | Tata Cliq, Zepto | JS shell / 202 empty response | Needs browser rendering |
 | JioMart | `/return-policy` 200 but only headings in static HTML (client-rendered) | Needs rendered capture |
 | Vijay Sales | `/faqs` 200, 194 keyword lines; VS+ extended-warranty details present, no single universal return window extracted; `/return-policy` 404 | Needs table/FAQ deep-read + product-page tag plan |
-| Pai International | `/return-policy` JS-only (2 keywords) | Needs rendered capture |
+| Pai International | scripted fetch JS-only; **headless-Chrome rendered capture verified** (`/return-policy`, 38 keyword lines) | ✅ Verified merchant-wide rule (`paiinternational:general_damaged_doa_4d`) |
 | Bajaj Electronics, DMart Ready, Decathlon | policy URL 404 / moved | Needs correct URL discovery |
-| Myntra | FAQ JSON embedded; product details page sets period | Product-page tag vocabulary needed |
+| Myntra | FAQ JSON embedded; product details page sets period; headless-Chrome `/return-policy` is a search page (not policy text) | Product-page window tag vocabulary needed |
 | Snapdeal | 404 / timeout | Retry later |
 | Brand stores (Apple, Samsung, Xiaomi, OnePlus, boAt…) | Not probed | Entitlements/claims manual for now |
 
-Myntra/Ajio/Meesho/Nykaa/JioMart/Zepto/Swiggy Instamart/Flipkart Minutes/Croma/Reliance Digital/Vijay Sales/Bajaj Electronics/Pai International are the Tier-2 priority list in `docs/MARKET_TELUGU.md`.
+**Headless-Chrome re-probe (2026-12-30)** of the remaining Tier-2 pages: AJIO `/customer-care` → 404; Nykaa → 503; Meesho, JioMart, Tata Cliq (`/faq/returns`), Croma (`/help/returns`), Reliance Digital (`/return-policy`) → shell/headings/no policy body; Zepto `/return-policy` → 404; DMart `/faq` → 404; DMart footer links "Pricing, Delivery, Return and Refund Policy" but the URL was not resolved; Myntra `/return-policy` → search results page. These stay pending in the merchant registry with request → wait page → pop-up flow; no rules were invented.
+
+Pending Tier-2 priority list in `docs/MARKET_TELUGU.md`: Myntra, Ajio, Meesho, Nykaa/Tira/Purplle, JioMart, Zepto/Swiggy Instamart/Flipkart Minutes, Croma, Reliance Digital, Vijay Sales, Bajaj Electronics, DMart Ready, brand stores.
 
 ## What this means for COVER
 
@@ -92,33 +106,37 @@ Myntra/Ajio/Meesho/Nykaa/JioMart/Zepto/Swiggy Instamart/Flipkart Minutes/Croma/R
 ## Verified pack build (implemented 2026-12-30 — P2-13a Part 1)
 
 - **Schema migration v3:** `line_items.product_policy_tag` and `policy_versions.product_policy_tag` (default `*`) added; resolver matches the tag as a dimension with its own specificity slot above category/promo/seller; missing tag with tag-specific rules present → `NEEDS_CONFIRMATION` (`product_policy_tag_unknown`), no matching tag → `UNRESOLVED` (`no_policy`, review item, no deadline). Monitor approvals and corrections preserve the tag dimension; `policy validate` checks it.
-- **`fixtures/policy_pack/verified_public.yaml`** (separate from the synthetic demo pack; `cover policy validate` → OK, **19 versions**, 0 warnings; raw snapshots under `fixtures/policy_snapshots/verified/`):
+- **`fixtures/policy_pack/verified_public.yaml`** (separate from the synthetic demo pack; `cover policy validate` → OK, **20 rules**, 0 warnings; raw snapshots under `fixtures/policy_snapshots/verified/`):
   - Amazon.in (5 tags, return/replacement windows only — **no warranty durations asserted**): `amazon_replacement_7`, `amazon_replacement_10`, `amazon_returnable_10`, `amazon_returnable_30`, `amazon_exchange_10`.
   - Flipkart (8 tags): `flipkart_replacement_7`, `flipkart_replacement_10`, `flipkart_refund_replacement_10`, `flipkart_exchange_10`, `flipkart_refund_2`, `flipkart_refund_7`, `flipkart_refund_replacement_7`, `flipkart_service_centre_7`.
   - BigBasket (2 tags): `bigbasket_appliance_7d`, `bigbasket_electronics_7d` (7 days, refund; installation/OTP conditions in citation).
   - Blinkit (4 complaint-window tags): `blinkit_consumable_3d` (3 days), `blinkit_general_1d` (1 day), `blinkit_freebie_missing_3d` (3 days), `blinkit_wrong_order_1d` (1 day).
+  - Pai International (1 **merchant-wide** rule, no tag): `paiinternational:general_damaged_doa_4d` — 4 days from delivery, replacement_only, damaged-on-delivery/DOA only, before demo/installation; change-of-mind returns **not** applicable; no warranty duration asserted.
   - Each rule: `precedence: 95`, `effective_from: 2026-12-30`, `verified_on: 2026-12-30`, `ttl_days: 30`, verbatim citation from the snapshot, `start_anchor: delivery_date`, snapshot SHA-256 computed at import.
+  - Coverage semantics: a merchant is **verified** when it has a verified product-page tag rule **or** a precedence-95 merchant-wide rule (the demo pack uses precedence 20/80 and no tags, so it never marks a pending merchant verified). Loaded verified pack → 5 verified / 22 pending in `cover merchants` and `/merchants`.
   - Non-returnable product-page tags are intentionally **not** encoded as deadlines (an explicit non-returnable/no-deadline state is still a schema follow-up).
-- **Setting the tag:** `cover product set-policy-tag --line-item ID --tag amazon_replacement_7 [--as-of DATE]` or `"product_policy_tag"` in purchase JSON. Changing a tag appends recomputed deadline versions (`supersedes_id`, audits `line_item.policy_tag.set` + `deadline.recomputed`, pending reminders cancelled, old versions kept, `no_policy` review resolved). `cover tags [--merchant M] [--json]` lists all usable tags, rules and citations as a chooser for beta operators.
+- **Setting the tag:** `cover product set-policy-tag --line-item ID --tag amazon_replacement_7 [--as-of DATE]` or `"product_policy_tag"` in purchase JSON. Changing a tag appends recomputed deadline versions (`supersedes_id`, audits `line_item.policy_tag.set` + `deadline.recomputed`, pending reminders cancelled, old versions kept, `no_policy` review resolved). `cover tags [--merchant M] [--json]` lists all 19 usable tags, rules and citations as a chooser for beta operators; `verified_merchant_rules(store, merchant)` exposes merchant-wide rules for the wait page.
 - **Precedence proof:** with both packs loaded, a tagged line item resolves the verified tag rule (e.g. 30-day returnable) over the demo category rule; the demo pack alone still resolves when no tag is set (synthetic behaviour unchanged).
-- **Tests:** `tests/test_verified_pack.py` (7 tests) — pack validation/import, Amazon + Flipkart tag resolution and dates, missing/unknown tag abstention, verified-over-demo precedence, re-tag superseding history + reminder cancellation, CLI workflow.
+- **Tier-2 directory + waitlist requests (schema v4):** `cover/merchants.py` seeds 4 Tier-1 + 23 Tier-2 apps (including Pai International), supports requesting pending or unlisted websites, and flips requests to `added` when `insert_policy_version` imports a verified tag rule **or** a precedence-95 merchant-wide rule. `/merchants`, `/requests`, `/requests/<id>` show orange/red `WAITING FOR POLICY` → green `ADDED` (wait page auto-refreshes every 30s), and `#added-popup` notifies on every page until dismissed. `cover merchants`, `cover request-website`, `cover requests`, `cover requests-seen` expose the same flow in CLI.
+- **Tests:** `tests/test_verified_pack.py` (9 tests) — pack validation/import, Amazon/Flipkart/BigBasket/Blinkit tag resolution, Pai merchant-wide rule without tag + Myntra abstention, missing/unknown tag abstention, verified-over-demo precedence, re-tag superseding history + reminder cancellation, CLI workflow; `tests/test_merchants.py` (7 tests) — registry seeds all Tier-2 apps, request waiting→added sync, custom website registration, orange/red→green wait page + pop-up, review link, CLI and HTTP flow.
 
 ## Still pending for P2-13 (residual, documented in `docs/TODO.md`)
 
-- **Myntra**: product-details-page driven per embedded FAQ JSON; needs per-product window tag capture + rules. **Tier-2 platforms** (Ajio, Meesho, Nykaa, JioMart, Zepto, Instamart, Croma, Reliance Digital, Vijay Sales, Bajaj Electronics, Pai International, etc.) need browser-rendered snapshots/tag vocabularies — see the probe table above and `docs/MARKET_TELUGU.md`.
+- **Myntra**: product-details-page driven per embedded FAQ JSON; needs per-product window tag capture + rules. **Remaining Tier-2 platforms** (Ajio, Meesho, Nykaa/Tira/Purplle, JioMart, Zepto, Instamart, Flipkart Minutes, Croma, Reliance Digital, Vijay Sales, Bajaj Electronics, DMart Ready, brand stores) need browser-rendered snapshots/tag vocabularies — see the probe table above and `docs/MARKET_TELUGU.md`; they are seeded in the registry with request→wait-page→pop-up flow. Pai International's 24-hour cancellation window, non-returnable product list and free-gift deduction are documented here but not encoded as deadlines.
 - **Seller/fulfilment dimension** for Amazon/Flipkart replacement eligibility (same seller + exact item in stock; Fulfilled-by-Amazon/Prime/Seller-Fulfilled) — currently documented caveat, not a rule dimension.
 - **Explicit non-returnable state** and damaged/defective exception paths (e.g. Amazon's 5-day contact window for damaged non-returnable items).
 - **Freshness:** TTL is 30 days; re-run `python scripts/fetch_policy_evidence.py`, diff SHA-256, and add new versions rather than editing existing ones.
 
-## Purchases outside Amazon.in / Flipkart (or with an unknown product-page tag)
+## Purchases outside verified coverage (or with an unknown product-page tag)
 
-With the **verified-only** database (`cover --db verified.db init --pack fixtures/policy_pack/verified_public.yaml`):
+With the **verified-only** database (`cover --db verified.db init --pack fixtures/policy_pack/verified_public.yaml`), verified merchants are Amazon.in, Flipkart, BigBasket, Blinkit (product-page tags) and Pai International (merchant-wide rule). Other apps are seeded as pending in the merchant directory.
 
-- A purchase from any other merchant (Myntra, Croma, a local store, an unknown website) or a tagged merchant without a recognised `product_policy_tag` has **no matching policy version** → resolver returns `UNRESOLVED` (`no_policy`), **no deadline is created**, and a `no_policy` review item is opened for that line item (visible in `cover reviews`, `cover deadline list --all`, the web review queue, and the dashboard empty state). Nothing is guessed from a similar merchant or tag.
+- A purchase from any other merchant (Myntra, AJIO, Croma, a local store, an unknown website) or a tagged merchant without a recognised `product_policy_tag` has **no matching policy version** → resolver returns `UNRESOLVED` (`no_policy`), **no deadline is created**, and a `no_policy` review item is opened for that line item (visible in `cover reviews`, `cover deadline list --all`, the web review queue, and the dashboard empty state). Nothing is guessed from a similar merchant or tag.
 - The order, line items, invoice evidence, claims/entitlements still work. You can:
   1. **Set the product-page tag** if the merchant is covered but the tag was missing: `cover product set-policy-tag --line-item ID --tag <covered tag>` → deadlines are computed and the `no_policy` review is resolved.
-  2. **Add a verified policy pack** for that merchant: archive a snapshot + citation in YAML (see `docs/POLICY_PACKS.md`), `cover policy validate`, `cover policy import <yaml>` (or `cover policy check` + review for new versions), then re-run `cover product set-policy-tag` / `cover deadline recompute <order-id>`.
-  3. **Enter the deadline manually** with a reason: `cover deadline override --line-item ID --kind RETURN --due YYYY-MM-DD --reason "..."` → appends a `USER_CONFIRMED` version (audited; no policy citation claimed).
+  2. **Request coverage for the missing website/app** — the `no_policy` review card links to `/merchants?name=<merchant>`, or run `cover request-website "Myntra" --website https://www.myntra.com`. You get a dedicated wait page `/requests/<id>` whose component stays **orange/red** (`WAITING FOR POLICY`) until verified coverage is imported, then turns **green** and raises a dismissible **pop-up** on every page (`cover requests`, `cover requests-seen`, web `/requests`). Unlisted websites are registered as pending; purchases stay `no_policy` while waiting.
+  3. **Add a verified policy pack** for that merchant: archive a snapshot + citation in YAML (see `docs/POLICY_PACKS.md`), `cover policy validate`, `cover policy import <yaml>` (or `cover policy check` + review for new versions) — importing a verified tag rule or precedence-95 merchant-wide rule flips matching waitlist requests to `added` and triggers the pop-up. Then re-run `cover product set-policy-tag` / `cover deadline recompute <order-id>`.
+  4. **Enter the deadline manually** with a reason: `cover deadline override --line-item ID --kind RETURN --due YYYY-MM-DD --reason "..."` → appends a `USER_CONFIRMED` version (audited; no policy citation claimed).
 - **Do not mix the synthetic demo pack into a real DB if you want uncovered merchants to abstain.** `core.yaml` contains fake `myntra` / general `amazon_in`/`flipkart` fallback rules for tests and demos; if both packs are loaded, untagged purchases can fall back to those synthetic rules. Verified pack alone = strict abstention; demo DB = synthetic demos only.
 
 ## Honest limits

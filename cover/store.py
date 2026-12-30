@@ -294,7 +294,34 @@ ALTER TABLE line_items ADD COLUMN product_policy_tag TEXT;
 ALTER TABLE policy_versions ADD COLUMN product_policy_tag TEXT NOT NULL DEFAULT '*';
 """
 
-MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1), (2, SCHEMA_V2), (3, SCHEMA_V3)]
+SCHEMA_V4 = r"""
+CREATE TABLE merchant_registry (
+    slug TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    tier INTEGER NOT NULL DEFAULT 2,
+    category TEXT,
+    website TEXT,
+    note TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 100,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE merchant_requests (
+    id TEXT PRIMARY KEY,
+    merchant_slug TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    website TEXT,
+    note TEXT,
+    state TEXT NOT NULL DEFAULT 'waiting',
+    requested_at TEXT NOT NULL,
+    added_at TEXT,
+    seen_at TEXT
+);
+
+CREATE INDEX idx_merchant_requests_slug ON merchant_requests(merchant_slug);
+"""
+
+MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1), (2, SCHEMA_V2), (3, SCHEMA_V3), (4, SCHEMA_V4)]
 
 
 class Store:
@@ -335,6 +362,13 @@ class Store:
                 (version, utcnow()),
             )
             applied.append(version)
+        # Seed Tier-1/Tier-2 merchant registry (idempotent; table exists from v4).
+        try:
+            from .merchants import ensure_registry
+
+            ensure_registry(self)
+        except Exception:  # pragma: no cover - registry is additive; never block Store init
+            pass
         return applied
 
     def schema_version(self) -> int:

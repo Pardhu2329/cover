@@ -27,6 +27,11 @@
       </div>
       <div class="review-entity">{{ r.entity_type or 'item' }} · {{ r.entity_id or '—' }}</div>
       {% if r.payload %}<div class="review-payload">{{ r.payload }}</div>{% endif %}
+      {% if r.request_merchant_hint %}
+      <div style="margin-top: 8px;">
+        <a class="btn wait small" href="/merchants?name={{ r.request_merchant_hint|urlencode }}">Request {{ r.request_merchant_hint }} coverage → wait page</a>
+      </div>
+      {% endif %}
     </div>
     <div class="review-side">
       <span class="review-time">{{ r.created_at }}</span>

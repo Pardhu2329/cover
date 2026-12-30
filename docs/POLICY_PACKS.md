@@ -52,6 +52,14 @@ cover --db scratch.db deadline list
 
 For continuous checks, add entries to a watchlist (`fixtures/policy_pack/watchlist.example.yaml`) pointing at the live page URLs and run `cover policy watch --watchlist <yaml>` on a schedule; detected material changes become pending review events (never auto-applied).
 
+## Verified pack conventions (schema v3/v4)
+
+- **Product-page driven merchants** (Amazon.in, Flipkart, BigBasket, Blinkit in `verified_public.yaml`): state on the product page prevails, so put `product_policy_tag: <tag>` on the policy group and require that tag on line items (`cover product set-policy-tag`). Without a tag, resolution abstains (`no_policy`).
+- **Merchant-wide verified rules** (e.g. Pai International `paiinternational:general_damaged_doa_4d`): leave `product_policy_tag` unset (defaults to wildcard `*`) and use `precedence: 95`. No tag is required; the rule applies to every purchase from that merchant. State any condition (damaged/DOA only, before installation, no change-of-mind) in the citation and docs.
+- **Verified marker:** verified-pack rules use `precedence: 95` and `verified_on` + `snapshot_path`; the synthetic demo pack uses precedence 20/80 with no tags. `cover/merchants.py` counts a merchant as verified only when a tagged rule **or** a precedence-95 merchant-wide rule exists — so importing the demo pack never marks pending merchants verified.
+- **JS-only / blocked pages:** if scripted fetch returns a shell (e.g. Pai International), capture the browser-rendered DOM with headless Chrome/Playwright, archive the HTML, quote verbatim and add the rendered file to `scripts/fetch_policy_evidence.py`'s `RENDERED` list. Pages that return 403/captcha or no policy body (Ajio, Meesho, Nykaa, Croma, etc.) stay pending — do not bypass access controls or invent rules.
+- **Waitlist sync:** importing a verified rule (tagged or precedence-95 merchant-wide) automatically flips matching `merchant_requests` from `waiting` (orange/red wait page) to `added`, raising the web pop-up (`cover requests`, `/requests/<id>`).
+
 ## Automatic validation (`cover policy validate`)
 
 Checks performed:

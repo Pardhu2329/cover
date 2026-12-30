@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}COVER · My waitlist{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Coverage requests</p>
+    <h1>My waitlist</h1>
+    <p class="lede">Websites and apps you asked COVER to support. Orange/red cards are still waiting for a verified policy; green cards are added (you'll get a pop-up until you dismiss it).</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn ghost" href="/merchants">Merchants directory</a>
+    <a class="btn wait" href="/merchants#request-form">Request a website</a>
+  </div>
+</header>
+
+{% if waiting_count %}
+<div class="flash waiting">
+  <strong>{{ waiting_count }} request{% if waiting_count != 1 %}s{% endif %} still waiting for policy coverage.</strong>
+  The orange/red component stays until verified product-page tags are imported for that website — COVER never guesses a deadline in the meantime.
+</div>
+{% elif added_count %}
+<div class="flash">
+  <strong>All requests covered.</strong> Verified policy tags are loaded for your requested website{% if added_count != 1 %}s{% endif %}.
+</div>
+{% endif %}
+
+{% if requests %}
+<div class="merchant-grid" id="requests-list">
+  {% for r in requests %}
+  {% if r.state == 'waiting' %}
+  <article class="merchant-card pending" data-request-id="{{ r.id }}" data-wait-state="waiting">
+    <div class="merchant-head">
+      <div>
+        <div class="merchant-name">{{ r.registered_name or r.display_name }}</div>
+        <div class="merchant-meta">{{ r.category or 'Requested website' }} · Requested {{ (r.requested_at or '')[:16].replace('T', ' ') }}</div>
+      </div>
+      <span class="pill wait">WAITING</span>
+    </div>
+    <div class="merchant-note">{{ r.note or 'Policy coverage is pending — no guessed deadlines.' }}</div>
+    <div class="merchant-foot">
+      <span>{% if r.website %}<a href="{{ r.website }}" target="_blank" rel="noopener noreferrer">{{ r.website }}</a>{% else %}website not given{% endif %}</span>
+      <a class="btn wait small" href="/requests/{{ r.id }}">Open wait page →</a>
+    </div>
+  </article>
+  {% else %}
+  <article class="merchant-card verified" data-request-id="{{ r.id }}" data-wait-state="added">
+    <div class="merchant-head">
+      <div>
+        <div class="merchant-name">{{ r.registered_name or r.display_name }}</div>
+        <div class="merchant-meta">{{ r.category or 'Requested website' }} · Added {{ (r.added_at or '')[:16].replace('T', ' ') }}</div>
+      </div>
+      <span class="pill added">ADDED{% if not r.seen_at %} · NEW{% endif %}</span>
+    </div>
+    <div class="merchant-note">Verified policy coverage is loaded. The wait-page component is now green.</div>
+    <div class="merchant-foot">
+      <span>{% if r.website %}<a href="{{ r.website }}" target="_blank" rel="noopener noreferrer">{{ r.website }}</a>{% else %}website not given{% endif %}</span>
+      <a class="btn ok small" href="/requests/{{ r.id }}">View coverage →</a>
+    </div>
+  </article>
+  {% endif %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel">
+  <div class="empty">
+    <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+    <h3>No coverage requests yet</h3>
+    <p>Shop on an app or website COVER doesn't cover yet? Request it and get a dedicated wait page that stays orange/red until its verified policy is added.</p>
+    <div style="margin-top: 14px;">
+      <a class="btn wait" href="/merchants">Browse merchants &amp; request coverage</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

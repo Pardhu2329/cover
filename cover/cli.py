@@ -26,6 +26,14 @@ from .evaluation.harness import run_evaluation
 from .ingestion.imap import ImapError, ingest_imap
 from .ingestion.pipeline import ingest_directory, ingest_file, ingest_mbox
 from .ingestion.sandbox import UnsafeDocumentError
+from .merchants import (
+    coverage_summary,
+    list_merchants,
+    list_requests,
+    mark_all_requests_seen,
+    mark_request_seen,
+    request_merchant,
+)
 from .monitor.semantic import MonitorError, check_policy_source, list_policy_events, review_policy_event, run_watchlist
 from .orders import add_purchase_from_dict, attach_serial, set_policy_tag
 from .paths import default_catalog_path, default_eval_corpus, default_pack_path
@@ -1171,6 +1179,112 @@ def tags_cmd(ctx: click.Context, merchant: str | None, as_json: bool) -> None:
             click.echo(f"  {r['product_policy_tag']:<32} {rule:<24} {r['policy_version_id']}")
             click.echo(f"      \"{r['citation'][:150]}\"")
         click.echo(f"{len(rows)} tags across {len({r['merchant'] for r in rows})} merchant(s) — set one with: cover product set-policy-tag --line-item ID --tag TAG")
+    store.close()
+
+
+@cli.command("merchants")
+@click.option("--tier", type=int, default=None, help="Filter by tier (1 or 2)")
+@click.option("--status", type=click.Choice(["verified", "pending"]), default=None, help="Filter: verified coverage or policy pending")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def merchants_cmd(ctx: click.Context, tier: int | None, status: str | None, as_json: bool) -> None:
+    """List registered Tier-1 + Tier-2 apps and their policy coverage status."""
+    store = _get_store(ctx)
+    rows = list_merchants(store, tier=tier, status=status)
+    if as_json:
+        _out_json(rows)
+    else:
+        if not rows:
+            click.echo("no merchants match")
+        current_tier = None
+        for m in rows:
+            if m["tier"] != current_tier:
+                current_tier = m["tier"]
+                click.echo(f"[Tier {current_tier}]")
+            state = "VERIFIED" if m["verified"] else "PENDING "
+            wait = f" waitlist={m['waiting_requests']}" if m["waiting_requests"] else ""
+            click.echo(
+                f"  {m['slug']:<18} {state}  rules={m['rule_count']:<2} tags={m['tag_count']:<2} "
+                f"{m['name']} ({m['category'] or '-'}){wait}"
+            )
+        summary = coverage_summary(store)
+        click.echo(
+            f"{summary['verified_merchants']} verified, {summary['pending_merchants']} pending policy, "
+            f"{summary['waiting_requests']} waiting request(s) — request with: cover request-website NAME"
+        )
+    store.close()
+
+
+@cli.command("request-website")
+@click.argument("name")
+@click.option("--website", default=None, help="Website URL (optional)")
+@click.option("--note", default=None, help="What you buy there (optional)")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def request_website_cmd(ctx: click.Context, name: str, website: str | None, note: str | None, as_json: bool) -> None:
+    """Request coverage for a missing website/app and wait until its policy is added."""
+    store = _get_store(ctx)
+    try:
+        res = request_merchant(store, name, display_name=name, website=website, note=note, actor="cli")
+    except ValueError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    if as_json:
+        _out_json(res)
+    elif res["already_verified"]:
+        click.echo(
+            f"{res['merchant']['name']} already has verified policy coverage "
+            f"({res['merchant']['rule_count']} rule(s), {res['merchant']['tag_count']} tag(s)) — no waitlist needed."
+        )
+    else:
+        req = res["request"]
+        state = "created" if res["created"] else "existing waiting request"
+        click.echo(f"WAITING: {req['display_name']} — request {req['id']} ({state})")
+        click.echo(f"  page: http://127.0.0.1:8765/requests/{req['id']} (run `cover web` to open)")
+        click.echo(
+            "  stays orange/red until a verified policy (product-page tags or merchant-wide rule) for this merchant "
+            "is imported; then it turns green and a pop-up notification is shown."
+        )
+    store.close()
+
+
+@cli.command("requests")
+@click.option("--state", type=click.Choice(["waiting", "added"]), default=None, help="Filter by request state")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def requests_cmd(ctx: click.Context, state: str | None, as_json: bool) -> None:
+    """List coverage waitlist requests (waiting = orange/red, added = green)."""
+    store = _get_store(ctx)
+    rows = list_requests(store, state=state)
+    if as_json:
+        _out_json(rows)
+    else:
+        if not rows:
+            click.echo("no coverage requests yet — create one with: cover request-website NAME")
+        for r in rows:
+            label = "WAITING" if r["state"] == "waiting" else "ADDED  "
+            when = r["requested_at"] if r["state"] == "waiting" else (r.get("added_at") or "")
+            unseen = " (NEW — pop-up pending)" if r["state"] == "added" and not r.get("seen_at") else ""
+            click.echo(f"  {r['id']:<14} {label}  {r['registered_name'] or r['display_name']}  {str(when)[:16]}{unseen}")
+            click.echo(f"      page: /requests/{r['id']}")
+    store.close()
+
+
+@cli.command("requests-seen")
+@click.argument("request_id", required=False)
+@click.pass_context
+def requests_seen_cmd(ctx: click.Context, request_id: str | None) -> None:
+    """Dismiss added-website pop-up notification(s): one request ID, or all when omitted."""
+    store = _get_store(ctx)
+    if request_id:
+        ok = mark_request_seen(store, request_id, actor="cli")
+        if not ok:
+            store.close()
+            raise click.ClickException(f"no unseen added request with id {request_id}")
+        click.echo(f"dismissed pop-up for {request_id}")
+    else:
+        n = mark_all_requests_seen(store, actor="cli")
+        click.echo(f"dismissed {n} added-merchant notification(s)")
     store.close()
 
 

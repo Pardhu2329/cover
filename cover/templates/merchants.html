@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}COVER · Merchants &amp; coverage{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Coverage directory</p>
+    <h1>Merchants &amp; apps</h1>
+    <p class="lede">All Tier-1 and Tier-2 apps Telugu shoppers use. Green means a verified policy with product-page tags is loaded; orange/red means policy coverage is pending — request it and wait on a dedicated page until it's added.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn ghost" href="/requests">My waitlist{% if requests %} <span class="pill wait" style="padding:1px 7px;">{{ requests|length }}</span>{% endif %}</a>
+  </div>
+</header>
+
+{% if notice == 'already_verified' %}
+<div class="flash">
+  <strong>{{ notice_info.name if notice_info else 'That merchant' }}</strong> already has verified policy coverage — no waitlist needed.
+  <a href="#verified" style="font-weight:700;">See verified merchants ↓</a>
+</div>
+{% endif %}
+
+<div class="section-head" style="margin-top: 0;">
+  <h2>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+    Request a website or app
+  </h2>
+  <span class="muted small">Missing from the list? Request any website/app — you'll get a wait page</span>
+</div>
+<div class="panel">
+  <div class="panel-pad">
+    <form method="post" action="/merchants/request" class="inline" id="request-form">
+      <label class="field">Website / app name *
+        <input type="text" name="name" required maxlength="120" placeholder="e.g. Myntra, Ajio, a local store…" value="{{ prefill_name }}" style="min-width: 230px;">
+      </label>
+      <label class="field">Website URL (optional)
+        <input type="text" name="website" maxlength="300" placeholder="https://…" style="min-width: 210px;">
+      </label>
+      <label class="field">What do you buy there? (optional)
+        <input type="text" name="note" maxlength="200" placeholder="sarees, phones, groceries…" style="min-width: 210px;">
+      </label>
+      <button type="submit" class="btn wait">Request coverage → wait page</button>
+    </form>
+    <p class="panel-hint" style="margin: 12px 0 0;">
+      Your request gets its own wait page showing an <strong style="color:#b91c1c;">orange/red WAITING component</strong> until a verified policy is imported for that website.
+      When it is added, the component turns green and a pop-up notifies you automatically. COVER never guesses a deadline for an uncovered website.
+    </p>
+  </div>
+</div>
+
+<div class="section-head" id="pending">
+  <h2>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    Pending policy — Tier-2 &amp; requested <span class="section-count">{{ pending|length }}</span>
+  </h2>
+  <span class="muted small">Orange/red = not covered yet · no guessed deadlines</span>
+</div>
+
+{% if pending %}
+<div class="merchant-grid" id="pending-merchants">
+  {% for m in pending %}
+  <article class="merchant-card pending" data-merchant-slug="{{ m.slug }}" data-merchant-state="pending">
+    <div class="merchant-head">
+      <div>
+        <div class="merchant-name">{{ m.name }}</div>
+        <div class="merchant-meta">{{ m.category or 'Requested website' }}{% if m.tier %} · Tier {{ m.tier }}{% endif %}</div>
+      </div>
+      <span class="pill wait">POLICY PENDING</span>
+    </div>
+    <div class="merchant-note">{{ m.note or 'Policy not verified yet' }}</div>
+    <div class="merchant-foot">
+      <span>{% if m.website %}<a href="{{ m.website }}" target="_blank" rel="noopener noreferrer">{{ m.website }}</a>{% else %}website not given{% endif %}</span>
+      {% if m.waiting_request_id %}
+      <a class="btn wait small" href="/requests/{{ m.waiting_request_id }}">Waiting · open page{% if m.waiting_requests > 1 %} ({{ m.waiting_requests }}){% endif %}</a>
+      {% else %}
+      <form method="post" action="/merchants/request" class="inline" style="margin:0;">
+        <input type="hidden" name="name" value="{{ m.slug }}">
+        <input type="hidden" name="website" value="{{ m.website or '' }}">
+        <button type="submit" class="btn wait small">Request · join waitlist</button>
+      </form>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel">
+  <div class="empty">
+    <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13l5 5L20 6"/></svg></div>
+    <h3>Every registered merchant is covered</h3>
+    <p>No pending merchants right now. You can still request a new website/app above.</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="section-head" id="verified">
+  <h2>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 6"/></svg>
+    Verified &amp; ready <span class="section-count">{{ verified|length }}</span>
+  </h2>
+  <span class="muted small">Green = verified product-page tags loaded · no guessing</span>
+</div>
+
+{% if verified %}
+<div class="merchant-grid" id="verified-merchants">
+  {% for m in verified %}
+  <article class="merchant-card verified" data-merchant-slug="{{ m.slug }}" data-merchant-state="verified">
+    <div class="merchant-head">
+      <div>
+        <div class="merchant-name">{{ m.name }}</div>
+        <div class="merchant-meta">{{ m.category or 'Merchant' }}{% if m.tier %} · Tier {{ m.tier }}{% endif %}</div>
+      </div>
+      <span class="pill ok">VERIFIED</span>
+    </div>
+    <div class="merchant-note">{{ m.note or 'Verified policy coverage loaded' }}</div>
+    <div class="merchant-foot">
+      <span>{{ m.rule_count }} verified rule{% if m.rule_count != 1 %}s{% endif %} loaded{% if m.tag_count %} · {{ m.tag_count }} product-page tag{% if m.tag_count != 1 %}s{% endif %}{% endif %}</span>
+      <span style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        {% if m.website %}<a href="{{ m.website }}" target="_blank" rel="noopener noreferrer">website ↗</a>{% endif %}
+        <a class="btn ok small" href="/policies">Policy library</a>
+      </span>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel">
+  <div class="empty">
+    <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></div>
+    <h3>No verified tagged policies loaded yet</h3>
+    <p>Import the verified public pack to activate green coverage:</p>
+    <span class="cmd">cover policy import fixtures/policy_pack/verified_public.yaml</span>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

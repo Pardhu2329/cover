@@ -74,6 +74,21 @@ SOURCES = [
 ]
 
 
+# Browser-rendered captures (headless Chrome/Playwright) for JS-only policy pages.
+# The HTML files are archived next to this script's output; the manifest hashes the
+# rendered DOM exactly as saved. Refresh them by re-running the Playwright capture
+# (see docs/POLICY_VERIFICATION.md) if the merchant page changes.
+RENDERED = [
+    {
+        "slug": "paiinternational_return_policy_rendered",
+        "url": "https://www.paiinternational.in/return-policy",
+        "merchant": "paiinternational",
+        "label": "Pai International Return Policy (browser-rendered DOM)",
+        "file": "paiinternational_return_policy_rendered.html",
+    },
+]
+
+
 def clean_text(html: str) -> str:
     soup = BeautifulSoup(html, "html.parser")
     for tag in soup(["script", "style", "noscript", "svg"]):
@@ -110,6 +125,40 @@ def main() -> None:
             with open(os.path.join(OUT, src["slug"] + ".txt"), "w", encoding="utf-8") as fh:
                 fh.write(text + "\n")
             entry["raw_gz"] = f"verification/snapshots/{src['slug']}.html.gz"
+            entry["text"] = f"verification/snapshots/{src['slug']}.txt"
+        except Exception as exc:  # noqa: BLE001
+            entry["error"] = f"{type(exc).__name__}: {exc}"
+        manifest["snapshots"].append(entry)
+        print(entry["slug"], entry.get("http_status"), entry.get("bytes"), "kw_lines=", entry.get("keyword_lines"), entry.get("note", ""))
+    for src in RENDERED:
+        entry = {"slug": src["slug"], "url": src["url"], "merchant": src["merchant"], "label": src["label"]}
+        rendered_path = os.path.join(OUT, src["file"])
+        try:
+            if not os.path.exists(rendered_path):
+                raise FileNotFoundError(rendered_path)
+            raw = open(rendered_path, "rb").read()
+            html = raw.decode("utf-8", errors="replace")
+            entry.update(
+                {
+                    "http_status": None,
+                    "bytes": len(raw),
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "title": " ".join(BeautifulSoup(html, "html.parser").title.get_text().split())
+                    if BeautifulSoup(html, "html.parser").title
+                    else None,
+                    "note": "Browser-rendered DOM (headless Chrome/Playwright); static requests fetch returns a JS shell. Evidence only.",
+                    "rendered_html": f"verification/snapshots/{src['file']}",
+                }
+            )
+            text = clean_text(html)
+            keywords = ("return", "replacement", "refund", "exchange", "days", "warranty")
+            entry["text_lines"] = len(text.splitlines())
+            entry["keyword_lines"] = sum(
+                1 for ln in text.splitlines() if any(k in ln.lower() for k in keywords) and 12 < len(ln) < 700
+            )
+            text_path = os.path.join(OUT, src["slug"] + ".txt")
+            with open(text_path, "w", encoding="utf-8") as fh:
+                fh.write(text + "\n")
             entry["text"] = f"verification/snapshots/{src['slug']}.txt"
         except Exception as exc:  # noqa: BLE001
             entry["error"] = f"{type(exc).__name__}: {exc}"

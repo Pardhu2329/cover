@@ -12,13 +12,24 @@ from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from .corrections import override_deadline
+from .merchants import (
+    coverage_summary,
+    get_request,
+    list_merchants,
+    list_requests,
+    mark_all_requests_seen,
+    mark_request_seen,
+    merchant_status,
+    request_merchant,
+    unseen_added_requests,
+)
 from .monitor.semantic import MonitorError, list_policy_events, review_policy_event
-from .policies import is_stale, list_policy_versions
+from .policies import is_stale, list_policy_versions, tag_vocabulary, verified_merchant_rules
 from .store import Store
 from .util import loads, pretty_json
 
@@ -33,14 +44,20 @@ def _today(as_of: Any = None) -> date:
 
 
 def _base_ctx(store: Store, active: str = "") -> dict[str, Any]:
+    summary = coverage_summary(store)
     return {
         "nav_open_reviews": store.scalar("SELECT COUNT(*) FROM review_items WHERE state='open'") or 0,
+        "nav_waiting_requests": summary["waiting_requests"],
+        "nav_unseen_added": summary["unseen_added"],
+        "added_notifications": unseen_added_requests(store),
         "active_nav": active,
     }
 
 
 def render_dashboard(store: Store, *, as_of: Any = None) -> str:
     today = _today(as_of)
+    coverage = coverage_summary(store)
+    waiting_requests = list_requests(store, state="waiting")
     counts = {
         "orders": store.scalar("SELECT COUNT(*) FROM orders") or 0,
         "line_items": store.scalar("SELECT COUNT(*) FROM line_items") or 0,
@@ -62,14 +79,86 @@ def render_dashboard(store: Store, *, as_of: Any = None) -> str:
             d["days_left"] = None
     claims = store.all("SELECT * FROM claims ORDER BY created_at DESC LIMIT 5")
     tpl = _env.get_template("dashboard.html")
-    return tpl.render(**_base_ctx(store, "dashboard"), counts=counts, deadlines=deadlines, claims=claims)
+    return tpl.render(
+        **_base_ctx(store, "dashboard"),
+        counts=counts,
+        deadlines=deadlines,
+        claims=claims,
+        coverage=coverage,
+        waiting_requests=waiting_requests,
+    )
 
 
 def render_reviews(store: Store) -> str:
     reviews = store.open_reviews()
+    for r in reviews:
+        payload = loads(r.get("payload"), {}) or {}
+        facts = payload.get("facts") if isinstance(payload, dict) else None
+        merchant = facts.get("merchant") if isinstance(facts, dict) else None
+        hint = None
+        if merchant and r.get("reason") in ("no_policy", "product_policy_tag_unknown"):
+            # Only offer a coverage request when the merchant isn't already verified
+            # (a verified merchant with an unknown tag needs the tag chooser instead).
+            status = merchant_status(store, merchant)
+            if not status["verified"]:
+                hint = status["slug"]
+        r["request_merchant_hint"] = hint
     events = list_policy_events(store, state="pending")
     tpl = _env.get_template("reviews.html")
     return tpl.render(**_base_ctx(store, "reviews"), reviews=reviews, events=events)
+
+
+def render_merchants(
+    store: Store,
+    *,
+    prefill_name: str = "",
+    notice: str | None = None,
+    notice_merchant: str | None = None,
+) -> str:
+    verified = list_merchants(store, status="verified")
+    pending = list_merchants(store, status="pending")
+    requests = list_requests(store)
+    notice_info = merchant_status(store, notice_merchant) if notice_merchant else None
+    tpl = _env.get_template("merchants.html")
+    return tpl.render(
+        **_base_ctx(store, "merchants"),
+        verified=verified,
+        pending=pending,
+        requests=requests,
+        prefill_name=prefill_name,
+        notice=notice,
+        notice_info=notice_info,
+    )
+
+
+def render_requests(store: Store) -> str:
+    requests = list_requests(store)
+    tpl = _env.get_template("requests.html")
+    return tpl.render(
+        **_base_ctx(store, "requests"),
+        requests=requests,
+        waiting_count=sum(1 for r in requests if r["state"] == "waiting"),
+        added_count=sum(1 for r in requests if r["state"] == "added"),
+    )
+
+
+def render_request_wait(store: Store, request_id: str) -> str | None:
+    req = get_request(store, request_id)
+    if not req:
+        return None
+    merchant = merchant_status(store, req["merchant_slug"])
+    added = req["state"] == "added"
+    tags = tag_vocabulary(store, req["merchant_slug"]) if added else []
+    rules = verified_merchant_rules(store, req["merchant_slug"]) if added else []
+    tpl = _env.get_template("wait.html")
+    return tpl.render(
+        **_base_ctx(store, "requests"),
+        req=req,
+        merchant=merchant,
+        tags=tags,
+        rules=rules,
+        state=req["state"],
+    )
 
 
 def render_deadline(store: Store, deadline_id: str, *, as_of: Any = None) -> str | None:
@@ -150,7 +239,9 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         store = Store(self.server.db_path)  # type: ignore[attr-defined]
         try:
-            path = urlparse(self.path).path.rstrip("/") or "/"
+            parsed = urlparse(self.path)
+            path = parsed.path.rstrip("/") or "/"
+            qs = parse_qs(parsed.query)
             if path == "/":
                 self._send_html(render_dashboard(store))
             elif path == "/reviews":
@@ -159,6 +250,32 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 self._send_html(render_policies(store))
             elif path == "/audit":
                 self._send_html(render_audit(store))
+            elif path == "/merchants":
+                self._send_html(
+                    render_merchants(
+                        store,
+                        prefill_name=(qs.get("name") or [""])[0][:120],
+                        notice=(qs.get("notice") or [None])[0],
+                        notice_merchant=(qs.get("merchant") or [None])[0],
+                    )
+                )
+            elif path == "/requests":
+                self._send_html(render_requests(store))
+            elif path.startswith("/requests/"):
+                rid = unquote(path.split("/", 2)[2])
+                html = render_request_wait(store, rid)
+                if html is None:
+                    self._send_html(
+                        render_not_found(
+                            store,
+                            "Coverage request not found",
+                            "This waitlist request doesn't exist in the current database. Browse merchants to request coverage for a website or app.",
+                            ref=rid,
+                        ),
+                        404,
+                    )
+                else:
+                    self._send_html(html)
             elif path.startswith("/deadlines/"):
                 did = unquote(path.split("/", 2)[2])
                 html = render_deadline(store, did)
@@ -189,6 +306,30 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path.rstrip("/")
         store = Store(self.server.db_path)  # type: ignore[attr-defined]
         try:
+            if path == "/merchants/request":
+                name = (form.get("name") or [""])[0]
+                website = (form.get("website") or [""])[0]
+                note = (form.get("note") or [""])[0]
+                try:
+                    res = request_merchant(store, name, display_name=name, website=website, note=note, actor="web-ui")
+                except ValueError as exc:
+                    return self._send_text(f"request rejected: {exc}", 400)
+                if res["already_verified"]:
+                    slug = res["merchant"]["slug"]
+                    return self._redirect(f"/merchants?notice=already_verified&merchant={quote(slug)}")
+                rid = res["request"]["id"]
+                return self._redirect(f"/requests/{rid}")
+            if path == "/requests/notify/dismiss":
+                mark_all_requests_seen(store, actor="web-ui")
+                return self._redirect("/")
+            m = re.fullmatch(r"/requests/([^/]+)/dismiss", path)
+            if m:
+                rid = unquote(m.group(1))
+                req = get_request(store, rid)
+                if not req:
+                    return self._send_text("request not found", 404)
+                mark_request_seen(store, rid, actor="web-ui")
+                return self._redirect(f"/requests/{rid}")
             m = re.fullmatch(r"/deadlines/([^/]+)/override", path)
             if m:
                 did = unquote(m.group(1))

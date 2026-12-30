@@ -40,6 +40,38 @@
   </div>
 </section>
 
+{% if waiting_requests %}
+<div class="coverage-banner waiting" id="waitlist-banner" data-state="waiting">
+  <div>
+    <div class="cb-title">Waiting for policy coverage <span class="pill wait">{{ waiting_requests|length }} waiting</span></div>
+    <div class="cb-sub">
+      {% for r in waiting_requests[:3] %}<a href="/requests/{{ r.id }}">{{ r.registered_name or r.display_name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}{% if waiting_requests|length > 3 %} · +{{ waiting_requests|length - 3 }} more{% endif %}
+      — orange/red means the website isn't covered yet; COVER never guesses its deadline. You'll get a pop-up as soon as it is added.
+    </div>
+  </div>
+  <div class="cb-links">
+    <a class="btn wait small" href="/requests">Track waitlist</a>
+    <a class="btn ghost small" href="/merchants">Request another app</a>
+  </div>
+</div>
+{% elif added_notifications %}
+<div class="coverage-banner added" id="coverage-banner" data-state="added">
+  <div>
+    <div class="cb-title">Requested coverage added <span class="pill added">{{ added_notifications|length }} added</span></div>
+    <div class="cb-sub">The wait-page component is now green — see the pop-up for details.</div>
+  </div>
+  <div class="cb-links"><a class="btn ok small" href="/requests">Open waitlist</a></div>
+</div>
+{% else %}
+<div class="coverage-banner" id="coverage-banner">
+  <div>
+    <div class="cb-title">{{ coverage.verified_merchants }} verified merchant{% if coverage.verified_merchants != 1 %}s{% endif %} · {{ coverage.pending_merchants }} pending Tier-2 app{% if coverage.pending_merchants != 1 %}s{% endif %}</div>
+    <div class="cb-sub">Shop on an app or website that isn't covered? Request it — you get a dedicated wait page (orange/red while pending) and a pop-up when its verified policy is added.</div>
+  </div>
+  <div class="cb-links"><a class="btn ghost small" href="/merchants">Browse merchants &amp; request</a></div>
+</div>
+{% endif %}
+
 <div class="stat-grid">
   <div class="stat teal">
     <div class="stat-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg> Orders</div>
@@ -135,6 +167,7 @@
     <div style="margin-top: 14px;">
       <a class="btn primary" href="/reviews">Open review queue</a>
       <a class="btn ghost" href="/policies">Policy library</a>
+      <a class="btn ghost" href="/merchants">Request a merchant</a>
     </div>
     {% else %}
     <h3>No deadlines yet</h3>

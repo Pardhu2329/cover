@@ -187,6 +187,16 @@ def insert_policy_version(store: Store, data: dict[str, Any]) -> dict[str, Any]:
             "citation": row["citation"],
         },
     )
+    # Notify waiting merchant requests when a verified policy version arrives:
+    # either a product-page-tagged rule or a verified merchant-wide rule (precedence 95).
+    is_verified_rule = row.get("product_policy_tag") not in (None, "", "*") or int(row.get("precedence") or 0) >= 95
+    if is_verified_rule:
+        try:
+            from .merchants import sync_requests
+
+            sync_requests(store)
+        except Exception:  # pragma: no cover - additive notification; never block import
+            pass
     return row
 
 
@@ -344,6 +354,27 @@ def tag_vocabulary(store: Store, merchant: str | None = None) -> list[dict[str, 
     if merchant:
         out = [x for x in out if x["merchant"] == merchant]
     return out
+
+
+def verified_merchant_rules(store: Store, merchant: str) -> list[dict[str, Any]]:
+    """Latest verified merchant-wide rule per policy key (no product-page tag needed).
+
+    These are precedence-95 wildcard-tag rules such as Pai International's damaged/DOA
+    4-day return window. Product-page-tag rules are listed separately by
+    :func:`tag_vocabulary`.
+    """
+    rows = store.all(
+        "SELECT * FROM policy_versions WHERE merchant=? AND product_policy_tag='*' AND precedence >= 95 "
+        "ORDER BY policy_key, effective_from, version",
+        (merchant,),
+    )
+    latest: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        key = r["policy_key"]
+        cur = latest.get(key)
+        if cur is None or (r["effective_from"], int(r["version"])) > (cur["effective_from"], int(cur["version"])):
+            latest[key] = r
+    return [latest[k] for k in sorted(latest)]
 
 
 def get_policy_version(store: Store, version_id: str) -> dict[str, Any] | None:
