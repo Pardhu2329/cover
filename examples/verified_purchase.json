@@ -1,0 +1,16 @@
+{
+  "merchant": "amazon_in",
+  "order_ref": "VERIFIED-DEMO-1",
+  "ordered_at": "2027-01-05",
+  "delivered_at": "2027-01-07",
+  "items": [
+    {
+      "name": "Sony WH-1000XM5 Wireless Headphones",
+      "category": "audio_headphones",
+      "seller_type": "marketplace",
+      "price": 24990,
+      "sku": "B09XS7JWHH",
+      "product_policy_tag": "amazon_replacement_7"
+    }
+  ]
+}

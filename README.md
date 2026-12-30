@@ -181,8 +181,13 @@ cover product set-policy-tag --line-item <id> --tag amazon_replacement_7 [--as-o
 cover product corrections
 
 # verified public pack (Amazon.in + Flipkart product-page tags; separate from synthetic demo pack)
+cover policy validate fixtures/policy_pack/verified_public.yaml
 cover --db verified.db init --pack fixtures/policy_pack/verified_public.yaml
-cover --db verified.db policy validate fixtures/policy_pack/verified_public.yaml
+cover --db verified.db purchase add --json examples/verified_purchase.json --as-of 2027-01-10
+#   -> RETURN due 2027-01-14 [RESOLVED] amazon_in:tag_amazon_replacement_7@v1
+cover --db verified.db purchase show VERIFIED-DEMO-1   # copy the line item id from the JSON
+cover --db verified.db product set-policy-tag --line-item li_... --tag amazon_returnable_30 --as-of 2027-01-10
+#   -> new version due 2027-02-06 on tag_amazon_returnable_30@v1 (old version kept, history audited)
 
 cover deadline list [--all] | deadline show <deadline-id> | deadline override --line-item ... --kind RETURN --due ... --reason ...
 cover deadline recompute <order-id> --as-of 2026-12-30
