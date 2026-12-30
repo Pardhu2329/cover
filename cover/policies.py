@@ -38,6 +38,7 @@ EDITABLE_POLICY_FIELDS = (
     "channel",
     "region",
     "promo_tag",
+    "product_policy_tag",
     "precedence",
     "return_days",
     "return_type",
@@ -93,6 +94,8 @@ def normalize_policy_row(data: dict[str, Any]) -> dict[str, Any]:
 
     promo = data.get("promo_tag")
     promo_tag = None if promo in (None, "", "*") else str(promo).strip()
+    ppt = data.get("product_policy_tag")
+    product_policy_tag = "*" if ppt in (None, "", "*") else str(ppt).strip()
 
     start_anchor = str(data.get("start_anchor") or "delivery_date")
     if start_anchor not in ("order_date", "delivery_date"):
@@ -131,6 +134,7 @@ def normalize_policy_row(data: dict[str, Any]) -> dict[str, Any]:
         "channel": dim("channel"),
         "region": dim("region"),
         "promo_tag": promo_tag,
+        "product_policy_tag": product_policy_tag,
         "precedence": int(data.get("precedence") if data.get("precedence") is not None else 50),
         "return_days": _opt_int(data.get("return_days"), "return_days", 0),
         "return_type": return_type,
@@ -203,6 +207,7 @@ def import_policy_pack(store: Store, yaml_path: str, actor: str = "policy_pack")
             "channel": group.get("channel", "*"),
             "region": group.get("region", "*"),
             "promo_tag": group.get("promo_tag"),
+            "product_policy_tag": group.get("product_policy_tag", "*"),
             "precedence": group.get("precedence", 50),
         }
         for ver in group.get("versions", []):
@@ -272,7 +277,7 @@ def validate_policy_pack(yaml_path: str) -> dict[str, Any]:
         if not isinstance(vers, list) or not vers:
             errors.append(f"policy {key}: versions must be a non-empty list")
             continue
-        defaults = {k: group[k] for k in ("category", "seller_type", "channel", "region", "promo_tag", "precedence") if k in group}
+        defaults = {k: group[k] for k in ("category", "seller_type", "channel", "region", "promo_tag", "product_policy_tag", "precedence") if k in group}
         for vi, ver in enumerate(vers):
             if not isinstance(ver, dict):
                 errors.append(f"policy {key}: versions[{vi}] is not a mapping")
@@ -369,11 +374,15 @@ def _dim_match(version: dict[str, Any], facts: dict[str, Any]) -> bool:
     promo = version.get("promo_tag")
     if promo not in (None, "*") and facts.get("promo_tag") != promo:
         return False
+    tag = version.get("product_policy_tag")
+    if tag not in (None, "", "*") and facts.get("product_policy_tag") != tag:
+        return False
     return True
 
 
 def _specificity(version: dict[str, Any], facts: dict[str, Any]) -> dict[str, int]:
     return {
+        "policy_tag_exact": 1 if facts.get("product_policy_tag") and version.get("product_policy_tag") == facts.get("product_policy_tag") else 0,
         "category_exact": 1 if facts.get("category") and version.get("category") == facts.get("category") else 0,
         "promo_exact": 1 if facts.get("promo_tag") and version.get("promo_tag") == facts.get("promo_tag") else 0,
         "seller_exact": 1 if facts.get("seller_type") and version.get("seller_type") == facts.get("seller_type") else 0,
@@ -385,6 +394,7 @@ def _specificity(version: dict[str, Any], facts: dict[str, Any]) -> dict[str, in
 def _rank_tuple(version: dict[str, Any], spec: dict[str, int]) -> tuple:
     return (
         int(version.get("precedence") or 0),
+        spec["policy_tag_exact"],
         spec["category_exact"],
         spec["promo_exact"],
         spec["seller_exact"],
@@ -409,6 +419,10 @@ def _compatible_ignoring(version: dict[str, Any], facts: dict[str, Any], ignore:
     promo = version.get("promo_tag")
     if promo not in (None, "*") and facts.get("promo_tag") != promo:
         return False
+    if ignore != "product_policy_tag":
+        tag = version.get("product_policy_tag")
+        if tag not in (None, "", "*") and facts.get("product_policy_tag") != tag:
+            return False
     return True
 
 
@@ -458,7 +472,7 @@ def resolve_policy(store: Store, facts: dict[str, Any], as_of: Any) -> dict[str,
     # Uncertainty: a wildcard matched while a known fact is missing and a more
     # specific applicable policy exists for this merchant.
     uncertainties: list[str] = []
-    for dim in ("category", "seller_type", "channel"):
+    for dim in ("product_policy_tag", "category", "seller_type", "channel"):
         if facts.get(dim) is None and (top.get(dim) in (None, "*")):
             more_specific = [
                 v

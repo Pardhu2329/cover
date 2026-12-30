@@ -446,6 +446,7 @@ def review_policy_event(
         "channel": base["channel"],
         "region": base["region"],
         "promo_tag": base["promo_tag"],
+        "product_policy_tag": base.get("product_policy_tag") or "*",
         "precedence": base["precedence"],
         **new_fields,
         "effective_from": eff,

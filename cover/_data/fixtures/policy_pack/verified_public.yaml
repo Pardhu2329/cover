@@ -1,0 +1,236 @@
+# COVER verified public policy pack (P2-13) — Amazon.in + Flipkart product-page tags
+#
+# Evidence: live public help pages fetched 2026-12-30, raw HTML archived under
+# fixtures/policy_snapshots/verified/ (hashes computed at import). See
+# docs/POLICY_VERIFICATION.md and verification/snapshots/manifest.json.
+#
+# IMPORTANT:
+#  * Both merchants state that the return/replacement policy shown on the PRODUCT
+#    PAGE prevails. These rules therefore apply only when the line item carries the
+#    matching `product_policy_tag`; without a tag there is NO policy match (abstain).
+#  * Only return/replacement windows are encoded here. Brand warranty durations are
+#    NOT established by these return-policy pages (use entitlements / warranty docs).
+#  * Merchant-discretion conditions (account history, misuse, return fees,
+#    installation preconditions, international orders) still apply.
+#  * TTL is 30 days: re-verify snapshots before relying on these rules.
+#
+# Tag vocabulary (set with `cover product set-policy-tag --line-item ID --tag ...`
+# or `"product_policy_tag"` in purchase JSON):
+#   Amazon.in : amazon_replacement_7, amazon_replacement_10, amazon_returnable_10,
+#               amazon_returnable_30, amazon_exchange_10
+#   Flipkart  : flipkart_replacement_7, flipkart_replacement_10,
+#               flipkart_refund_replacement_10, flipkart_exchange_10,
+#               flipkart_refund_2, flipkart_refund_7, flipkart_refund_replacement_7,
+#               flipkart_service_centre_7
+# (Non-returnable product-page tags are intentionally not encoded as deadlines.)
+pack_version: 1
+policies:
+  # ------------------------------------------------------------------ Amazon.in
+  - key: amazon_in:tag_amazon_replacement_7
+    merchant: amazon_in
+    product_policy_tag: amazon_replacement_7
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910"
+        citation: "This item is eligible for free replacement, within 7/ 10 days of delivery, in an unlikely event of damaged, defective or different/wrong item delivered to you."
+        snapshot_path: ../policy_snapshots/verified/amazon_in_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: amazon_in:tag_amazon_replacement_10
+    merchant: amazon_in
+    product_policy_tag: amazon_replacement_10
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 10
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910"
+        citation: "This item is eligible for free replacement, within 7/ 10 days of delivery, in an unlikely event of damaged, defective or different/wrong item delivered to you."
+        snapshot_path: ../policy_snapshots/verified/amazon_in_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: amazon_in:tag_amazon_returnable_10
+    merchant: amazon_in
+    product_policy_tag: amazon_returnable_10
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 10
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910"
+        citation: "This item is eligible for free return or replacement, within 10/ 30 days of delivery, in an unlikely event of damaged, defective or different item delivered to you. You can also return the item within 10/ 30 days of delivery for full refund."
+        snapshot_path: ../policy_snapshots/verified/amazon_in_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: amazon_in:tag_amazon_returnable_30
+    merchant: amazon_in
+    product_policy_tag: amazon_returnable_30
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 30
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910"
+        citation: "This item is eligible for free return or replacement, within 10/ 30 days of delivery, in an unlikely event of damaged, defective or different item delivered to you. You can also return the item within 10/ 30 days of delivery for full refund."
+        snapshot_path: ../policy_snapshots/verified/amazon_in_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: amazon_in:tag_amazon_exchange_10
+    merchant: amazon_in
+    product_policy_tag: amazon_exchange_10
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 10
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910"
+        citation: "This item is eligible for return within 10 days of delivery. You can also exchange this item for a different size/color (based on item availability) or return for a full refund."
+        snapshot_path: ../policy_snapshots/verified/amazon_in_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ Flipkart
+  - key: flipkart:tag_flipkart_replacement_7
+    merchant: flipkart
+    product_policy_tag: flipkart_replacement_7
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy"
+        citation: "7 days Replacement only Free replacement will be provided within 7 days if the product is delivered in defective/damaged condition or different from the ordered item."
+        snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: flipkart:tag_flipkart_replacement_10
+    merchant: flipkart
+    product_policy_tag: flipkart_replacement_10
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 10
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy"
+        citation: "10 days Replacement only For products requiring installation, returns shall be eligible only when such products are installed by the brand's authorized personnel."
+        snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: flipkart:tag_flipkart_refund_replacement_10
+    merchant: flipkart
+    product_policy_tag: flipkart_refund_replacement_10
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 10
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy"
+        citation: "10 days Refund or Replacement For products requiring installation, returns shall be eligible only when such products are installed by the brand's authorized personnel. In order to help you resolve issues with your product, we may troubleshoot your product either through online tools, over the phone, and/or through an in-person technical visit."
+        snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: flipkart:tag_flipkart_exchange_10
+    merchant: flipkart
+    product_policy_tag: flipkart_exchange_10
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 10
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy"
+        citation: "10 days Refund, Replacement or Exchange"
+        snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: flipkart:tag_flipkart_refund_2
+    merchant: flipkart
+    product_policy_tag: flipkart_refund_2
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 2
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy"
+        citation: "2 Days Refund Only"
+        snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: flipkart:tag_flipkart_refund_7
+    merchant: flipkart
+    product_policy_tag: flipkart_refund_7
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy"
+        citation: "7 days Refund only"
+        snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: flipkart:tag_flipkart_refund_replacement_7
+    merchant: flipkart
+    product_policy_tag: flipkart_refund_replacement_7
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy"
+        citation: "7 days Refund or replacement"
+        snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: flipkart:tag_flipkart_service_centre_7
+    merchant: flipkart
+    product_policy_tag: flipkart_service_centre_7
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/pages/returnpolicy"
+        citation: "7 Days Service Center Replacement/Repair only Brand assistance for device related issues is subject to brand warranty guidelines and service policies."
+        snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30

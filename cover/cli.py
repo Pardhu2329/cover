@@ -27,7 +27,7 @@ from .ingestion.imap import ImapError, ingest_imap
 from .ingestion.pipeline import ingest_directory, ingest_file, ingest_mbox
 from .ingestion.sandbox import UnsafeDocumentError
 from .monitor.semantic import MonitorError, check_policy_source, list_policy_events, review_policy_event, run_watchlist
-from .orders import add_purchase_from_dict, attach_serial
+from .orders import add_purchase_from_dict, attach_serial, set_policy_tag
 from .paths import default_catalog_path, default_eval_corpus, default_pack_path
 from .plan_parser import add_entitlement_from_document, confirm_entitlement
 from .policies import (
@@ -1103,6 +1103,28 @@ def product_correct(ctx: click.Context, line_item_id: str, category: str, produc
     li = res["line_item"]
     click.echo(f"corrected line item {li['id']}: category={li['category']} product_name={li['product_name']}")
     click.echo(f"remembered correction {res['correction']['id']} (merchant={res['correction']['merchant']}, sku={res['correction'].get('sku') or '-'})")
+    for d in res["deadlines"]["deadlines"]:
+        click.echo(f"  {d['kind']:<11} {d['due_date']} [{d['status']}] {d['policy_version_id'] or '-'} seq={d['version_seq']}")
+    for issue in res["deadlines"]["issues"]:
+        click.echo(f"  FLAGGED: {issue['reason']}")
+    store.close()
+
+
+@product.command("set-policy-tag")
+@click.option("--line-item", "line_item_id", required=True)
+@click.option("--tag", required=True, help="Product-page policy tag, e.g. amazon_replacement_7 / amazon_returnable_10 / flipkart_replacement_7")
+@click.option("--as-of", default=None)
+@click.pass_context
+def product_set_policy_tag(ctx: click.Context, line_item_id: str, tag: str, as_of: str | None) -> None:
+    """Set the product-display-page policy tag and recompute that line item's deadlines."""
+    store = _get_store(ctx)
+    try:
+        res = set_policy_tag(store, line_item_id, tag, as_of=_as_of(as_of), actor="cli")
+    except ValueError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    li = res["line_item"]
+    click.echo(f"line item {li['id']} policy tag: {li.get('product_policy_tag')}")
     for d in res["deadlines"]["deadlines"]:
         click.echo(f"  {d['kind']:<11} {d['due_date']} [{d['status']}] {d['policy_version_id'] or '-'} seq={d['version_seq']}")
     for issue in res["deadlines"]["issues"]:

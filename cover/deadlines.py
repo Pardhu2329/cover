@@ -197,6 +197,7 @@ def compute_draft_deadlines(
         "channel": "online",
         "region": line_item.get("region"),
         "promo_tag": line_item.get("promo_tag"),
+        "product_policy_tag": line_item.get("product_policy_tag"),
         "pin_date": order.get("ordered_at"),
     }
     resolution = resolve_policy(store, facts, as_of=as_of)

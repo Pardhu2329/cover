@@ -1,7 +1,7 @@
 # Live policy verification review (P2-13) — evidence & findings
 
 **Review date:** 2026-12-30 (UTC) · **Reviewer:** COVER maintainer (AI-assisted fetch + human review required)
-**Status:** *evidence captured; verified policy pack NOT yet produced.* The synthetic demo pack (`fixtures/policy_pack/core.yaml`) is unchanged and remains **demo-only**.
+**Status:** *evidence captured; verified public pack for Amazon.in + Flipkart implemented 2026-12-30* (`fixtures/policy_pack/verified_public.yaml`, migration v3 `product_policy_tag`; Myntra pending rendered snapshot; seller/fulfilment caveat still documented-only). The synthetic demo pack (`fixtures/policy_pack/core.yaml`) is unchanged and remains **demo-only**.
 
 ## How this was collected
 
@@ -56,12 +56,24 @@ Files: `verification/snapshots/<slug>.html.gz` (raw), `<slug>.txt` (visible text
 4. **Non-returnable is not a 0-day deadline** — it is "no return window" plus a damaged/defective exception path where applicable (e.g., Amazon's 5-day contact window for damaged non-returnable items).
 5. **Merchant-discretion exceptions cannot be precomputed** (returns-misuse account history, processing fees, international orders, installation preconditions) — surface as caveats on the rule/deadline, not guarantees.
 
-## Proposed verified pack build (next, after Go allowance reset / top-up)
+## Verified pack build (implemented 2026-12-30 — P2-13a Part 1)
 
-- Migration v3: `line_items.product_policy_tag`, `policy_versions.product_policy_tag`, optional `fulfilment`/seller fields; resolver + validator + CLI to set a line item's product-page tag (`cover product set-policy-tag ...` or via purchase JSON), precedence above category rules, abstain if tag missing.
-- `fixtures/policy_pack/verified_public.yaml` (separate from the demo pack): Amazon per-tag rules (7/10-day replacement, 10/30-day returnable, 10-day exchange, service-centre/brand replacement, non-returnable) + replacement constraints, citations pointing to `verification/snapshots/amazon_in_*.txt` excerpts; Flipkart category-table rules + product-page override; Myntra only after a rendered snapshot exists.
-- Validate with `cover policy validate`, test resolution with tag set/missing, and keep `cover policy watch` pointed at the live URLs for change detection.
-- Re-run `python scripts/fetch_policy_evidence.py` on a schedule and diff SHA-256 before re-verifying `verified_on`.
+- **Schema migration v3:** `line_items.product_policy_tag` and `policy_versions.product_policy_tag` (default `*`) added; resolver matches the tag as a dimension with its own specificity slot above category/promo/seller; missing tag with tag-specific rules present → `NEEDS_CONFIRMATION` (`product_policy_tag_unknown`), no matching tag → `UNRESOLVED` (`no_policy`, review item, no deadline). Monitor approvals and corrections preserve the tag dimension; `policy validate` checks it.
+- **`fixtures/policy_pack/verified_public.yaml`** (separate from the synthetic demo pack; `cover policy validate` → OK, 13 versions, 0 warnings; raw snapshots under `fixtures/policy_snapshots/verified/`):
+  - Amazon.in (5 tags, return/replacement windows only — **no warranty durations asserted**): `amazon_replacement_7`, `amazon_replacement_10`, `amazon_returnable_10`, `amazon_returnable_30`, `amazon_exchange_10`.
+  - Flipkart (8 tags): `flipkart_replacement_7`, `flipkart_replacement_10`, `flipkart_refund_replacement_10`, `flipkart_exchange_10`, `flipkart_refund_2`, `flipkart_refund_7`, `flipkart_refund_replacement_7`, `flipkart_service_centre_7`.
+  - Each rule: `precedence: 95`, `effective_from: 2026-12-30`, `verified_on: 2026-12-30`, `ttl_days: 30`, verbatim citation from the snapshot, `start_anchor: delivery_date`, snapshot SHA-256 computed at import.
+  - Non-returnable product-page tags are intentionally **not** encoded as deadlines (an explicit non-returnable/no-deadline state is still a schema follow-up).
+- **Setting the tag:** `cover product set-policy-tag --line-item ID --tag amazon_replacement_7 [--as-of DATE]` or `"product_policy_tag"` in purchase JSON. Changing a tag appends recomputed deadline versions (`supersedes_id`, audits `line_item.policy_tag.set` + `deadline.recomputed`, pending reminders cancelled, old versions kept, `no_policy` review resolved).
+- **Precedence proof:** with both packs loaded, a tagged line item resolves the verified tag rule (e.g. 30-day returnable) over the demo category rule; the demo pack alone still resolves when no tag is set (synthetic behaviour unchanged).
+- **Tests:** `tests/test_verified_pack.py` (7 tests) — pack validation/import, Amazon + Flipkart tag resolution and dates, missing/unknown tag abstention, verified-over-demo precedence, re-tag superseding history + reminder cancellation, CLI workflow.
+
+## Still pending for P2-13 (residual, documented in `docs/TODO.md`)
+
+- **Myntra**: `/faqs` needs a browser-rendered snapshot before any rule can be verified (current static fetch has no policy text).
+- **Seller/fulfilment dimension** for Amazon/Flipkart replacement eligibility (same seller + exact item in stock; Fulfilled-by-Amazon/Prime/Seller-Fulfilled) — currently documented caveat, not a rule dimension.
+- **Explicit non-returnable state** and damaged/defective exception paths (e.g. Amazon's 5-day contact window for damaged non-returnable items).
+- **Freshness:** TTL is 30 days; re-run `python scripts/fetch_policy_evidence.py`, diff SHA-256, and add new versions rather than editing existing ones.
 
 ## Honest limits
 

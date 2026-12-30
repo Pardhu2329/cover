@@ -31,6 +31,7 @@ cover = [
     "templates/*.html",
     "_data/fixtures/policy_pack/*",
     "_data/fixtures/policy_snapshots/*",
+    "_data/fixtures/policy_snapshots/verified/*",
     "_data/fixtures/emails/*",
     "_data/fixtures/catalog/*",
     "_data/fixtures/eval_corpus/*.json",

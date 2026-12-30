@@ -83,6 +83,7 @@ def add_line_item(
     seller_type: str | None = "marketplace",
     region: str | None = "IN",
     promo_tag: str | None = None,
+    product_policy_tag: str | None = None,
     quantity: int = 1,
     unit_price_cents: int | None = None,
     currency: str | None = None,
@@ -106,8 +107,8 @@ def add_line_item(
     lid = new_id("li")
     store.execute(
         "INSERT INTO line_items(id, order_id, position, raw_name, product_name, model, sku, gtin, category, category_raw, "
-        "seller_type, promo_tag, region, quantity, unit_price_cents, currency, serial, match_method, match_confidence, "
-        "needs_review, review_reasons, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "seller_type, promo_tag, product_policy_tag, region, quantity, unit_price_cents, currency, serial, match_method, match_confidence, "
+        "needs_review, review_reasons, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             lid,
             order_id,
@@ -121,6 +122,7 @@ def add_line_item(
             category,
             seller_type,
             promo_tag,
+            (product_policy_tag or "").strip() or None,
             region,
             int(quantity or 1),
             int(unit_price_cents) if unit_price_cents is not None else None,
@@ -186,6 +188,7 @@ def add_purchase_from_dict(store: Store, payload: dict[str, Any], actor: str = "
                 seller_type=item.get("seller_type", "marketplace"),
                 region=item.get("region", payload.get("region", "IN")),
                 promo_tag=item.get("promo_tag", payload.get("promo_tag")),
+                product_policy_tag=item.get("product_policy_tag", payload.get("product_policy_tag")),
                 quantity=item.get("quantity", 1),
                 unit_price_cents=cents,
                 currency=item.get("currency", order.get("currency")),
@@ -202,6 +205,52 @@ def add_purchase_from_dict(store: Store, payload: dict[str, Any], actor: str = "
             )
         )
     return {"order": store.get_order(order["id"]), "line_items": store.line_items(order["id"])}
+
+
+def set_policy_tag(
+    store: Store,
+    line_item_id: str,
+    tag: str,
+    *,
+    as_of: Any = None,
+    actor: str = "user",
+) -> dict[str, Any]:
+    """Set the product-page policy tag on a line item and recompute its deadlines.
+
+    Real merchant pages (Amazon.in / Flipkart) make the product-display-page policy
+    authoritative; this tag is a fact about the purchase, so changing it appends new
+    deadline versions (old versions preserved, pending reminders superseded).
+    """
+    from datetime import date
+
+    from .deadlines import recompute_line_item_deadlines
+
+    li = store.get_line_item(line_item_id)
+    if not li:
+        raise ValueError(f"line item not found: {line_item_id}")
+    tag = (tag or "").strip()
+    if not tag:
+        raise ValueError("product policy tag is required (e.g. amazon_replacement_7)")
+    if len(tag) > 80:
+        raise ValueError("policy tag too long (max 80 chars)")
+    old = li.get("product_policy_tag")
+    as_of_s = str(as_of)[:10] if as_of else date.today().isoformat()
+    with store.tx():
+        store.execute("UPDATE line_items SET product_policy_tag=? WHERE id=?", (tag, line_item_id))
+        store.audit(
+            actor,
+            "line_item.policy_tag.set",
+            "line_item",
+            line_item_id,
+            {"old": old, "new": tag, "raw_name": li["raw_name"], "sku": li.get("sku")},
+        )
+        for rev in store.all(
+            "SELECT id FROM review_items WHERE state='open' AND kind='deadline' AND entity_id=? AND reason IN ('no_policy','product_policy_tag_unknown')",
+            (line_item_id,),
+        ):
+            store.resolve_review(rev["id"], f"product policy tag set to {tag}")
+    dl = recompute_line_item_deadlines(store, line_item_id, as_of=as_of_s, actor=actor)
+    return {"line_item": store.get_line_item(line_item_id), "deadlines": dl}
 
 
 def attach_serial(

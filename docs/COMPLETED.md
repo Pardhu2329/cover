@@ -34,7 +34,7 @@
 | P1-09 | Click CLI with 30+ commands (purchase, ingest, deadline, policy, entitlement, reminder, claim, reviews, audit, eval, demo, web, status) | `cover/cli.py`, `tests/test_cli.py` (8 tests) |
 | P1-10 | Acceptance demos with assertions: `cover demo kernel` (Q17) and `cover demo policy-change` (Q13) pass all checks; README quickstart | `cover/demo.py`, `tests/test_demos.py`, `cover demo kernel` output |
 
-**Phase 1 exit gate:** passed — 129 tests pass overall (91 at v0.1.0 + 38 additions across the hardening, session-2 and session-3 sections below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
+**Phase 1 exit gate:** passed — 136 tests pass overall (91 at v0.1.0 + 45 additions across the hardening and later sections below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
 
 ---
 
@@ -129,6 +129,18 @@ Suite after session 3: **129 tests pass** across 16 test modules. Remaining gaps
 | Beta/Phase-4 plan | `docs/BETA_PLAN.md`: beta prerequisites (P2-13a `product_policy_tag` + fulfilment dimension + verified pack, pilot/holdout kit, beta packaging, privacy note), holdout/pilot kit, deferred Phase 4 queue to start after Go monthly reset (Jan 1, 2027) / top-up, billing guardrails | `docs/BETA_PLAN.md` |
 
 Suite unchanged: **129 tests pass** (no code/behaviour changes in this session). Next code work after Go reset: **P2-13a** (schema dimension + verified pack), then P2-11/P2-12, live channel smoke tests, and Phase 4 queue.
+
+---
+
+## 2026-12-30 — Session 5: `product_policy_tag` dimension + verified public pack (P2-13a + P2-13 core DONE)
+
+| ID | Item | Evidence |
+|---|---|---|
+| P2-13a | **Schema v3** adds `line_items.product_policy_tag` + `policy_versions.product_policy_tag`; resolver dimension matching + `policy_tag_exact` specificity slot above category/promo/seller, `product_policy_tag_unknown` uncertainty, no matching tag → `UNRESOLVED` (`no_policy` review); normalization/import/validator/monitor approval/corrections preserve the tag; CLI `cover product set-policy-tag --line-item --tag [--as-of]` sets the fact, resolves `no_policy` reviews, appends recomputed deadline versions (old versions kept, `supersedes_id`, pending reminders cancelled, audits `line_item.policy_tag.set` + `deadline.recomputed`); purchase JSON accepts `product_policy_tag` | `cover/store.py` (SCHEMA_V3), `cover/policies.py`, `cover/orders.py:set_policy_tag`, `cover/deadlines.py`, `cover/cli.py`, `tests/test_verified_pack.py` |
+| P2-13 (core) | **Verified public pack v1**: `fixtures/policy_pack/verified_public.yaml` — 13 cite-backed rules (Amazon.in: `amazon_replacement_7`, `amazon_replacement_10`, `amazon_returnable_10`, `amazon_returnable_30`, `amazon_exchange_10`; Flipkart: `flipkart_replacement_7`, `flipkart_replacement_10`, `flipkart_refund_replacement_10`, `flipkart_exchange_10`, `flipkart_refund_2`, `flipkart_refund_7`, `flipkart_refund_replacement_7`, `flipkart_service_centre_7`), all `precedence 95`, `effective_from`/`verified_on` 2026-12-30, `ttl_days 30`, verbatim citations, snapshots archived at `fixtures/policy_snapshots/verified/` (raw HTML decompressed from `verification/snapshots/`); `cover policy validate` → OK 13 versions, 0 warnings; no warranty durations asserted; demo pack untouched (verified tag rule outranks demo rules when both loaded; demo resolves untagged items, verified-only pack abstains) | `fixtures/policy_pack/verified_public.yaml`, `fixtures/policy_snapshots/verified/`, `docs/POLICY_VERIFICATION.md`, `tests/test_verified_pack.py` (7 tests: validation/import, Amazon tags, missing/unknown tag abstention, Flipkart tags, verified-over-demo precedence, re-tag history + reminder cancellation, CLI workflow) |
+| Docs/packaging | Bundled data re-synced (`cover/_data/fixtures` now 31 files incl. verified pack + nested snapshots; `pyproject.toml` package-data covers `policy_snapshots/verified/*`); README/STATUS/TODO/POLICY_VERIFICATION/BETA_PLAN updated. Residual P2-13: Myntra rendered snapshot, seller/fulfilment dimension, explicit non-returnable state, TTL refresh | `scripts/sync_bundled_data.py`, `tests/test_packaging.py` |
+
+Suite after session 5: **136 tests pass** across 17 test modules.
 
 ---
 

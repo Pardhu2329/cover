@@ -289,7 +289,12 @@ CREATE TABLE product_corrections (
 );
 """
 
-MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1), (2, SCHEMA_V2)]
+SCHEMA_V3 = r"""
+ALTER TABLE line_items ADD COLUMN product_policy_tag TEXT;
+ALTER TABLE policy_versions ADD COLUMN product_policy_tag TEXT NOT NULL DEFAULT '*';
+"""
+
+MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1), (2, SCHEMA_V2), (3, SCHEMA_V3)]
 
 
 class Store:

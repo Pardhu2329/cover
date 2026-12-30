@@ -1,0 +1,206 @@
+"""P2-13/13a: product_policy_tag dimension + verified public policy pack (Amazon.in / Flipkart)."""
+from __future__ import annotations
+
+import json
+
+import pytest
+from click.testing import CliRunner
+
+from cover.cli import cli
+from cover.deadlines import compute_deadlines_for_order
+from cover.orders import add_purchase_from_dict, set_policy_tag
+from cover.policies import (
+    STATUS_RESOLVED,
+    STATUS_UNRESOLVED,
+    import_policy_pack,
+    resolve_policy,
+    validate_policy_pack,
+)
+from cover.store import Store
+
+from conftest import FIXTURES
+
+VERIFIED = FIXTURES / "policy_pack" / "verified_public.yaml"
+
+
+@pytest.fixture
+def vstore():
+    s = Store(":memory:")
+    rows = import_policy_pack(s, str(VERIFIED))
+    assert len(rows) == 13
+    yield s
+    s.close()
+
+
+def add_order(store, *, tag=None, merchant="amazon_in", ordered="2027-01-05", delivered="2027-01-07", ref="VP-1", name="Sony WH-1000XM5 Wireless Headphones", category="audio_headphones"):
+    item = {"name": name, "category": category, "seller_type": "marketplace", "price": 24990, "sku": "B09XS7JWHH"}
+    if tag:
+        item["product_policy_tag"] = tag
+    out = add_purchase_from_dict(store, {"merchant": merchant, "order_ref": ref, "ordered_at": ordered, "delivered_at": delivered, "items": [item]})
+    return out["order"], out["line_items"][0]
+
+
+def test_verified_pack_validates_cleanly():
+    r = validate_policy_pack(str(VERIFIED))
+    assert r["ok"] is True and r["policies"] == 13 and r["versions"] == 13
+    assert r["errors"] == [] and r["warnings"] == []
+    # imported policy versions carry the tag dimension and archived snapshot hashes
+    s = Store(":memory:")
+    rows = import_policy_pack(s, str(VERIFIED))
+    assert len(rows) == 13
+    assert all(r["product_policy_tag"] != "*" for r in rows)
+    assert all(r["snapshot_sha256"] for r in rows)
+    # no warranty durations are asserted by these return-policy pages
+    assert all(r["warranty_months"] is None for r in rows)
+    s.close()
+
+
+def test_amazon_product_policy_tags_resolve_deterministically(vstore):
+    order, li = add_order(vstore, tag="amazon_replacement_7")
+    res = compute_deadlines_for_order(vstore, order["id"], as_of="2027-01-10")
+    assert len(res["deadlines"]) == 1  # return-only verified rule: no invented warranty deadline
+    ret = res["deadlines"][0]
+    assert ret["kind"] == "RETURN" and ret["due_date"] == "2027-01-14" and ret["status"] == "RESOLVED"
+    assert ret["policy_version_id"] == "amazon_in:tag_amazon_replacement_7@v1"  # 2027-01-07 + 7 days
+    trace = json.loads(ret["rule_trace"])
+    assert trace["facts"]["product_policy_tag"] == "amazon_replacement_7"
+    assert "7/ 10 days" in trace["citation"]
+    assert trace["snapshot_sha256"] and trace["source_url"].startswith("https://www.amazon.in/")
+
+    order2, _ = add_order(vstore, tag="amazon_returnable_30", ref="VP-2")
+    compute_deadlines_for_order(vstore, order2["id"], as_of="2027-01-10")
+    d2 = vstore.current_deadlines(order_id=order2["id"])[0]
+    assert d2["due_date"] == "2027-02-06" and d2["policy_version_id"] == "amazon_in:tag_amazon_returnable_30@v1"
+    trace2 = json.loads(d2["rule_trace"])
+    assert trace2["facts"]["product_policy_tag"] == "amazon_returnable_30"
+    assert "10/ 30 days" in trace2["citation"]
+
+
+def test_missing_product_policy_tag_abstains(vstore):
+    order, li = add_order(vstore, tag=None, ref="VP-NOTAG")
+    res = compute_deadlines_for_order(vstore, order["id"], as_of="2027-01-10")
+    assert res["deadlines"] == [] and any(i["reason"] == "no_policy" for i in res["issues"])
+    reviews = [r for r in vstore.open_reviews("deadline") if r["reason"] == "no_policy" and r["entity_id"] == li["id"]]
+    assert len(reviews) == 1
+    facts = {
+        "merchant": "amazon_in",
+        "category": "audio_headphones",
+        "seller_type": "marketplace",
+        "channel": "online",
+        "region": "IN",
+        "promo_tag": None,
+        "product_policy_tag": None,
+        "pin_date": "2027-01-05",
+    }
+    r = resolve_policy(vstore, facts, as_of="2027-01-10")
+    assert r["status"] == STATUS_UNRESOLVED and r["reason"] == "no_policy"
+    # an unrelated/unknown tag also has no matching policy (no guessing nearest tag)
+    r2 = resolve_policy(vstore, {**facts, "product_policy_tag": "amazon_returnable_15"}, as_of="2027-01-10")
+    assert r2["status"] == STATUS_UNRESOLVED
+
+
+def test_flipkart_product_policy_tags(vstore):
+    order, _ = add_order(vstore, merchant="flipkart", tag="flipkart_replacement_7", ref="VP-FK1")
+    compute_deadlines_for_order(vstore, order["id"], as_of="2027-01-10")
+    d = vstore.current_deadlines(order_id=order["id"])[0]
+    assert d["due_date"] == "2027-01-14" and d["policy_version_id"] == "flipkart:tag_flipkart_replacement_7@v1"
+    order2, _ = add_order(vstore, merchant="flipkart", tag="flipkart_refund_2", ref="VP-FK2")
+    compute_deadlines_for_order(vstore, order2["id"], as_of="2027-01-10")
+    d2 = vstore.current_deadlines(order_id=order2["id"])[0]
+    assert d2["due_date"] == "2027-01-09" and "tag_flipkart_refund_2" in d2["policy_version_id"]
+    assert "2 Days Refund Only" in json.loads(d2["rule_trace"])["citation"]
+    order3, _ = add_order(vstore, merchant="flipkart", tag="flipkart_service_centre_7", ref="VP-FK3")
+    compute_deadlines_for_order(vstore, order3["id"], as_of="2027-01-10")
+    d3 = vstore.current_deadlines(order_id=order3["id"])[0]
+    assert "Service Center Replacement/Repair only" in json.loads(d3["rule_trace"])["citation"]
+
+
+def test_verified_tag_outranks_synthetic_demo_rules(store):
+    """When both packs are loaded, a verified product-page tag rule (precedence 95) beats the demo category rule."""
+    rows = import_policy_pack(store, str(VERIFIED))
+    assert len(rows) == 13
+    order, _ = add_order(store, tag="amazon_returnable_30", ref="VP-MIX")
+    compute_deadlines_for_order(store, order["id"], as_of="2027-01-10")
+    d = store.current_deadlines(order_id=order["id"])[0]
+    assert d["policy_version_id"] == "amazon_in:tag_amazon_returnable_30@v1"
+    assert d["due_date"] == "2027-02-06"  # 30 days, not the demo's 7 days
+    # without a tag, the demo pack still resolves (explicitly synthetic) — verified pack alone abstains
+    order2, _ = add_order(store, tag=None, ref="VP-MIX-NOTAG")
+    compute_deadlines_for_order(store, order2["id"], as_of="2027-01-10")
+    d2 = store.current_deadlines(order_id=order2["id"])[0]
+    assert d2["policy_version_id"] == "amazon_in:audio_headphones@v2" and d2["due_date"] == "2027-01-17"
+
+
+def test_set_policy_tag_creates_then_supersedes_deadlines(vstore):
+    order, li = add_order(vstore, tag=None, ref="VP-SET")
+    compute_deadlines_for_order(vstore, order["id"], as_of="2027-01-10")
+    assert vstore.current_deadlines(order_id=order["id"]) == []
+    res = set_policy_tag(vstore, li["id"], "amazon_exchange_10", as_of="2027-01-10", actor="tester")
+    assert res["line_item"]["product_policy_tag"] == "amazon_exchange_10"
+    cur = {d["kind"]: d for d in vstore.current_deadlines(line_item_id=li["id"])}
+    assert cur["RETURN"]["due_date"] == "2027-01-17"  # Jan 7 + 10 days
+    assert cur["RETURN"]["policy_version_id"] == "amazon_in:tag_amazon_exchange_10@v1"
+    assert not [r for r in vstore.open_reviews("deadline") if r["entity_id"] == li["id"] and r["reason"] == "no_policy"]
+    first_id = cur["RETURN"]["id"]
+    vstore.execute(
+        "INSERT INTO reminders(id, deadline_version_id, line_item_id, kind, reminder_type, channel, due_at, state, attempts, idempotency_key, created_at) "
+        "VALUES ('rem_old', ?, ?, 'RETURN', 'T-3', 'email', '2027-01-14T09:00:00', 'pending', 0, 'k-old', '2027-01-10T00:00:00')",
+        (first_id, li["id"]),
+    )
+    res2 = set_policy_tag(vstore, li["id"], "amazon_returnable_30", as_of="2027-01-10", actor="tester")
+    cur2 = {d["kind"]: d for d in vstore.current_deadlines(line_item_id=li["id"])}
+    assert cur2["RETURN"]["due_date"] == "2027-02-06" and cur2["RETURN"]["version_seq"] == 2
+    assert cur2["RETURN"]["supersedes_id"] == first_id
+    old = vstore.get_deadline(first_id)
+    assert old["due_date"] == "2027-01-17" and old["policy_version_id"] == "amazon_in:tag_amazon_exchange_10@v1"
+    assert vstore.one("SELECT state FROM reminders WHERE id='rem_old'")["state"] == "cancelled"
+    actions = [a["action"] for a in vstore.audit_list(entity_id=li["id"])]
+    assert "line_item.policy_tag.set" in actions and "deadline.recomputed" in actions
+    with pytest.raises(ValueError):
+        set_policy_tag(vstore, "li_missing", "amazon_replacement_7", as_of="2027-01-10")
+    with pytest.raises(ValueError):
+        set_policy_tag(vstore, li["id"], "   ", as_of="2027-01-10")
+
+
+def test_verified_pack_cli_workflow(tmp_path):
+    db = tmp_path / "verified.db"
+    runner = CliRunner()
+    r = runner.invoke(cli, ["--db", str(db), "init", "--pack", str(VERIFIED)], catch_exceptions=False)
+    assert r.exit_code == 0 and "Imported 13 policy versions" in r.output
+    payload = {
+        "merchant": "amazon_in",
+        "order_ref": "VP-CLI-1",
+        "ordered_at": "2027-01-05",
+        "delivered_at": "2027-01-07",
+        "items": [
+            {
+                "name": "Sony WH-1000XM5 Wireless Headphones",
+                "category": "audio_headphones",
+                "seller_type": "marketplace",
+                "price": 24990,
+                "sku": "B09XS7JWHH",
+                "product_policy_tag": "amazon_replacement_7",
+            }
+        ],
+    }
+    pf = tmp_path / "p1.json"
+    pf.write_text(json.dumps(payload), encoding="utf-8")
+    r = runner.invoke(cli, ["--db", str(db), "purchase", "add", "--json", str(pf), "--as-of", "2027-01-10"], catch_exceptions=False)
+    assert r.exit_code == 0, r.output
+    assert "2027-01-14" in r.output and "amazon_in:tag_amazon_replacement_7@v1" in r.output
+
+    payload2 = {**payload, "order_ref": "VP-CLI-2", "items": [{k: v for k, v in payload["items"][0].items() if k != "product_policy_tag"}]}
+    pf2 = tmp_path / "p2.json"
+    pf2.write_text(json.dumps(payload2), encoding="utf-8")
+    r = runner.invoke(cli, ["--db", str(db), "purchase", "add", "--json", str(pf2), "--as-of", "2027-01-10"], catch_exceptions=False)
+    assert r.exit_code == 0 and "FLAGGED: no_policy" in r.output
+    s = Store(str(db))
+    li2 = s.scalar("SELECT id FROM line_items WHERE order_id=(SELECT id FROM orders WHERE order_ref='VP-CLI-2')")
+    s.close()
+    r = runner.invoke(
+        cli,
+        ["--db", str(db), "product", "set-policy-tag", "--line-item", li2, "--tag", "amazon_exchange_10", "--as-of", "2027-01-10"],
+        catch_exceptions=False,
+    )
+    assert r.exit_code == 0, r.output
+    assert "policy tag: amazon_exchange_10" in r.output and "2027-01-17" in r.output and "tag_amazon_exchange_10@v1" in r.output

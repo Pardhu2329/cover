@@ -1,10 +1,10 @@
 # Beta launch plan, pilot/holdout kit, and deferred Phase 4 queue
 
-**Status agreed 2026-12-30:** the reference implementation (`v0.1.0`, 129 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
+**Status agreed 2026-12-30:** the reference implementation (`v0.1.0`, 136 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
 
 ## What "beta" still needs (in order)
 
-1. **Verified public policy pack + `product_policy_tag` dimension** — see `docs/POLICY_VERIFICATION.md`. Real Amazon/Flipkart pages defer windows to the product page; do not launch a beta that shows deadlines from the synthetic demo pack as real. Until then, keep the demo pack explicitly labelled synthetic and use manual/user-confirmed tags.
+1. **Verified public policy pack + `product_policy_tag` dimension** — **done for Amazon.in (5 tags) + Flipkart (8 tags)** (`fixtures/policy_pack/verified_public.yaml`, migration v3, `cover product set-policy-tag`, see `docs/POLICY_VERIFICATION.md`). Residual: Myntra rendered FAQ snapshot + rules, seller/fulfilment replacement constraints as a dimension, explicit non-returnable state, snapshot refresh before 30-day TTL. Keep the synthetic demo pack explicitly labelled synthetic.
 2. **Product-page tag capture UX** — user enters/selects the product-page policy tag (e.g. "7 days replacement", "10 days returnable") or stores a product-page screenshot; resolver prefers it over category rules and abstains when missing.
 3. **Pilot/holdout kit** — consent text, anonymisation checklist, labelled manifest schema, evaluation runbook (below).
 4. **Beta packaging** — `v0.2.0-beta` version, changelog, install instructions, Docker build smoke (when Docker daemon available), optional private PyPI/wheel distribution.
@@ -24,7 +24,7 @@ Target: consented, anonymised invoices kept **out of parser tuning**; gate minim
 
 Pick in this order unless a job target says otherwise:
 
-1. **P2-13a** `product_policy_tag` + seller/fulfilment dimension + `verified_public.yaml` pack (unblocks honest beta).
+1. **P2-13 residual** — Myntra rendered FAQ snapshot + rules, seller/fulfilment dimension, explicit non-returnable state, refresh verified snapshots before TTL.
 2. **LLM fallback extraction** behind a strict JSON schema with prompt-injection defenses and deterministic cross-checks (P4-02).
 3. **OCR for paper bills** in the sandboxed worker (P4-01).
 4. **Live channel smoke tests** — SMTP, Telegram (already adapter-tested), IMAP with a real app password (P3-12, P4-03, P4-04).
