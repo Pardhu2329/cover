@@ -1,0 +1,105 @@
+"""Fetch public merchant policy pages and archive evidence (gzipped raw HTML + text + manifest).
+
+Run from project root:  python scripts/fetch_policy_evidence.py
+Outputs under verification/snapshots/:
+  <slug>.html.gz   raw bytes exactly as fetched (gzip)
+  <slug>.txt       cleaned visible text for human review/diffing
+  manifest.json    URL, status, title, bytes, sha256(raw), fetched_at, notes
+
+This only collects evidence for human verification. It never edits the policy
+pack or marks a rule as verified automatically.
+"""
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+import os
+import re
+from datetime import datetime, timezone
+
+import requests
+from bs4 import BeautifulSoup
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "verification", "snapshots")
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36",
+    "Accept-Language": "en-IN,en;q=0.9",
+}
+
+SOURCES = [
+    {
+        "slug": "amazon_in_returns_policy_202111910",
+        "url": "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910",
+        "merchant": "amazon_in",
+        "label": "Amazon.in Returns Policy",
+    },
+    {
+        "slug": "amazon_in_replacement_policy_202111750",
+        "url": "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111750",
+        "merchant": "amazon_in",
+        "label": "Amazon.in Replacement Policy",
+    },
+    {
+        "slug": "flipkart_returns_policy",
+        "url": "https://www.flipkart.com/pages/returnpolicy",
+        "merchant": "flipkart",
+        "label": "Flipkart Returns Policy",
+    },
+    {
+        "slug": "myntra_faqs",
+        "url": "https://www.myntra.com/faqs",
+        "merchant": "myntra",
+        "label": "Myntra FAQs (likely JS-rendered)",
+    },
+]
+
+
+def clean_text(html: str) -> str:
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(["script", "style", "noscript", "svg"]):
+        tag.decompose()
+    lines = [" ".join(ln.split()) for ln in soup.get_text("\n").splitlines()]
+    return "\n".join(ln for ln in lines if ln)
+
+
+def main() -> None:
+    os.makedirs(OUT, exist_ok=True)
+    manifest_path = os.path.join(OUT, "manifest.json")
+    manifest = {"note": "Public policy pages archived as review evidence only; not a verified policy pack.", "snapshots": []}
+    for src in SOURCES:
+        entry = {"slug": src["slug"], "url": src["url"], "merchant": src["merchant"], "label": src["label"]}
+        try:
+            resp = requests.get(src["url"], headers=HEADERS, timeout=25)
+            raw = resp.content
+            entry.update({"http_status": resp.status_code, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+            html = raw.decode(resp.encoding or "utf-8", errors="replace")
+            m = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
+            entry["title"] = " ".join(m.group(1).split()) if m else None
+            text = clean_text(html)
+            keywords = ("return", "replacement", "refund", "exchange", "days", "warranty")
+            low = text.lower()
+            entries_with_kw = sum(1 for ln in text.splitlines() if any(k in ln.lower() for k in keywords) and 12 < len(ln) < 700)
+            entry["text_lines"] = len(text.splitlines())
+            entry["keyword_lines"] = entries_with_kw
+            if entries_with_kw == 0:
+                entry["note"] = "No policy text found in static HTML (likely JS-rendered). Needs browser-rendered capture / manual review."
+            with gzip.open(os.path.join(OUT, src["slug"] + ".html.gz"), "wb") as fh:
+                fh.write(raw)
+            with open(os.path.join(OUT, src["slug"] + ".txt"), "w", encoding="utf-8") as fh:
+                fh.write(text + "\n")
+            entry["raw_gz"] = f"verification/snapshots/{src['slug']}.html.gz"
+            entry["text"] = f"verification/snapshots/{src['slug']}.txt"
+        except Exception as exc:  # noqa: BLE001
+            entry["error"] = f"{type(exc).__name__}: {exc}"
+        manifest["snapshots"].append(entry)
+        print(entry["slug"], entry.get("http_status"), entry.get("bytes"), "kw_lines=", entry.get("keyword_lines"), entry.get("note", ""))
+    manifest["fetched_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    with open(manifest_path, "w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, indent=2)
+    print("manifest:", manifest_path)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,63 @@
+{
+  "note": "Public policy pages archived as review evidence only; not a verified policy pack.",
+  "snapshots": [
+    {
+      "slug": "amazon_in_returns_policy_202111910",
+      "url": "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910",
+      "merchant": "amazon_in",
+      "label": "Amazon.in Returns Policy",
+      "http_status": 200,
+      "bytes": 355572,
+      "sha256": "9ae36ac1f88bae0cec4c3fc8f7283b19fb3e5095c6c5496a12466b1fcaedc962",
+      "title": "Amazon.in Returns Policy - Amazon Customer Service",
+      "text_lines": 453,
+      "keyword_lines": 136,
+      "raw_gz": "verification/snapshots/amazon_in_returns_policy_202111910.html.gz",
+      "text": "verification/snapshots/amazon_in_returns_policy_202111910.txt"
+    },
+    {
+      "slug": "amazon_in_replacement_policy_202111750",
+      "url": "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111750",
+      "merchant": "amazon_in",
+      "label": "Amazon.in Replacement Policy",
+      "http_status": 200,
+      "bytes": 327145,
+      "sha256": "eb3609e3faa1c075a6fb63d73285669e7f300078ee0d59aaaf31362a35bb3a0d",
+      "title": "Amazon.in Replacement Policy - Amazon Customer Service",
+      "text_lines": 271,
+      "keyword_lines": 43,
+      "raw_gz": "verification/snapshots/amazon_in_replacement_policy_202111750.html.gz",
+      "text": "verification/snapshots/amazon_in_replacement_policy_202111750.txt"
+    },
+    {
+      "slug": "flipkart_returns_policy",
+      "url": "https://www.flipkart.com/pages/returnpolicy",
+      "merchant": "flipkart",
+      "label": "Flipkart Returns Policy",
+      "http_status": 200,
+      "bytes": 270280,
+      "sha256": "34ff66b554b7908856d7f955137880cccf4aa916e9a0a8d40c8f96976434bdc2",
+      "title": "Returnpolicy Store Online - Buy Returnpolicy Online at Best Price in India | Flipkart.com",
+      "text_lines": 263,
+      "keyword_lines": 80,
+      "raw_gz": "verification/snapshots/flipkart_returns_policy.html.gz",
+      "text": "verification/snapshots/flipkart_returns_policy.txt"
+    },
+    {
+      "slug": "myntra_faqs",
+      "url": "https://www.myntra.com/faqs",
+      "merchant": "myntra",
+      "label": "Myntra FAQs (likely JS-rendered)",
+      "http_status": 200,
+      "bytes": 433497,
+      "sha256": "86d8b2318ed73e9fed0d0a413255a419f53519bb1a81d4f7da1e3d1367189bad",
+      "title": "FAQS",
+      "text_lines": 436,
+      "keyword_lines": 0,
+      "note": "No policy text found in static HTML (likely JS-rendered). Needs browser-rendered capture / manual review.",
+      "raw_gz": "verification/snapshots/myntra_faqs.html.gz",
+      "text": "verification/snapshots/myntra_faqs.txt"
+    }
+  ],
+  "fetched_at": "2026-12-30T04:35:38+00:00"
+}

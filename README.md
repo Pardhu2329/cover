@@ -241,6 +241,8 @@ The adversarial questions (30 + 20) and answers live in [`docs/DESIGN_QA.md`](do
 - [`reports/calibration.json`](reports/calibration.json) — calibration artifact (preview: `usable_for_auto_accept=false` until real holdout n≥300)
 - [`docs/screenshots/`](docs/screenshots) — dashboard, review queue, deadline detail, policy library (+ `demo.gif`)
 - [`docs/POLICY_PACKS.md`](docs/POLICY_PACKS.md) — policy-pack schema, evidence rules, contribution workflow & `cover policy validate` checks
+- [`docs/POLICY_VERIFICATION.md`](docs/POLICY_VERIFICATION.md) — live review of Amazon.in / Flipkart / Myntra policy pages (2026-12-30) + what a verified pack needs
+- [`docs/BETA_PLAN.md`](docs/BETA_PLAN.md) — beta checklist, pilot/holdout kit, deferred Phase 4 queue, Go-allowance guardrails
 
 ## License
 

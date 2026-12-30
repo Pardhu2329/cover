@@ -120,6 +120,18 @@ Suite after session 3: **129 tests pass** across 16 test modules. Remaining gaps
 
 ---
 
+## 2026-12-30 — Session 4: live policy verification review (P2-13 in progress, docs/evidence only)
+
+| ID | Item | Evidence |
+|---|---|---|
+| P2-13 (review) | Fetched and archived live public policy pages (browser UA, HTTP 200): Amazon.in Returns Policy (nodeId 202111910), Amazon.in Replacement Policy (202111750), Flipkart Returns Policy; `scripts/fetch_policy_evidence.py` writes gzipped raw bytes + visible text + manifest (URL, bytes, sha256, fetched_at, keyword-line counts). Myntra `/faqs` static HTML is a JS shell (0 policy-keyword lines) → no rule claimed | `verification/snapshots/` (`.html.gz`, `.txt`, `manifest.json`), `scripts/fetch_policy_evidence.py` |
+| P2-13 (findings) | Findings recorded with quotes: Amazon & Flipkart defer return window/action to the **product display page** ("the returns/replacement policy provided on the product page shall prevail"); policy-type tags (7/10-day replacement, 10/30-day returnable, 10-day exchange, service-centre/brand replacement, non-returnable); replacement only if same seller + exact item in stock, else refund; fulfilment/seller constraints; installation/account-history/international caveats. Synthetic demo pack unchanged and explicitly unverified | `docs/POLICY_VERIFICATION.md` |
+| Beta/Phase-4 plan | `docs/BETA_PLAN.md`: beta prerequisites (P2-13a `product_policy_tag` + fulfilment dimension + verified pack, pilot/holdout kit, beta packaging, privacy note), holdout/pilot kit, deferred Phase 4 queue to start after Go monthly reset (Jan 1, 2027) / top-up, billing guardrails | `docs/BETA_PLAN.md` |
+
+Suite unchanged: **129 tests pass** (no code/behaviour changes in this session). Next code work after Go reset: **P2-13a** (schema dimension + verified pack), then P2-11/P2-12, live channel smoke tests, and Phase 4 queue.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

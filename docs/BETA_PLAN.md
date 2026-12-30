@@ -1,0 +1,38 @@
+# Beta launch plan, pilot/holdout kit, and deferred Phase 4 queue
+
+**Status agreed 2026-12-30:** the reference implementation (`v0.1.0`, 129 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
+
+## What "beta" still needs (in order)
+
+1. **Verified public policy pack + `product_policy_tag` dimension** — see `docs/POLICY_VERIFICATION.md`. Real Amazon/Flipkart pages defer windows to the product page; do not launch a beta that shows deadlines from the synthetic demo pack as real. Until then, keep the demo pack explicitly labelled synthetic and use manual/user-confirmed tags.
+2. **Product-page tag capture UX** — user enters/selects the product-page policy tag (e.g. "7 days replacement", "10 days returnable") or stores a product-page screenshot; resolver prefers it over category rules and abstains when missing.
+3. **Pilot/holdout kit** — consent text, anonymisation checklist, labelled manifest schema, evaluation runbook (below).
+4. **Beta packaging** — `v0.2.0-beta` version, changelog, install instructions, Docker build smoke (when Docker daemon available), optional private PyPI/wheel distribution.
+5. **Privacy note** — local-first DB + `documents/` archive; no telemetry; how to export/delete; no auth on local web UI.
+
+## Holdout corpus kit (for when real receipts exist)
+
+Target: consented, anonymised invoices kept **out of parser tuning**; gate minimums are ≥ 300 per field segment / ≥ 200 for policy resolution, but even 20–50 gives honest directional numbers.
+
+- **Consent:** explicit opt-in from the receipt owner; purpose limited to accuracy evaluation; right to withdraw/delete; do not donate third-party personal data.
+- **Anonymise:** remove/black out name, address, phone, email, last-4 card, GSTIN, order-tracking links, QR codes; keep merchant, dates, amounts, line item names, SKUs, invoice/order IDs if needed (pseudonymise IDs consistently).
+- **Layout:** `fixtures/eval_corpus/docs/<file>` + `fixtures/eval_corpus/manifest.json` entries with `file`, `expected.outcome` (`auto`/`flagged`), fields (`merchant`, `order_id`, `ordered_at`, `delivered_at`, `total_cents`, `line_items[...]`), optional `deadlines` expectations.
+- **Run:** `cover eval --corpus path/to/holdout --out reports/holdout --as-of YYYY-MM-DD`; publish the generated report and calibration artifact (`usable_for_auto_accept` only flips true at n ≥ 300, 0 silent errors, ≥ 99% observed accuracy).
+- **Pilot metrics:** confirmed saves vs self-reported prevented misses (never merged), missed-deadline incidents, review-queue rate, user overrides and reasons, time saved.
+
+## Deferred Phase 4 queue (start after Go reset / top-up)
+
+Pick in this order unless a job target says otherwise:
+
+1. **P2-13a** `product_policy_tag` + seller/fulfilment dimension + `verified_public.yaml` pack (unblocks honest beta).
+2. **LLM fallback extraction** behind a strict JSON schema with prompt-injection defenses and deterministic cross-checks (P4-02).
+3. **OCR for paper bills** in the sandboxed worker (P4-01).
+4. **Live channel smoke tests** — SMTP, Telegram (already adapter-tested), IMAP with a real app password (P3-12, P4-03, P4-04).
+5. **Hosted mode skeleton** — auth + Postgres adapter behind the repository layer (P4-05) if beta users need multi-device/web access.
+6. **Multi-device sync, WhatsApp, serial lookup adapters, checkout-snapshot extension, OS-level sandbox** (P4-06, P4-04, P4-07, P4-10, P4-11).
+
+## Billing guardrails for the next session
+
+- Go plan: 5-hour / weekly / monthly windows with resets; `Credits $0.00` is the pay-as-you-go wallet, separate from Go allowance.
+- Keep work within Go allowance; when a window runs out, either wait for the reset (monthly renews Jan 1, 2027) or add credits + enable "Use balance"/auto-recharge.
+- Prefer small, scoped prompts for Phase 4 features and commit after each verified step so an allowance cut-off never loses work.
