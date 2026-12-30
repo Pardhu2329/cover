@@ -71,6 +71,12 @@ SOURCES = [
         "merchant": "jiomart",
         "label": "JioMart Return & Refund Policy (client-rendered)",
     },
+    {
+        "slug": "bajaj_electronics_policy",
+        "url": "https://www.bajajelectronics.com/privacy-policy",
+        "merchant": "bajajelectronics",
+        "label": "Bajaj Electronics policies page (Refund, Return & Replacement sections live under /privacy-policy)",
+    },
 ]
 
 
@@ -85,6 +91,13 @@ RENDERED = [
         "merchant": "paiinternational",
         "label": "Pai International Return Policy (browser-rendered DOM)",
         "file": "paiinternational_return_policy_rendered.html",
+    },
+    {
+        "slug": "reliancedigital_cancellation_return_rendered",
+        "url": "https://www.reliancedigital.in/c/cancellation-and-return-policy",
+        "merchant": "reliancedigital",
+        "label": "Reliance Digital Cancellation and Return Policy (browser-rendered DOM)",
+        "file": "reliancedigital_cancellation_return_rendered.html",
     },
 ]
 

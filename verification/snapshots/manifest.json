@@ -114,6 +114,36 @@
       "note": "Browser-rendered DOM (headless Chrome/Playwright); static requests fetch returns a JS shell. Evidence only.",
       "rendered_html": "verification/snapshots/paiinternational_return_policy_rendered.html",
       "text": "verification/snapshots/paiinternational_return_policy_rendered.txt"
+    },
+    {
+      "slug": "bajaj_electronics_policy",
+      "url": "https://www.bajajelectronics.com/privacy-policy",
+      "merchant": "bajajelectronics",
+      "label": "Bajaj Electronics policies page (Refund, Return & Replacement sections live under /privacy-policy)",
+      "http_status": 200,
+      "bytes": 109441,
+      "sha256": "5943a50bf8962c1a9aa72299b4317d09bff7dd581a37fc6feccbbe383e5a9fb7",
+      "title": "Bajaj Electronics",
+      "text_lines": 476,
+      "keyword_lines": 72,
+      "note": "Footer 'Privacy Policy' link hosts the Refund, Return Policy, Replacement and Terms sections; scripted GET returned full static HTML.",
+      "raw_gz": "verification/snapshots/bajaj_electronics_policy.html.gz",
+      "text": "verification/snapshots/bajaj_electronics_policy.txt"
+    },
+    {
+      "slug": "reliancedigital_cancellation_return_rendered",
+      "url": "https://www.reliancedigital.in/c/cancellation-and-return-policy",
+      "merchant": "reliancedigital",
+      "label": "Reliance Digital Cancellation and Return Policy (browser-rendered DOM)",
+      "http_status": null,
+      "bytes": 148925,
+      "sha256": "ae78d700d07b6b72bd82eca2b015c8d515627a5569e0cf0e7ed3b28c43d4d4c4",
+      "title": "Cancellation and Return Policy",
+      "text_lines": 160,
+      "keyword_lines": 38,
+      "note": "Browser-rendered DOM (headless Chrome/Playwright): earlier scripted fetch hit /return-policy shell/403. Evidence only.",
+      "rendered_html": "verification/snapshots/reliancedigital_cancellation_return_rendered.html",
+      "text": "verification/snapshots/reliancedigital_cancellation_return_rendered.txt"
     }
   ],
   "fetched_at": "2026-12-30T05:07:57+00:00"

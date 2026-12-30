@@ -27,7 +27,7 @@ VERIFIED = FIXTURES / "policy_pack" / "verified_public.yaml"
 def vstore():
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 20
+    assert len(rows) == 22
     yield s
     s.close()
 
@@ -42,17 +42,19 @@ def add_order(store, *, tag=None, merchant="amazon_in", ordered="2027-01-05", de
 
 def test_verified_pack_validates_cleanly():
     r = validate_policy_pack(str(VERIFIED))
-    assert r["ok"] is True and r["policies"] == 20 and r["versions"] == 20
+    assert r["ok"] is True and r["policies"] == 22 and r["versions"] == 22
     assert r["errors"] == [] and r["warnings"] == []
     # imported policy versions carry archived snapshot hashes; 19 are product-page tagged
-    # rules and 1 is Pai International's merchant-wide damaged/DOA rule (tag '*').
+    # rules and 3 are merchant-wide rules (Pai International, Reliance Digital,
+    # Bajaj Electronics) with tag '*'.
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 20
+    assert len(rows) == 22
     tagged = [r for r in rows if r["product_policy_tag"] != "*"]
     generic = [r for r in rows if r["product_policy_tag"] == "*"]
-    assert len(tagged) == 19 and len(generic) == 1
-    assert generic[0]["merchant"] == "paiinternational" and generic[0]["precedence"] == 95
+    assert len(tagged) == 19 and len(generic) == 3
+    assert {r["merchant"] for r in generic} == {"paiinternational", "reliancedigital", "bajajelectronics"}
+    assert all(r["precedence"] == 95 for r in generic)
     assert all(r["snapshot_sha256"] for r in rows)
     # no warranty durations are asserted by these return-policy pages
     assert all(r["warranty_months"] is None for r in rows)
@@ -184,10 +186,51 @@ def test_pai_international_merchant_wide_verified_rule(vstore):
     assert r2["status"] == STATUS_UNRESOLVED and r2["reason"] == "no_policy"
 
 
+def test_reliance_digital_and_bajaj_electronics_merchant_wide_rules(vstore):
+    """Telugu-states electronics chains: 5-day Reliance Digital / 7-day Bajaj Electronics windows, no tag needed."""
+    # Reliance Digital: delivered Jan 7 + 5 days = Jan 12.
+    order, _ = add_order(vstore, merchant="reliancedigital", tag=None, ref="VP-RD1", name="LG 55 inch TV", category="television")
+    res = compute_deadlines_for_order(vstore, order["id"], as_of="2027-01-10")
+    assert len(res["deadlines"]) == 1 and res["issues"] == []
+    d = res["deadlines"][0]
+    assert d["kind"] == "RETURN" and d["due_date"] == "2027-01-12" and d["status"] == "RESOLVED"
+    assert d["policy_version_id"] == "reliancedigital:general_return_5d@v1"
+    tr = json.loads(d["rule_trace"])
+    assert "within 5 (five) days from date of delivery" in tr["citation"]
+    assert tr["source_url"] == "https://www.reliancedigital.in/c/cancellation-and-return-policy"
+    assert tr["snapshot_sha256"] and tr["facts"]["product_policy_tag"] is None
+
+    # Bajaj Electronics: delivered Jan 7 + 7 days = Jan 14.
+    order2, _ = add_order(vstore, merchant="bajajelectronics", tag=None, ref="VP-BE1", name="Samsung 1.5 Ton Split AC", category="appliances")
+    res2 = compute_deadlines_for_order(vstore, order2["id"], as_of="2027-01-10")
+    assert len(res2["deadlines"]) == 1 and res2["issues"] == []
+    d2 = res2["deadlines"][0]
+    assert d2["kind"] == "RETURN" and d2["due_date"] == "2027-01-14" and d2["status"] == "RESOLVED"
+    assert d2["policy_version_id"] == "bajajelectronics:general_replacement_7d@v1"
+    tr2 = json.loads(d2["rule_trace"])
+    assert "seven (07) days from the date of delivery" in tr2["citation"]
+    assert tr2["source_url"] == "https://www.bajajelectronics.com/privacy-policy"
+    assert tr2["snapshot_sha256"] and tr2["facts"]["product_policy_tag"] is None
+
+    # Both resolve without a product_policy_tag fact (wildcard merchant-wide rules).
+    facts = {
+        "merchant": "reliancedigital",
+        "category": "television",
+        "seller_type": "marketplace",
+        "channel": "online",
+        "region": "IN",
+        "promo_tag": None,
+        "product_policy_tag": None,
+        "pin_date": "2027-01-05",
+    }
+    assert resolve_policy(vstore, facts, as_of="2027-01-10")["status"] == STATUS_RESOLVED
+    assert resolve_policy(vstore, {**facts, "merchant": "bajajelectronics"}, as_of="2027-01-10")["status"] == STATUS_RESOLVED
+
+
 def test_verified_tag_outranks_synthetic_demo_rules(store):
     """When both packs are loaded, a verified product-page tag rule (precedence 95) beats the demo category rule."""
     rows = import_policy_pack(store, str(VERIFIED))
-    assert len(rows) == 20
+    assert len(rows) == 22
     order, _ = add_order(store, tag="amazon_returnable_30", ref="VP-MIX")
     compute_deadlines_for_order(store, order["id"], as_of="2027-01-10")
     d = store.current_deadlines(order_id=order["id"])[0]
@@ -235,7 +278,7 @@ def test_verified_pack_cli_workflow(tmp_path):
     db = tmp_path / "verified.db"
     runner = CliRunner()
     r = runner.invoke(cli, ["--db", str(db), "init", "--pack", str(VERIFIED)], catch_exceptions=False)
-    assert r.exit_code == 0 and "Imported 20 policy versions" in r.output
+    assert r.exit_code == 0 and "Imported 22 policy versions" in r.output
     payload = {
         "merchant": "amazon_in",
         "order_ref": "VP-CLI-1",

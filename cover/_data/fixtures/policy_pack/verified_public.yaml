@@ -34,6 +34,14 @@
 #               damaged-on-delivery / dead-on-arrival items, initiated within 4 days
 #               of delivery and before brand demo/installation is completed. NOT a
 #               change-of-mind return right (see docs/POLICY_VERIFICATION.md).
+#   Reliance Digital  : reliancedigital:general_return_5d — 5-day return/replacement
+#               window from delivery for damaged / defective / DOA / missing / wrong
+#               items (physical damage or missing parts must be reported within 24h;
+#               non-returnable category exclusions apply — see docs).
+#   Bajaj Electronics : bajajelectronics:general_replacement_7d — 7-day exchange/
+#               replacement window from delivery for defective / damaged / DOA / wrong
+#               items; demo/installation products also have a 7-day window from
+#               demo/installation (delivery anchor below is conservative).
 # (Non-returnable product-page tags are intentionally not encoded as deadlines.)
 pack_version: 1
 policies:
@@ -362,5 +370,48 @@ policies:
         source_url: "https://www.paiinternational.in/return-policy"
         citation: "Customers must initiate a return within 4 days of delivery. Return requests must be made before the demo or installation is completed by the brand's service team. Once demo/installation is done and acknowledged by the customer, returns will not be accepted unless there is a manufacturing defect."
         snapshot_path: ../policy_snapshots/verified/paiinternational_return_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ Reliance Digital (electronics; Telugu states stores)
+  # Merchant-wide verified rule (no product_policy_tag): 5-day return/replacement
+  # window from delivery for damaged / defective / DOA / missing / wrong items.
+  # Physical damage or missing parts must be reported within 24h; mobiles/tablets/
+  # laptops must not be activated; several categories are non-returnable unless
+  # defective/damaged; refunds are conditional (e.g. replacement unavailable).
+  # Change-of-mind is NOT a return reason (only cancellation before Out for Delivery).
+  - key: reliancedigital:general_return_5d
+    merchant: reliancedigital
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 5
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.reliancedigital.in/c/cancellation-and-return-policy"
+        citation: "You may initiate the request for return of the Product within 5 (five) days from date of delivery (Return Period) if:"
+        snapshot_path: ../policy_snapshots/verified/reliancedigital_cancellation_return.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ Bajaj Electronics (Telugu-states electronics chain)
+  # Merchant-wide verified rule (no product_policy_tag): 7-day exchange/replacement
+  # from delivery for defective / damaged / DOA / wrong items. Products requiring
+  # demo/installation also have seven days from demo/installation when the defect is
+  # discovered there; the delivery-date anchor encoded here is the earlier/conservative
+  # date. Store pick-up / COD / non-replaceable lists are documented caveats.
+  - key: bajajelectronics:general_replacement_7d
+    merchant: bajajelectronics
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.bajajelectronics.com/privacy-policy"
+        citation: "In case the Product is found having certain defect(s) immediately after delivery of the same, User can request for exchange/ replacement of the Product any time after delivery of the Product but not later than seven (07) days from the date of delivery of the Product (which do not require any demo/installation) or seven (07)days from date of demo/installation (if manufacturing/working defect is discovered at the time of demo/installation for those Products which require demo/installation), by placing 'Exchange'/ 'Replacement Request' on the Website or by registering a call on Company’s 24 hours Bajaj Electronics Customer Care."
+        snapshot_path: ../policy_snapshots/verified/bajaj_electronics_policy.html
         verified_on: "2026-12-30"
         ttl_days: 30

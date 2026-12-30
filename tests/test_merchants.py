@@ -81,13 +81,22 @@ def test_registry_seeds_tier1_and_all_tier2(empty_store):
     import_policy_pack(vstore, str(VERIFIED))
     vrows = list_merchants(vstore)
     verified = {m["slug"]: m["rule_count"] for m in vrows if m["verified"]}
-    assert verified == {"amazon_in": 5, "flipkart": 8, "bigbasket": 2, "blinkit": 4, "paiinternational": 1}
-    pai = [m for m in vrows if m["slug"] == "paiinternational"][0]
-    assert pai["tag_count"] == 0 and pai["rule_count"] == 1 and pai["verified"] is True
+    assert verified == {
+        "amazon_in": 5,
+        "flipkart": 8,
+        "bigbasket": 2,
+        "blinkit": 4,
+        "paiinternational": 1,
+        "reliancedigital": 1,
+        "bajajelectronics": 1,
+    }
+    for slug in ("paiinternational", "reliancedigital", "bajajelectronics"):
+        m = [x for x in vrows if x["slug"] == slug][0]
+        assert m["tag_count"] == 0 and m["rule_count"] == 1 and m["verified"] is True
     assert [m for m in vrows if m["slug"] == "myntra"][0]["verified"] is False
     assert len(vrows) == 27
     vs = coverage_summary(vstore)
-    assert vs["verified_merchants"] == 5 and vs["pending_merchants"] == 22
+    assert vs["verified_merchants"] == 7 and vs["pending_merchants"] == 20
     # Aliases + registry names resolve to slugs
     assert resolve_slug(vstore, "Amazon") == "amazon_in"
     assert resolve_slug(vstore, "Myntra") == "myntra"
