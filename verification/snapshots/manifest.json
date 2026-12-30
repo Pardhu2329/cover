@@ -203,6 +203,51 @@
       "note": "Product page browser-rendered DOM (headless Chrome/Playwright); product-page descriptor is the authoritative Myntra return/exchange period per Myntra FAQ. Evidence sample, not a universal rule.",
       "rendered_html": "verification/snapshots/myntra_product_beauty_exchange14_rendered.html",
       "text": "verification/snapshots/myntra_product_beauty_exchange14_rendered.txt"
+    },
+    {
+      "slug": "myntra_product_bedsheet_return14_rendered",
+      "url": "https://www.myntra.com/bedsheets/stoa+paris/stoa-paris-champagne-300-tc-ultrasatin-king-fitted-bedsheet-with-2-pillow-covers/24720276/buy",
+      "merchant": "myntra",
+      "label": "Myntra product page \u2014 14-day returns/exchanges descriptor (sample: Stoa Paris bedsheet)",
+      "http_status": null,
+      "bytes": 556329,
+      "sha256": "ecc673bdd0301f6c09e20196d0562f68c9f8568f5788a76bc7b2d3dbd9b114d4",
+      "title": "Buy Stoa Paris Champagne 300 TC UltraSatin King Fitted Bedsheet With 2 Pillow Covers - Bedsheets for Unisex 24720276 | Myntra",
+      "text_lines": 1099,
+      "keyword_lines": 3,
+      "note": "Browser-rendered DOM (headless Chrome/Playwright); evidence snapshot. Product-page descriptor is the authoritative Myntra return/exchange period per Myntra FAQ; sample, not a universal rule.",
+      "rendered_html": "verification/snapshots/myntra_product_bedsheet_return14_rendered.html",
+      "text": "verification/snapshots/myntra_product_bedsheet_return14_rendered.txt"
+    },
+    {
+      "slug": "myntra_product_makeup_exchange7_rendered",
+      "url": "https://www.myntra.com/lipstick/maybelline/maybelline-new-york-superstay-matte-ink-matte-liquid-lipstick-5ml---charmer/36086449/buy",
+      "merchant": "myntra",
+      "label": "Myntra product page \u2014 7-day exchange-only descriptor (sample: Maybelline lipstick)",
+      "http_status": null,
+      "bytes": 558907,
+      "sha256": "89cc21df1acb7916c3a54a4f62b5126700a777b170ed4a3a8d5e3f68beed2231",
+      "title": "Buy Maybelline New York Superstay Matte Ink Matte Liquid Lipstick 5ml Charmer - Lipstick for Women 36086449 | Myntra",
+      "text_lines": 1068,
+      "keyword_lines": 5,
+      "note": "Browser-rendered DOM (headless Chrome/Playwright); evidence snapshot. Product-page descriptor is the authoritative Myntra return/exchange period per Myntra FAQ; sample, not a universal rule.",
+      "rendered_html": "verification/snapshots/myntra_product_makeup_exchange7_rendered.html",
+      "text": "verification/snapshots/myntra_product_makeup_exchange7_rendered.txt"
+    },
+    {
+      "slug": "croma_cancellation_return_rendered",
+      "url": "https://www.croma.com/cancellation-and-return",
+      "merchant": "croma",
+      "label": "Croma Cancellation & Return Policies (browser-rendered DOM)",
+      "http_status": null,
+      "bytes": 645560,
+      "sha256": "6aa84447b7915e27fdb84958fefe65da53c590fe49fc18f669d6edbfc87aa35c",
+      "title": "Croma Cancellation & Return Policies| Croma",
+      "text_lines": 303,
+      "keyword_lines": 127,
+      "note": "Browser-rendered DOM (headless Chrome/Playwright); evidence snapshot. Croma page renders its policy sections client-side; text captured from rendered DOM (some content in accordion markup). Embedded third-party API keys were redacted before archiving (REDACTED_SECRET_* placeholders); text and citation unchanged.",
+      "rendered_html": "verification/snapshots/croma_cancellation_return_rendered.html",
+      "text": "verification/snapshots/croma_cancellation_return_rendered.txt"
     }
   ],
   "fetched_at": "2026-12-30T05:07:57+00:00"

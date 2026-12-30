@@ -1,0 +1,390 @@
+# COVER — what it is and why every choice was made (plain-language explainer)
+
+> **Read this when you need to explain COVER to anyone** — a friend, a beta tester, a developer, an investor, or a skeptic. Every section answers a "what?" or a "why this instead of that?" in plain words. Short quotable answers are at the end.
+
+**30-second answer:** COVER is a local-first, evidence-backed reminder tool for online shopping. Send it an invoice or order email; it works out the **return / replacement / warranty deadline** from the merchant's actual policy (with a citation and an archived snapshot), reminds you before the deadline closes, and assembles a claim evidence packet if something fails. If the merchant or product-page policy isn't verified, it **says so and abstains** — it never guesses a date.
+
+---
+
+## 1. What the project is about
+
+**Name:** **C**overage **O**bligations, **V**ersioned **E**vidence & **R**eminders.
+**Tagline:** *Know your coverage. Prove your claim. Beat the deadline.*
+
+### The problem it solves
+1. Online shoppers in India (especially in Telangana & Andhra Pradesh) buy phones, electronics, clothes, appliances and groceries across many apps — Amazon.in, Flipkart, Myntra, BigBasket, Blinkit, Reliance Digital, Bajaj Electronics, Pai International, DMart Ready, Vijay Sales, etc.
+2. Return/replacement windows are short (often 2–10 days) and **different for every merchant and every product page**. Policies also change. People miss the window and lose money.
+3. When a product fails, the claim depends on **when you reported it and which clause applies** — having a quoted policy, snapshot and a deadline makes the claim stronger.
+4. Warranty / extended-warranty / protection plans are buried in invoices and PDFs, and overlapping coverage is confusing (manufacturer vs seller vs plan).
+5. Most tools either guess a generic "7-day return" or ask you to trust a chatbot. COVER's answer is: **show the evidence or admit it doesn't know.**
+
+### What COVER does (the flow)
+```
+Invoice / email / PDF / manual JSON
+        │  deterministic parsers (no LLM) + sandboxed PDF text extraction
+        ▼
+Order + Line item + Delivery date + Invoice date + Documents   (SQLite, local file)
+        │  policy resolver (versioned policy pack + your product-page tag)
+        ▼
+Deadline Version  (RETURN / REPLACEMENT / WARRANTY; due date, status, rule trace, citation, snapshot hash)
+        │
+        ├─► Reminders (T-3 days / T-1 day / due day; .ics calendar, outbox, SMTP/Telegram adapters)
+        ├─► Claim evidence packet (PDF with original invoice unchanged + plan docs + SHA-256 manifest + email draft + appeal draft)
+        ├─► Local web UI / CLI (dashboard, review queue, policy library, audit trail, merchants directory, waitlist pages)
+        └─► Review queue whenever anything is uncertain (abstain, don't guess)
+```
+Real example: an Amazon.in order delivered **2027-01-07** whose product page says *"7 days Replacement only"* → tag `amazon_replacement_7` → **RETURN deadline 2027-01-14 [RESOLVED]**, trace cites *"This item is eligible for free replacement, within 7/ 10 days of delivery…"* from the archived Amazon page.
+
+### What COVER explicitly refuses to do
+- It does **not** invent a deadline when the merchant policy or product-page tag is unknown → it abstains (`no_policy`, review item, no due date).
+- It does **not** turn "non-returnable" into a 0-day deadline → it records **`NON_RETURNABLE`** (no due date, no reminder).
+- It does **not** silently assume a missing date → it marks the deadline **`NEEDS_CONFIRMATION`** and shows the estimate note.
+- It does **not** ask for OTPs, UPI PINs, card numbers, CVV or passwords; local-first storage, no telemetry.
+- It does **not** claim real-world accuracy or claim-approval impact that hasn't been measured (synthetic evaluation + gates `insufficient_sample`).
+
+### Who it is for right now
+The **Telugu-community beta** (Telangana & Andhra Pradesh) — operator-assisted first: users share invoices/screenshots over WhatsApp/Telegram; the operator runs COVER locally, sets the product-page tag from the user's screenshot, and sends reminders. Full market brief: `docs/MARKET_TELUGU.md`; launch kit: `docs/BETA_TELUGU_LAUNCH.md`; shareable page: `docs/beta/index.html`.
+
+### What exists today (honest snapshot)
+| Thing | Status |
+|---|---|
+| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **152 tests** across 18 modules, 5 scripted demos pass |
+| Verified public policy pack (`fixtures/policy_pack/verified_public.yaml`) | **29 cited rules** across **11 verified merchants**; 16 Tier-2 apps pending in the directory; snapshots in `fixtures/policy_snapshots/verified/` |
+| Demo pack (`fixtures/policy_pack/core.yaml`) | **Synthetic** — only for deterministic tests/eval/demos; never mix into a real DB |
+| Real receipts / real-user pilot / claim-impact study | **Not collected yet** (user has no receipts; beta not run yet) |
+| Live SMTP / Telegram / IMAP / WhatsApp / OCR / hosted login | **Not exercised / not built** (adapters exist for SMTP/Telegram/IMAP and are fake-tested; OCR/WhatsApp/hosted are deferred Phase 4) |
+
+---
+
+## 2. The single principle behind every decision: "No silent guessing"
+
+Every design choice in COVER comes from one rule: **when the tool cannot back a number with verified evidence, it must say "I don't know" instead of producing a plausible-looking date.** This is called **abstention**.
+
+| Situation | What COVER does | Why |
+|---|---|---|
+| Verified merchant + matching product-page tag | `RESOLVED` deadline with rule trace, citation, source URL, snapshot hash, verified date | Evidence supports the date |
+| Verified merchant, **no tag** set | `UNRESOLVED` (`no_policy`) → review item, **no deadline** | Amazon/Flipkart pages say the product-page policy prevails; without the tag a generic window would be a guess |
+| Tag not in the verified vocabulary | `UNRESOLVED` (`no_policy`) | Never pick the "nearest" tag (7 vs 10 vs 30 days is a real difference) |
+| Merchant has no verified policy | `no_policy` review item + the review card links to a **request/wait page** (orange/red until added) | Missing coverage is shown as a waitlist request, not a fake fallback |
+| Policy is **stale** (older than `verified_on + ttl_days`) | `UNRESOLVED` (`policy_stale`), review item, no deadline | A page that hasn't been re-checked recently isn't trusted silently; re-verify snapshots before TTL (30 days here) |
+| Two policies tie at the same specificity with different rules | `CONFLICT`; shows **earliest** due date conservatively and a review item | Missing a deadline costs more than an early reminder; a human verifies |
+| A fact needed for a more specific rule is missing (category, tag, seller, etc.) | `NEEDS_CONFIRMATION` with a conservative general rule; review item | Honest uncertainty instead of pretending the general rule is exact |
+| Delivery date missing | Estimate from order date, status `NEEDS_CONFIRMATION`, note "anchor estimated…", review item | Conservative early reminder + explicit flag |
+| Invoice date missing (for invoice-anchored rules, e.g. DMart Ready) | Estimate from order date, flagged `invoice_date_missing_estimated`, review item | Same principle at the invoice anchor |
+| Policy explicitly says **non-returnable** (e.g. Vijay Sales after delivery) | Versioned `RETURN` record with **`due_date = NULL`, status `NON_RETURNABLE`**, no reminder, no review | "No return window" is a real answer, not a 0-day deadline and not "no policy" |
+| Extraction confidence low / layout unknown / unsafe PDF | Review item (`category_unknown`, `unsupported_merchant`, `no_line_items_extracted`, `unsafe_document`…) | Human decides; never silently parse junk |
+
+The **review queue** is therefore a feature, not an error bin. `cover reviews`, web `/reviews`.
+
+---
+
+## 3. Why this data model
+
+### The entities (what is stored)
+| Entity | What it means | Why it exists |
+|---|---|---|
+| `orders` | Merchant, order ref, invoice no, order date, **invoice date**, total | One purchase; invoice date was added (schema v5) for pages that say "from the date of the invoice" |
+| `line_items` | One product line: name, category, seller type, price, SKU/GTIN/model/serial, **product_policy_tag** | Deadlines are **per item**, not per order — one invoice can mix a phone (7-day) and a fridge (10-day) |
+| `delivery_events` | Append-only delivery signals with source (`email`, `carrier`, `invoice`, `merchant`, `user`), confirmed flag | Delivery date is the anchor for most return windows; conflicts kept, never overwritten |
+| `documents` | SHA-256 of every email/PDF, original bytes archived byte-for-byte under `documents/` | Evidence for claims; dedupe; reproducibility |
+| `policy_versions` | Immutable policy rows: dimensions, rules (`return_days`, `return_type`, `replacement_days`, `warranty_months`, `start_anchor`), `precedence`, `product_policy_tag`, `effective_from`, citation, source URL, snapshot path/hash, `verified_on`, `ttl_days` | Policy-as-data with evidence and freshness |
+| `deadline_versions` | Append-only computed deadline versions: kind, due date, status, policy version used, confidence, `basis`, **`rule_trace` JSON**, version sequence, `supersedes_id`, notice | Every number is a decision record; history is never edited |
+| `current_deadlines` (view) | Newest version per line item + kind | "Current" is derived, not updated in place |
+| `entitlements` | Manufacturer / seller / extended / ADP / paid-plan coverage with term, scope, exclusions, clause, document | Warranty/plan tracking separate from return windows |
+| `claims` | Claim packet state, incident, eligibility, packet paths, outcome/appeal | Claim evidence + outcome learning |
+| `review_items` | Open questions for a human: reason, payload, state | Abstention queue |
+| `reminders` + `reminder_sends` | T-3/T-1/DUE outbox with lease, idempotency key, attempts, send ledger | Crash-safe reminders |
+| `policy_change_events` | Detected page changes awaiting approve/reject | Never auto-apply a policy change |
+| `catalog_entries` + `product_corrections` | Product catalogue + remembered per-merchant corrections | Normalise products now and next time |
+| `merchant_registry` + `merchant_requests` | Tier-1/Tier-2 merchants (27 seeded), user requests with state `waiting → added`, seen timestamp | Coverage directory + waitlist + added pop-up |
+| `audit_events` | Actor, action, entity, details (append-only) | Who did what, when, why |
+| `schema_migrations` | Applied schema versions | Explicit, inspectable migration history |
+
+### Why these model choices (instead of the obvious alternatives)
+
+**Why append-only immutable versions instead of `UPDATE`ing a deadline/policy row?**
+- Audit and provenance: every change (a better delivery date, a corrected policy, a user override, a re-tag) is a new version with `supersedes_id`; old rows are queryable.
+- Pinning: a purchase resolves the policy in force at order date; a later policy change never silently rewrites an existing deadline. Corrections are **bitemporal** (valid time + record time) with a dry-run/notice showing old → new and reminders already sent.
+- "Current" is a SQL view (`max version_seq per line item + kind`), so nothing is mutated in place.
+- *Instead of:* `UPDATE deadline SET due_date=…` — loses history, makes disputes and debugging impossible, breaks audit promises.
+
+**Why policy-as-versioned-data (YAML pack) instead of hard-coded rules or an LLM answering?**
+- A rule is a row with a citation, source URL, snapshot file and hash, `verified_on`, TTL, effective window and precedence; it can be validated (`cover policy validate`), diffed, versioned and contributed to.
+- Any number in the app can be traced back to a verbatim quote in an archived page.
+- `Instead of`: hardcoded `if merchant == 'amazon': return 7` (no evidence, no freshness, no history) or asking an LLM (non-deterministic, unauditable, hallucination risk).
+
+**Why `product_policy_tag` as a policy dimension?**
+- Real Amazon.in/Flipkart pages explicitly say: **the product display page's Return/Replacement policy prevails**. There is no single Amazon window. So the fact "this product page said `7 days Replacement only`" is part of the purchase; the resolver matches the tag as a dimension with its own specificity slot above category/promo/seller.
+- Customer changes the tag → `cover product set-policy-tag` appends recomputed deadline versions (old kept, pending reminders cancelled, `no_policy` review resolved).
+- *Instead of:* category-only rules (would invent a window) or one global merchant default (wrong for most products).
+
+**Why merchant-wide rules (wildcard tag, precedence 95) for some merchants?**
+- Some official pages state a general merchant-level policy (Pai International 4-day damaged/DOA, Reliance Digital 5-day damage/defect/DOA/wrong, Bajaj Electronics 7-day defective/damaged/DOA/wrong, DMart Ready 7 days from invoice date, Vijay Sales explicit non-returnable, Croma damaged-product 48-hour replacement request). Requiring an invented "tag" there would be dishonest. Croma's 48-hour clause is a damaged-on-delivery-only clause; its 7-day defective/wrong table has no stated start event, so only the explicit conservative 48-hour window is encoded and the caveat is documented.
+- They use `product_policy_tag: '*'` and `precedence: 95`; the same precedence as tagged rules. A merchant counts as **verified** when it has a verified tag rule **or** a precedence-95 merchant-wide rule (the synthetic demo pack uses precedence 20/80 and no tags, so importing the demo pack never marks anyone verified).
+- *Instead of:* forcing product-page tag capture where no product-page variation exists.
+
+**Why numeric precedence + explicit specificity slots?**
+- Ranking is deterministic and auditable: exact tag > exact category > promo > seller > channel > region > region?, then precedence, then effective date/version. Conflicts are found when the top rank/fingerprint ties with different rules.
+- *Instead of:* "last rule wins" or ambiguous match order.
+
+**Why explicit non-returnable (`return_type: none`) instead of a 0-day deadline or "no policy"?**
+- "Non-returnable" is a meaningful policy answer: there is no return window (e.g. Vijay Sales after delivery). Encoding it as `0 days` would produce a fake overdue deadline; falling through to `no_policy` would wrongly imply COVER doesn't know.
+- Implementation: validation accepts `return_type: none` with no days; resolution creates a versioned `RETURN` record with `due_date = NULL` and status **`NON_RETURNABLE`**, trace with citation/source/hash, no reminder, no review. The scheduler and `.ics` skip deadlines without a date. A manual override can still add a user-confirmed date if a merchant grants an exception.
+- *Instead of:* `return_days: 0` (noisy false deadlines) or silently dropping it.
+
+**Why `start_anchor: invoice_date` with flagged fallback?**
+- DMart Ready's page says *"within 7 days from the date of the invoice"*. Using the delivery or order date would be wrong. Schema v5 stores `orders.invoice_date`, parsed from invoice documents (`Invoice Date` / `Date of Invoice`) or accepted in purchase JSON.
+- If the invoice date is unknown, the resolver falls back to the order date but **flags** it (`NEEDS_CONFIRMATION`, review reason `invoice_date_missing_estimated`) — conservative and explicit.
+- *Instead of:* pretending invoice date = delivery date, or refusing to compute anything for missing invoice dates.
+
+**Why keep delivery-date anchoring when a product page only says "7 days" (Myntra descriptors)?**
+- Myntra product pages show *"Easy 7 days returns and exchanges"*, *"Easy 7 days exchanges"* (exchange-only), *"Easy 14 days returns and exchanges"* and *"Easy 14 days exchanges"* (exchange-only) but don't state the start event. Myntra's FAQ itself talks about days from delivery and pickup from the delivery address. COVER encodes delivery date as the anchor **and documents this as an assumption** in the pack header and verification doc — it does not hide it. Only those four observed descriptors are tags; any other Myntra wording stays untagged and abstains.
+- *Instead of:* silently claiming the page says "from delivery" or leaving popular fashion products with no coverage at all.
+
+**Why `rule_trace` JSON on every deadline?**
+- It stores the facts used (merchant, category, seller_type, channel, region, promo_tag, product_policy_tag, pin_date), candidate policy versions + specificity ranks, the chosen policy version, anchor decision (date/source/estimated/conflict/notes), formula, uncertainties, status reason, citation, source URL, snapshot SHA-256, verified_on. The web deadline page prints it; tests assert it.
+- *Instead of:* a number without provenance.
+
+**Why pin to `ordered_at`?**
+- The policy that governs is the one in force when the order was placed (and the deadline anchors on delivery). Future policy changes apply only to new purchases; corrections to past mis-reads are explicit bitemporal correction events. Prevents silently moving a user's deadline when a page changes.
+
+**Why entitlements separate from deadline policies?**
+- Return windows and warranty/plan coverage are different things: a return window applies after delivery; a warranty or paid plan has a term in months, scope/exclusions, concurrent vs after-base anchoring, and incident eligibility (defect vs accidental vs liquid). Stores their own documents/clauses; produces an eligibility matrix + recommended claim order (e.g. never spend ADP on a manufacturing defect).
+
+**Why claims as PDF packets with original files appended unchanged?**
+- Disputes need the actual invoice/warranty document + policy quotes; COVER appends the original PDFs byte-for-byte (including email attachments archived by SHA-256), writes a SHA-256 manifest, email draft and checklist; refusals produce an appeal draft citing the clause + escalation options.
+
+**Why reminders in an outbox with idempotency keys + leases?**
+- At-least-once delivery with crash safety: `(deadline_version, reminder_type, channel)` idempotency key; atomic claim via CAS + lease for two workers; catch-up after downtime; retries on lease expiry; send ledger. Fault-injection demo shows **lost = 0** at every crash stage; the only duplicate window is crash after external send before local commit, removed when the provider supports idempotency. `.ics` is a portable fallback if the machine is off.
+- *Instead of:* a loop that sends once and forgets — a crash would lose the reminder or duplicate it.
+
+---
+
+## 4. Why this architecture (stack and boundaries)
+
+| Layer | Choice | Why this instead of that | Deferred alternative |
+|---|---|---|---|
+| Language | **Python 3.11+** (tested 3.13) | Best fit for PDF parsing (PyMuPDF), HTML (BeautifulSoup), tests, CLI and web in one compact codebase; easy for contributors and the AI workspace; no build step | A JS/Node stack would need separate parser toolchain; Go/Java heavier |
+| Storage | **stdlib SQLite** (`sqlite3`, WAL, foreign keys, custom migrations) | Local-first single-user app: zero ops, one file, backup = copy, offline, no auth/database server; repository code isolates SQL | **Postgres adapter** for hosted multi-user mode is Phase 4 (P4-05) |
+| ORM/migrations | **No SQLAlchemy/Alembic**; thin `Store` wrapper + explicit `MIGRATIONS` list (v1→v5) in `cover/store.py` | Only a handful of tables; schema is small, transparent, and reproducible; no hidden magic; fewer deps; migrations are inspectable | If schema grows or hosted Postgres arrives, SQL isolation makes an adapter feasible |
+| CLI | **Click** | Already available; group of ~45 commands; clean help, options, testing with `CliRunner` | Typer adds a dependency on Click anyway |
+| Web UI | **Jinja2 templates + stdlib `http.server`** (`ThreadingHTTPServer`) | Local reference UI with zero runtime web framework; server-rendered HTML is easy to inspect/test over real HTTP; no JS build chain; no auth needed because it binds `127.0.0.1` by default | **FastAPI/Django/React SPA** unnecessary for a local dashboard; **hosted mode** with auth/TLS is Phase 4 |
+| Styling | **Hand-written CSS in `base.html`** (no Tailwind/CDN/React) | Offline, zero build tooling, fully inspectable; colour semantics are consistent and tests read the HTML; works in a local browser without network | A design framework would add build/runtime network assumptions and hide semantics |
+| PDF extraction | **PyMuPDF** in a subprocess (`_pdf_worker.py`) | Reliable text extraction, page limits, allowed page append for claim packets; sandbox validates size/header/markers first and runs parsing isolated with timeout + stripped env | A full container/seccomp sandbox is proposed P4-11; OCR for paper bills P4-01 |
+| Parsing | **Deterministic regex/label parsers** + evidence snippets + confidences | Deterministic, auditable, offline, no per-request cost, no hallucination; low-confidence/unknown layouts become review items | **LLM fallback** is Phase 4 (P4-02) with strict JSON schema, prompt-injection defense, deterministic cross-checks |
+| Policy packs | **YAML files + validator** | Human-readable, diffable, version-controlled; `cover policy validate` checks schema/citation/snapshot/hash; contributors add rules via PR | A policy editor/CMS is not built (community portal P4-09 partial) |
+| Ingestion | **`.eml`, `.pdf`, `.mbox` archive, read-only IMAP** | Works offline from Gmail Takeout or any mailbox export; no OAuth app needed to start; IMAP uses `imaplib` with env-var password | **Gmail API OAuth / forwarding address** P4-03; WhatsApp receipt intake P4-04 |
+| Reminder delivery | **Outbox + JSONL sink + `.ics` + SMTP/Telegram adapters** | Crash-safe local outbox always works; `.ics` fires in the user's own phone/cloud calendar; SMTP/Telegram tested with fakes | **Live SMTP/Telegram/IMAP verification** pending (needs user credentials); WhatsApp channel P4-04 |
+| Evaluation | **Custom harness** with buckets, Wilson lower bounds, calibration bins/isotonic, gates | Small pure-Python metrics; no pandas/sklearn; gates honestly report `insufficient_sample` on synthetic data | Real holdout corpus P2-11; usable calibration P2-14 |
+| Merchant coverage | **Code-seeded registry + DB waitlist** (`cover/merchants.py`, schema v4) | 27 known apps + custom websites; deterministic and offline; waiting requests flip to added when a verified policy is imported | A CMS would add ops overhead without value now |
+| Secrets | Env vars (`COVER_IMAP_PASSWORD`, Telegram token env, SMTP args) | Never store passwords/tokens in the repo or DB | Secret manager/OS keyring optional later |
+| Packaging | **Self-contained wheel + sdist** with bundled `cover/_data/fixtures` | `pip install .` then `cover init/demo/eval` work from any directory; fresh-venv smoke tested | Docker build smoke P3-10 (Docker daemon not running); optional PyPI publish |
+
+### Why no LLM (AI model) at runtime?
+This is the question people ask most. Three interpretations answered:
+
+1. **"Why didn't you use an LLM to read receipts or policies?"** — Because the value of COVER is *verifiable precision*: an LLM can produce a confident but wrong date or quote, cannot easily be audited, and would send private invoices to a third party. COVER uses deterministic parsers + reviewed data packs + abstention. An **LLM fallback is explicitly Phase 4 (P4-02)** and would be constrained: strict JSON schema, no tools, no outbound actions, deterministic cross-checks against arithmetic/labels, and everything it extracts would still be confidence-flagged. It would be an *assistant*, never the source of a deadline.
+2. **"Which AI model does the app use?"** — **None.** The runtime product has no ML model. It is rules + code + SQLite. So it works offline and the same way every time.
+3. **"Which AI model did you use to build this?"** — The coding assistant in this OpenCode workspace ran on the configured Go model (`deepseek-v4.1-flash` via OpenCode Go). That is a **build-time tool choice of the workspace**, not a COVER runtime dependency or product feature. COVER doesn't call any model to produce deadlines. If "model" means the **data model**, see section 3.
+
+### Why no hosted mode / auth / Postgres / sync now?
+- Hosted multi-user mode needs auth, TLS, DPDP-safe consent/deletion, Postgres, backups — a real operational jump (P4-05). Building it halfway (no auth) would be unsafe.
+- Beta is **operator-assisted** on a local DB: the operator runs COVER on their machine; local UI binds `127.0.0.1`, no network exposure. This keeps the beta honest and zero-ops.
+- Multi-device sync (P4-06) is proposed as append-only event sync + deterministic recompute + single-sender lease.
+
+### Why no OCR / WhatsApp / browser extension / ISP lookup now?
+- OCR for paper bills (P4-01) needs a heavy model/engine and secure handling of photos; beta uses PDF/screenshot manual entry.
+- WhatsApp channel (P4-04) requires Meta Business API/consent setup; beta sends reminders via `.ics` or operator copy-paste; Telegram Bot API adapter is built but not live-tested.
+- Checkout-snapshot browser extension (P4-10) and manufacturer serial lookup (P4-07) are enhancements, not needed to validate the core value.
+
+### Why is the policy monitor not a daemon?
+- The single-pass runner (`cover policy watch --watchlist …`) can run from cron, Windows Task Scheduler or GitHub Actions; a built-in daemon with durable DB/retention is P2-12. No silent background process touching remote pages.
+
+### Why the synthetic demo pack is separate from the verified pack?
+- `core.yaml` is authored fake data for deterministic tests/demos/eval (e.g. "headphones: 7-day replacement only", a fake `myntra:general` 7-day rule). If it's loaded alongside the verified pack, untagged purchases can fall back to fake rules. So COVER keeps **two packs**:
+  - `verified_public.yaml` — cite-backed, snapshot-hashed rules for real use (verified-only DB → uncovered merchants abstain).
+  - `core.yaml` — synthetic demo/tests only; never use for real users.
+- `cover` docs/templates call this out repeatedly; the tests assert verified tags outrank demo rules.
+
+### Why numeric precedence 95 for verified rules?
+- Demo rules use precedence 20/80; verified rules 95 so verified evidence outranks synthetic fallbacks when both packs are loaded. Coverage detection also uses precedence ≥ 95 + wildcard tag to mark a merchant verified (demo pack never counts).
+
+### Why is TTL 30 days?
+- Merchant pages change; monthly snapshots/citations are re-checked (or a new version is added). After `verified_on + ttl_days` the rule is stale → abstains to review instead of silently trusting an old page. Re-verify with `python scripts/fetch_policy_evidence.py` (static) + headless-Chrome rendered captures.
+
+---
+
+## 5. Why this style (visual, interaction, documentation)
+
+### Visual language
+- **Dark navy sidebar** over a **warm paper-cream canvas** with **teal** as the brand colour — calm, document-like, distinct from generic dashboards; feels like an evidence ledger rather than a shopping app.
+- **Teal/green** = verified, resolved, fresh, good.
+- **Amber** = warning / needs attention (stale policy, small badge counts).
+- **Orange → red gradient** = **waiting** for policy coverage (wait page component, pending merchant cards, sidebar waitlist badge, dashboard waiting banner). It is deliberately loud so a user doesn't think their item is covered when it isn't.
+- **Green added** = requested website now verified; green pop-up notifies until dismissed.
+- **Violet** = flagged / needs human review (NEEDS_CONFIRMATION, CONFLICT, policy change events).
+- **Blue** = informational deadlines (days left), warranty chips.
+- **Grey muted** = pending/unresolved/non-returnable.
+- Typography: clean system/Inter-style sans, tabular numbers for dates, monospace for IDs, policy keys, rule traces; cards with subtle shadows and clear hierarchy; responsive down to mobile widths.
+- No external fonts/images/CDN — works offline.
+
+### Wait page + added pop-up (the orange/red → green component)
+- User story: someone shops on an app COVER doesn't cover yet (AJIO, JioMart, Meesho, an unlisted local store; or a Myntra product-page wording not in the 4 verified descriptors; or a Croma defective/wrong case outside the encoded damaged window). Instead of a dead-end "unsupported", they get a **request form**; the request gets its **own page `/requests/<id>`** with a big **orange/red `WAITING FOR POLICY`** component and a pulsing icon.
+- The wait page auto-refreshes every 30 seconds; the sidebar waitlist badge and dashboard banner also stay orange/red. `no_policy` items in the review queue link to a prefilled request form (only for unverified merchants).
+- When a verified policy for that merchant is imported, the same request flips to `added`: the component becomes **green `ADDED · POLICY VERIFIED`** with the verified rule/tag cards, and an **added-merchant pop-up modal** (`#added-popup`) appears on every page until dismissed (`Got it — dismiss` / `POST /requests/notify/dismiss` / `cover requests-seen`).
+- *Why a pop-up rather than silent update?* The user asked to be notified when their requested website gets added; the pop-up + green state closes the loop.
+- *Why the loud orange/red instead of a quiet grey?* To make "not covered, don't trust a date here" unmistakable.
+- Pending/app requests live in DB (`merchant_requests`) with state `waiting | added`, timestamps `requested_at`, `added_at`, `seen_at`; custom websites are registered as pending merchants with `category: User-requested`.
+
+### Friendly failure pages
+- Unknown routes and stale deadline links (e.g. old DB deleted) show a styled page with "Go to dashboard / Review queue / Policy library" instead of a bare 404/broken link.
+- Errors don't echo unsafe pages; request pages show a helpful "Coverage request not found".
+
+### CLI style
+- Commands read like plain English: `cover purchase add --json order.json`, `cover deadline list`, `cover product set-policy-tag --line-item … --tag …`, `cover merchants`, `cover request-website AJIO`, `cover requests`, `cover requests-seen`, `cover tags`.
+- Every list command has `--json` for scripts; human output is compact with clear counts/summaries; copy-pasteable examples use **cmd.exe-safe syntax** (`cd /d P:\projects\cover`, no `<placeholder>` angle brackets in examples).
+- No interactive hidden prompts; explicit flags; exit codes for CI (`policy validate`).
+
+### Documentation style
+- **Evidence-first and dated**: every status has a date, test count, snapshot hash/citation and an explicit "what is NOT true yet" section.
+- **Append-only logs** (`docs/COMPLETED.md`), living status (`STATUS.md`), open work (`docs/TODO.md`), roadmap/design Q&A (`docs/DESIGN_QA.md`, `docs/ROADMAP.md`), policy provenance (`docs/POLICY_VERIFICATION.md`), market brief (`docs/MARKET_TELUGU.md`), beta kit (`docs/BETA_TELUGU_LAUNCH.md`).
+- Honest labels: "synthetic demo data", "evidence captured, not encoded", "proposed only", "fake-tested only".
+- Bilingual beta page/kit (Telugu + English); the app UI itself is English today — stated honestly as future work.
+
+---
+
+## 6. Why these product and strategy choices
+
+**Why start with Telangana & Andhra Pradesh?**
+- User's community; desk research in `docs/MARKET_TELUGU.md` (sources cited) shows what is bought most online: smartphones (38–40% festive GMV), electronics/accessories (Amazon Bazaar 4× YoY; mobile covers top), fashion — sarees, kurtis, fashion jewellery, watches (women's fashion 6×, men's watches 12×), home & kitchen (8×), appliances (AP 1-in-4 households >₹20k festive spend, renovation 31%, phones/electronics 27%), quick-commerce groceries; least online: furniture (~0.18%), medical equipment (~0.32%), recreational goods (~0.52%), fresh vegetables mostly offline, high-value jewellery offline. So beta targets the first list.
+- Platform list prioritised: Amazon.in, Flipkart, BigBasket, Blinkit (Tier-1), then Myntra, AJIO, Meesho, Nykaa, Tira, Purplle, Tata Cliq, JioMart, Zepto, Swiggy Instamart, Flipkart Minutes, Croma, Reliance Digital, Vijay Sales, Bajaj Electronics, Pai International, DMart Ready, Snapdeal, Decathlon, IKEA, Apple Store, Samsung Shop, brand stores (Tier-2). All 27 are seeded in the merchant registry; **11 verified / 16 pending**.
+
+**Why operator-assisted beta instead of self-serve launch?**
+- No hosted auth, no WhatsApp intake, no OCR yet. Concierge beta via WhatsApp/Telegram lets 5–8 real users test the core value now: send invoice/screenshot → operator sets tag → reminders → feedback. Self-serve requires Phase 4 items.
+- Honestly stated in `docs/BETA_TELUGU_LAUNCH.md`.
+
+**Why a waitlist + request pages?**
+- User asked: add all Tier-2 apps; if we don't have policy for a website, give the requesting user a separate page to wait until the website is added, notify via pop-up when added, and show an orange/red component in the meantime. Implemented as schema v4 registry + requests + wait pages + pop-up. Uncovered purchases stay `no_policy`; nothing is guessed.
+
+**Why invented-later / phase-gated items (Phase 4) rather than pretending?**
+- Honesty and budget: the OpenCode Go monthly allowance was 62% used with reset **Jan 1, 2027** (credits $0.00, auto-recharge off); Phase 4 work (live channels, hosted mode, OCR, WhatsApp, LLM fallback) was deferred until reset/top-up. Work was scoped to high-value verifiable increments, tested and committed each session so nothing is lost if allowance runs out (see `docs/BETA_PLAN.md` billing guardrails).
+
+---
+
+## 7. What is real vs synthetic vs proposed (trust table)
+
+| Thing | Status | Evidence / boundary |
+|---|---|---|
+| Verified public policy pack | **Real snapshots, citations, hashes** (fetched/captured 2026-12-30, TTL 30d) | `fixtures/policy_pack/verified_public.yaml` — 29 rules, 11 verified merchants; `fixtures/policy_snapshots/verified/`; `verification/snapshots/` + `manifest.json`; `docs/POLICY_VERIFICATION.md` |
+| Pending merchant policy requests | **Workflow real; rules not verified yet** | 16 pending apps in `/merchants` (orange/red) → `/requests/<id>` → pop-up on add; no deadlines guessed |
+| Demo policy pack `core.yaml` | **Synthetic fake data** (7 rules across amazon_in/flipkart/myntra) | Used only for deterministic tests/demos/eval; do not import into a real DB |
+| Evaluation corpus / emails / screenshots | **Synthetic** (8 docs; `reports/eval_report.md`) | Gates correctly report `insufficient_sample`; no accuracy claim from synthetic data |
+| Tests / demos | **Real passing tests** — 152 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
+| Real customer receipts / holdout | **None yet** | User has no receipts; pilot/holdout kit in `docs/BETA_PLAN.md`; deferred |
+| Real-user pilot / saved money / claim impact | **Unmeasured** | No claims of improvement; Q29 hypothesis untested |
+| SMTP / Telegram / IMAP live sends | **Fake-tested only** (no live credentials in repo) | `SmtpSender`, `TelegramSender`, `ingest_imap` tested with injected servers; live smoke tests pending (P3-12, P4-03, P4-04) |
+| OCR / WhatsApp / LLM extraction / hosted mode / sync / serial lookup / browser extension | **Proposed only (Phase 4)** | Listed in `docs/TODO.md` / `STATUS.md`; do not present as implemented |
+| Docker image / PyPI | **Not done** (Docker daemon not running; optional) | Sdist/wheel built, fresh-venv smoke passed |
+
+---
+
+## 8. Question bank — "If someone asks X, say Y"
+
+### About the project
+- **"What is COVER in one line?"** → "A local-first tool that tracks online-shopping return/replacement/warranty deadlines from real merchant policies with citations, reminds you before they close, and never guesses when a policy isn't verified."
+- **"Is it a shopping app / coupon site?"** → No. It's a tracking and evidence tool for things you already bought; it doesn't sell products.
+- **"Why would anyone need this? The app already shows return days."** → Apps show a product-page window and often change it; people forget deadlines, mix up 7 vs 10 vs 30 days, and lose receipts. COVER records it with proof and reminds you; and it tracks warranties/plans across invoices.
+- **"Who is it for?"** → First: Telugu-community beta users in Telangana/Andhra Pradesh (operator-assisted); tech-savvy users can self-host via CLI/local web.
+- **"Is it launched publicly?"** → Not yet. Beta kit is ready (`docs/BETA_TELUGU_LAUNCH.md`); beta still needs the operator to share the invite and onboard 5–8 users.
+- **"What does it cost?"** → No pricing/business model implemented; this is a local reference implementation.
+- **"What's the expansion of COVER?"** → Coverage Obligations, Versioned Evidence & Reminders.
+- **"What is it not?"** → Not a merchant/insurer; not legal advice; not a claim guarantee; not an OTP/password collector.
+
+### About evidence and honesty
+- **"How do you know the policies are correct?"** → Every verified rule quotes a verbatim sentence from the merchant's public page, with the archived snapshot HTML, source URL, SHA-256 and `verified_on` date; `cover policy validate` checks snapshots/hashes; TTL is 30 days. If a page changes or goes stale, the rule abstains.
+- **"What if a merchant's policy changes tomorrow?"** → The rule is pinned to the purchase (policy at order date stays), the semantic monitor can detect page changes for review, and after TTL the rule goes `policy_stale` and abstains until re-verified.
+- **"Did you guess any policy?"** → No verified rule is guessed. Pages without an explicit rule/anchor (Croma 7-day table start event, JioMart category matrix, AJIO/Meesho/Nykaa blocked pages) are documented as pending and not encoded. Only verbatim observed rules are encoded.
+- **"Why does Myntra only have 4 tags?"** → Myntra's product page sets the return/exchange period; we sampled live rendered product pages across 20+ categories and encoded only the observed descriptors: "Easy 7 days returns and exchanges" (`myntra_return_7`), "Easy 7 days exchanges" exchange-only (`myntra_exchange_7`), "Easy 14 days returns and exchanges" (`myntra_return_14`), and "Easy 14 days exchanges" exchange-only (`myntra_exchange_14`). Any other product-page wording stays untagged and abstains (`no_policy`); product pages don't state a start event, so delivery-date anchoring is documented as an assumption.
+- **"Why does Croma only have a damaged-product rule?"** → The official page explicitly says damaged products must raise a replacement request within 48 hours of order delivery; that clause is encoded as `croma:general_damaged_replacement_2d` (2 days from delivery). The 7-day replacement table for defective/wrong products has no stated start event on the page, so it stays pending rather than guessing the anchor — the 48-hour window is the conservative early deadline and a caveat tells users to verify defective/wrong cases with Croma support.
+- **"What does NON_RETURNABLE mean?"** → The merchant's policy explicitly says there is no return window after delivery (e.g. Vijay Sales). COVER records this as a versioned outcome with no due date, no reminder, and no fake 0-day deadline; the citation is attached.
+- **"What does NEEDS_CONFIRMATION mean?"** → A conservative deadline was computed from a general rule but a fact is missing or estimated (missing delivery/invoice date, missing category/tag/seller), so a human should verify it.
+- **"What is `no_policy`?"** → The merchant or product-page tag isn't covered by the loaded verified pack; no deadline is created, a review item waits, and the review card points to a request page.
+- **"Why orange/red on some apps?"** → Orange/red means "waiting for verified policy coverage"; the app isn't covered yet, its wait page stays orange/red until coverage is added, then turns green and shows a pop-up.
+- **"Why do you say 'synthetic' for the demo pack?"** → `core.yaml` is authored fake test data (fixed demo rules). Real use must load `verified_public.yaml` only; mixing lets fake fallbacks produce dates.
+
+### About accuracy / evaluation
+- **"How accurate is it?"** → No real-world accuracy number is claimed yet. The synthetic eval corpus (8 docs) reports 4 auto-correct, 4 correctly flagged, 0 silent wrong, but the gates correctly say `insufficient_sample`; real accuracy needs a consented real invoice corpus (≥300 per segment for auto-accept gates, even 20–50 gives directional data).
+- **"Why not claim 99% accuracy?"** → Because the data is synthetic and small; honesty gates are built into the eval harness. Real holdout is P2-11.
+- **"What does `insufficient_sample` mean?"** → The harness refuses to mark calibration as usable for auto-accept when sample size/accuracy/silent-error criteria are unmet.
+- **"Does it guarantee my claim will be approved?"** → No. The packet is an evidence aid (invoice + clause + policy snapshot + manifest + draft email); claim-approval impact is an unmeasured hypothesis (P3-09). Refused claims get an appeal draft citing the clause and escalation channels, informational only.
+- **"What happens if the product arrives damaged?"** → Eligibility logic checks entitlements (seller/manufacturer/extended/ADP) and recommends claim order; verified merchant rules such as Pai/Reliance/Bajaj/Croma damaged windows may also apply depending on the merchant.
+
+### About tech / architecture
+- **"Why Python?"** → PDF (PyMuPDF), HTML (BeautifulSoup), CLI, web, tests in one small stack; no build step; easy to run on Windows.
+- **"Why SQLite instead of Postgres?"** → Local-first, single user, one file, zero ops, offline; Postgres/hosted mode is deferred (P4-05) for multi-user/auth/TLS.
+- **"Why no FastAPI / React / Tailwind?"** → Local server-rendered Jinja2 + stdlib `http.server` is enough for a dashboard/review UI; no JS build, no CDN, works offline, easy to test via real HTTP. Hosted mode would revisit the stack.
+- **"Why Click instead of Typer?"** → Already present, fewer dependencies; ~45 commands with `--json` and CliRunner tests.
+- **"Why no ORM/Alembic?"** → Thin `Store` + explicit numbered migrations (v1→v5); small schema, transparent, inspectable; SQL kept isolated for a future Postgres adapter.
+- **"Why no LLM in the app?"** → Determinism, auditability, privacy (invoices stay local), no per-request cost; LLM fallback is deferred (P4-02) behind strict JSON schema + injection defense + deterministic cross-checks. The app has **no runtime AI model**.
+- **"Which AI model built it?"** → The coding assistant in this OpenCode workspace (DeepSeek V4.1 Flash via OpenCode Go); build-time tool only, not a COVER runtime dependency.
+- **"How do you stop malicious PDFs?"** → Size/type/active-content pre-scan (`/JavaScript`, `/OpenAction`, `/EmbeddedFile`, …) then extraction in an isolated subprocess with timeout, page cap, stripped env; not a full container (P4-11).
+- **"How do parsers work without AI?"** → Deterministic regex/label parsing with evidence snippets and confidences; unknown layouts become `no_line_items_extracted` review items; invoice arithmetic is cross-checked against total.
+- **"Why are deadlines immutable?"** → Audit/provenance; every change appends a version with `supersedes_id` and audit events; corrections are bitemporal; current = SQL view.
+- **"Why precedence 95 for verified rules?"** → Outranks synthetic demo rules (20/80) when both packs exist; also the marker for coverage counting (tagged rule or precedence-95 merchant-wide).
+- **"Why merchant-wide rules instead of tags for some merchants?"** → Their official page states a merchant-level policy (Pai, Reliance, Bajaj, DMart, Vijay); inventing tags would be dishonest.
+- **"Why invoice_date?"** → DMart Ready's rule is "7 days from the date of the invoice"; schema v5 stores/extracts invoice date; missing invoice date substitutes order date but flags `NEEDS_CONFIRMATION`.
+- **"Why fallbacks don't just use delivery date?"** → Delivery date is not the invoice date; if the policy says invoice date, using delivery would be a wrong rule. The fallback is flagged and conservative.
+- **"Why is the waitlist page refreshing every 30s?"** → So it flips to green automatically when the operator imports the verified policy; no manual reload needed.
+- **"Why does the pop-up appear on every page?"** → A user may be anywhere in the app when coverage is added; the modal guarantees they see it once until dismissed.
+- **"Why is there no auth on the web UI?"** → It binds `127.0.0.1` and is a local reference UI; exposing it to a network without auth would be unsafe. Hosted mode is Phase 4.
+- **"Why no live SMTP/Telegram/IMAP?"** → No real credentials in the repo; adapters are tested with injected fakes; live smoke tests need own credentials (pending).
+- **"Why no Docker?"** → Docker daemon wasn't running on the build machine; wheel/sdist + fresh-venv smoke done; Dockerfile exists (P3-10).
+- **"Why no OCR for paper bills?"** → Deferred P4-01; beta uses PDF/email/manual JSON and screenshots; safe OCR is a larger work item.
+- **"Why no WhatsApp bot?"** → Requires Meta Business API/consent and ops; beta is operator-assisted; Telegram adapter exists; WhatsApp deferred P4-04.
+- **"Why is the monitor a runner, not a service?"** → Cron/Task Scheduler/GitHub Actions can call `cover policy watch`; no always-on daemon/retention policy yet (P2-12).
+- **"Why can't I return at a store?"** → Policies can differ online vs offline; COVER encodes only the online/merchant pages it verified (e.g. DMart says app/website returns not at stores). Not a general legal rule.
+- **"Why does the app show a deadline in the past?"** → COVER computes from the policy and shows overdue chips so you know the window closed; you can override with a user-confirmed date if the merchant extends.
+
+### Hard / skeptical ones
+- **"This is just a wrapper around an LLM, isn't it?"** → No — the runtime doesn't use an LLM at all. Deadlines come from versioned rules with citations and snapshot hashes; extraction is deterministic code; abstention is explicit.
+- **"Why not just scrape all 20 apps?"** → Several pages block automated fetch (403/JS/SSL) and some policies are product-page driven/category matrices with no anchor; we captured what was legitimately reachable (citations + snapshots), encoded only what the page actually states, and put the rest in a waitlist with request pages. We don't bypass access controls or invent rules.
+- **"Why only 11 verified merchants out of 27?"** → Verified = real citations + hashes + explicit rules; the rest stay orange/red pending with request→wait→pop-up. Adding a verified rule requires evidence, not optimism.
+- **"How do I know a snapshot really existed?"** → Each policy row stores `snapshot_sha256` computed from the archived HTML file at import; `cover policy validate` recomputes; `verification/snapshots/manifest.json` lists fetch time, HTTP status, bytes and hashes; `docs/POLICY_VERIFICATION.md` quotes the exact sentences.
+- **"Why should I trust TTL 30 days?"** → You shouldn't trust beyond it silently — that's the point: after 30 days the rule is `STALE` and abstains until re-verified; re-run the fetch script.
+- **"What if your parser assigns the wrong product category?"** → It flags `category_unknown` or review items; remembered corrections (`cover product correct`) fix the line item and future same-SKU/merchant purchases, recomputing deadlines with history preserved.
+- **"What if two documents disagree?"** → Delivery conflicts use earliest + flag; order/invoice date conflict raises review; duplicate invoices flagged; nothing overwritten.
+- **"Why an earliest date on conflict?"** → Being reminded a bit early is safer than missing the window; the review flag tells a human to confirm.
+- **"Why are old deadline versions kept?"** → Audit: you can see what was believed at each point, which policy version was used, and what reminders were sent before a correction.
+- **"Why not cloud sync across devices?"** → Proposed P4-06 (append-only events, deterministic recompute, single-sender lease); local-first is the current design.
+- **"What's the biggest risk?"** → Merchant policies changing / checkout terms differing from help pages; mitigated by snapshots, TTL, stale-abstain, per-purchase pinning, citations on every deadline, and reviews.
+- **"What's unproven today?"** → Real accuracy on real receipts, real-user saved money, claim approval improvement, live channel delivery, hosted usability. All listed as open items in `docs/TODO.md`.
+
+### 60-second spoken pitch (memorise this)
+> "COVER is a local-first tracker for online-shopping return, replacement and warranty deadlines. You send an invoice or order email; it extracts the order and dates, looks up the merchant's real policy — which we store as versioned evidence with a snapshot and a verbatim citation — and produces a deadline with its full rule trace, reminders, and a claim evidence packet if something fails. Its core rule is: never guess. If the merchant or product-page policy isn't verified, it abstains, puts the item in a review queue, and lets you request coverage on a waitlist page that stays orange/red until the policy is added. It works on a local SQLite database with a CLI and web UI; the verified pack today covers 11 merchants with 29 cited rules, including Amazon, Flipkart, BigBasket, Blinkit, Myntra product-page descriptors, Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales and Croma (damaged-product 48h). Real receipts, real-user pilot and live notification integrations are the next steps."
+
+### 10-second answer
+> "COVER watches your return and warranty deadlines using cited merchant policies, reminds you before they close, and never guesses when a policy isn't verified."
+
+---
+
+## 9. Glossary (plain terms)
+
+- **Policy version** — one immutable rule record (e.g. *Amazon 7 days replacement*) with its citation, source URL, archived snapshot hash, verified date and TTL.
+- **Product policy tag** — the short label shown on a product page (e.g. `7 days Replacement only` → `amazon_replacement_7`); Amazon/Flipkart say the product page's policy prevails.
+- **Merchant-wide rule** — a rule from the merchant's official page that applies to everything at that merchant without a tag (e.g. Reliance Digital 5 days).
+- **Precedence** — numeric priority; 95 for verified public rules, 20/80 for synthetic demo rules.
+- **Deadline version** — immutable computed result (kind, due date, status, policy used, rule trace). Current deadline = newest version for that line item and kind.
+- **Rule trace** — JSON showing facts, candidate policies, anchor decision, formula, status reason, citation, snapshot hash.
+- **Abstention** — deliberately *not* producing a date because evidence is missing/unknown/stale/conflicting; goes to the review queue.
+- **`RESOLVED`** — verified policy matched and anchored to a real date.
+- **`NEEDS_CONFIRMATION`** — computed conservatively but facts/dates are estimated or a more specific rule exists; verify.
+- **`CONFLICT`** — two equally specific rules disagree; earliest date shown conservatively.
+- **`UNRESOLVED`** — no applicable policy (`no_policy`) or stale (`policy_stale`); no deadline.
+- **`USER_CONFIRMED`** — a human override with a reason/evidence appended as a new version (no policy citation claimed).
+- **`NON_RETURNABLE`** — policy explicitly states no return window after delivery; due date null, no reminder.
+- **`rule_trace` / `basis`** — provenance fields making every deadline explainable.
+- **Waitlist request** — a user request for a missing website/app (`waiting` orange/red → `added` green + pop-up).
+- **Tier-1 / Tier-2** — verified-first platforms (Amazon.in, Flipkart, BigBasket, Blinkit) and the wider set of apps Telugu shoppers use; all seeded in the registry.
+- **Synthetic demo pack** — `core.yaml`, fake rules for tests only.
+- **Verified pack** — `verified_public.yaml`, cite-backed real rules (TTL 30 days).
+- **Holdout corpus** — real, consented, anonymised invoices kept aside for honest accuracy measurement (not collected yet).

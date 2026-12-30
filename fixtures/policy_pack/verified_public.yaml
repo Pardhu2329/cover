@@ -29,11 +29,14 @@
 #   Blinkit   : blinkit_consumable_3d, blinkit_general_1d, blinkit_freebie_missing_3d,
 #               blinkit_wrong_order_1d  (these are complaint/raise-issue windows, not
 #               standard change-of-mind returns — quote the FAQ citation)
-#   Myntra    : myntra_return_7, myntra_exchange_14  (product-details page descriptor is
-#               authoritative; tags verified from live product-page samples on
-#               2026-12-30 — "Easy 7 days returns and exchanges" and "Easy 14 days
-#               exchanges" (exchange-only, cannot be returned). Product pages do not
-#               state a start event; anchor is delivery_date per Myntra FAQ wording.)
+#   Myntra    : myntra_return_7 ("Easy 7 days returns and exchanges"),
+#               myntra_exchange_7 ("Easy 7 days exchanges" — exchange-only, cannot be
+#               returned), myntra_return_14 ("Easy 14 days returns and exchanges"),
+#               myntra_exchange_14 ("Easy 14 days exchanges" — exchange-only, cannot be
+#               returned). Product-details page descriptor is authoritative; tags
+#               verified from live rendered product-page samples 2026-12-30. Product
+#               pages do not state a start event; anchor is delivery_date per Myntra
+#               FAQ wording. Any other Myntra descriptor stays untagged -> abstain.
 #   Merchant-wide verified rules (no product_policy_tag required; precedence 95):
 #   Pai International : paiinternational:general_damaged_doa_4d — returns ONLY for
 #               damaged-on-delivery / dead-on-arrival items, initiated within 4 days
@@ -54,6 +57,13 @@
 #               after accepting delivery there are no returns/refunds (discrepancies
 #               must be raised before accepting delivery). Resolves as NON_RETURNABLE
 #               with no deadline/reminder.
+#   Croma             : croma:general_damaged_replacement_2d — 48-hour (2-day) damaged
+#               product replacement window from order delivery ("within 48 hours of
+#               order delivery"). This is the explicit damaged-on-delivery clause only;
+#               Croma's 7-day category replacement table for defective/wrong items has
+#               no explicit start event on the page and is NOT encoded (pending). The
+#               encoded deadline is the conservative damaged-product window; verify
+#               with Croma support for defective/wrong items.
 # (Non-returnable product-page tags are intentionally not encoded as deadlines.)
 pack_version: 1
 policies:
@@ -505,5 +515,59 @@ policies:
         source_url: "https://www.myntra.com/lip-mask/laneige/laneige-korean-lip-sleeping-mask-ex-with-hyaluronic-acid--vitamin-c-8-g---berry/20174150/buy"
         citation: "Easy 14 days exchanges"
         snapshot_path: ../policy_snapshots/verified/myntra_product_beauty_exchange14.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: myntra:tag_myntra_return_14
+    merchant: myntra
+    product_policy_tag: myntra_return_14
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 14
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.myntra.com/bedsheets/stoa+paris/stoa-paris-champagne-300-tc-ultrasatin-king-fitted-bedsheet-with-2-pillow-covers/24720276/buy"
+        citation: "Easy 14 days returns and exchanges"
+        snapshot_path: ../policy_snapshots/verified/myntra_product_bedsheet_return14.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: myntra:tag_myntra_exchange_7
+    merchant: myntra
+    product_policy_tag: myntra_exchange_7
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.myntra.com/lipstick/maybelline/maybelline-new-york-superstay-matte-ink-matte-liquid-lipstick-5ml---charmer/36086449/buy"
+        citation: "Easy 7 days exchanges"
+        snapshot_path: ../policy_snapshots/verified/myntra_product_makeup_exchange7.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ Croma (electronics; Telugu states stores)
+  # Merchant-wide verified rule (no product_policy_tag): explicit damaged-product
+  # clause — replacement request within 48 hours of order delivery (2 days from
+  # delivery). This is NOT the full Croma return policy: the 7-day category
+  # replacement table for defective or wrong products does not state a start event
+  # on the page and stays pending. Apply conservatively; defective/wrong items may
+  # have a longer window under Croma's category table (verify with Croma support).
+  - key: croma:general_damaged_replacement_2d
+    merchant: croma
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 2
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.croma.com/cancellation-and-return"
+        citation: "In cases when the product delivered is damaged, a replacement request should be raised within 48 hours of order delivery. Any request raised after the applicable replacement window will be rejected."
+        snapshot_path: ../policy_snapshots/verified/croma_cancellation_return.html
         verified_on: "2026-12-30"
         ttl_days: 30

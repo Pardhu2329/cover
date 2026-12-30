@@ -126,6 +126,27 @@ RENDERED = [
         "label": "Myntra product page — 14-day exchange-only descriptor (sample: Laneige lip mask)",
         "file": "myntra_product_beauty_exchange14_rendered.html",
     },
+    {
+        "slug": "myntra_product_bedsheet_return14_rendered",
+        "url": "https://www.myntra.com/bedsheets/stoa+paris/stoa-paris-champagne-300-tc-ultrasatin-king-fitted-bedsheet-with-2-pillow-covers/24720276/buy",
+        "merchant": "myntra",
+        "label": "Myntra product page — 14-day returns/exchanges descriptor (sample: Stoa Paris bedsheet)",
+        "file": "myntra_product_bedsheet_return14_rendered.html",
+    },
+    {
+        "slug": "myntra_product_makeup_exchange7_rendered",
+        "url": "https://www.myntra.com/lipstick/maybelline/maybelline-new-york-superstay-matte-ink-matte-liquid-lipstick-5ml---charmer/36086449/buy",
+        "merchant": "myntra",
+        "label": "Myntra product page — 7-day exchange-only descriptor (sample: Maybelline lipstick)",
+        "file": "myntra_product_makeup_exchange7_rendered.html",
+    },
+    {
+        "slug": "croma_cancellation_return_rendered",
+        "url": "https://www.croma.com/cancellation-and-return",
+        "merchant": "croma",
+        "label": "Croma Cancellation & Return Policies (browser-rendered DOM)",
+        "file": "croma_cancellation_return_rendered.html",
+    },
 ]
 
 
