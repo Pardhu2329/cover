@@ -1,6 +1,6 @@
 # COVER Telugu Community Beta — launch kit
 
-**Version:** `v0.1.0` reference implementation (148 tests, verified public pack v1: 19 product-page tags for Amazon.in, Flipkart, BigBasket, Blinkit + 3 merchant-wide rules for Pai International, Reliance Digital, Bajaj Electronics; Tier-2 directory + waitlist pages + pop-up; 7 verified / 20 pending apps) · **Date:** 2026-12-30
+**Version:** `v0.1.0` reference implementation (150 tests, verified public pack v1: 19 product-page tags for Amazon.in, Flipkart, BigBasket, Blinkit + 5 merchant-wide rules for Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales; Tier-2 directory + waitlist pages + pop-up; 9 verified / 18 pending apps) · **Date:** 2026-12-30
 **Companion docs:** `docs/MARKET_TELUGU.md` (what Telugu shoppers buy + platform coverage), `docs/POLICY_VERIFICATION.md` (verified tags + citations), `docs/BETA_PLAN.md` (pilot metrics + holdout kit).
 
 ---
@@ -19,10 +19,10 @@
 
 | Working today for beta | Not yet available (do not promise) |
 |---|---|
-| Verified product-page tags for **Amazon.in (5), Flipkart (8), BigBasket (2), Blinkit (4)** = 19 tags + merchant-wide rules: **Pai International** (4-day damaged/DOA), **Reliance Digital** (5-day damage/defect/DOA return), **Bajaj Electronics** (7-day defective/damaged/DOA/wrong replacement) = 22 rules | Remaining Tier-2 policies: Myntra, Ajio, Meesho, Nykaa, JioMart, Zepto, Swiggy Instamart, Flipkart Minutes, Croma, Vijay Sales, DMart Ready, brand stores (all 23 Tier-2 apps seeded in `/merchants` — pending apps show orange/red and have request → wait page → added pop-up; **7 verified / 20 pending** with verified pack) |
+| Verified product-page tags for **Amazon.in (5), Flipkart (8), BigBasket (2), Blinkit (4)** = 19 tags + merchant-wide rules: **Pai International** (4-day damaged/DOA), **Reliance Digital** (5-day damage/defect/DOA return), **Bajaj Electronics** (7-day defective/damaged/DOA/wrong replacement), **DMart Ready** (7 days from invoice date, refund only), **Vijay Sales** (explicit non-returnable) = 24 rules | Remaining Tier-2 policies: Myntra, Ajio, Meesho, Nykaa, JioMart, Zepto, Swiggy Instamart, Flipkart Minutes, Croma, brand stores (all 23 Tier-2 apps seeded in `/merchants` — pending apps show orange/red and have request → wait page → added pop-up; **9 verified / 18 pending** with verified pack) |
 | Invoice/receipt ingestion: PDFs, `.eml`/`.mbox`, IMAP, manual entry; plan/warranty document drafts; catalogue normalization | Paper-bill OCR, WhatsApp receipt intake, automatic tag capture from product-page screenshots |
 | Rule-traced deadlines, review queue, manual override, reminders (`cover reminder ics`, Telegram/SMTP adapters, JSONL outbox) | Hosted public signup/login, live WhatsApp reminders, automatic SMTP/Telegram send without operator setup |
-| Local web UI + CLI (incl. `/merchants` directory, request wait page `/requests/<id>` with orange/red waiting component, green added state + added-merchant pop-up), 148 automated tests, 5 scripted demos | Telugu UI labels (guides are bilingual; UI is English), official mobile app |
+| Local web UI + CLI (incl. `/merchants` directory, request wait page `/requests/<id>` with orange/red waiting component, green added state + added-merchant pop-up), 150 automated tests, 5 scripted demos | Telugu UI labels (guides are bilingual; UI is English), official mobile app |
 
 **Beta mode:** **operator-assisted concierge beta** (recommended for the Telugu community) — users send receipts/screenshots on WhatsApp/Telegram; the operator runs COVER locally, sets product-page tags from the user's product-page screenshot, and sends reminders. Tech-savvy testers can also self-host (`pip install -e .` + `cover web`).
 
@@ -35,7 +35,7 @@
 > నమస్కారం! 🙏
 > మీరు ఆన్‌లైన్‌లో కొన్న వస్తువుల రిటర్న్ / రీప్లేస్‌మెంట్ / వారంటీ గడువులు మిస్ అవుతున్నాయా?
 > **COVER బీటా** ట్రై చేయండి — మీ ఇన్‌వాయిస్/ఆర్డర్ స్క్రీన్‌షాట్ పంపండి. మేము మీ రిటర్న్/వారంటీ డెడ్‌లైన్‌లను నమోదు చేసి, గడువు ముందు గుర్తు చేస్తాము. అవసరమైతే క్లెయిమ్ ఎవిడెన్స్ ప్యాకెట్ కూడా సిద్ధం చేస్తాము.
-> ✅ Amazon, Flipkart, BigBasket, Blinkit + Pai International, Reliance Digital, Bajaj Electronics ఆర్డర్‌లకు ప్రస్తుతం పనిచేస్తుంది.
+> ✅ Amazon, Flipkart, BigBasket, Blinkit + Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales ఆర్డర్‌లకు ప్రస్తుతం పనిచేస్తుంది.
 > 🟠 మీకు కావాల్సిన యాప్/వెబ్‌సైట్ లేకపోతే request చేయండి — అది జోడించబడే వరకు wait page నారింజ/ఎరుపు రంగులో ఉంటుంది, జోడించాక pop-up తో తెలియజేస్తాము.
 > 🔒 మీ OTP / పాస్‌వర్డ్ / కార్డ్ నంబర్లు ఎప్పుడూ అడగము. పేరు/అడ్రస్ తీసేయవచ్చు.
 > బీటాలో చేరాలంటే "JOIN" అని రిప్లై ఇవ్వండి.
@@ -43,7 +43,7 @@
 **English:**
 
 > Hi! Trying **COVER beta** — send us your online order invoice/screenshot and we'll track the return/replacement/warranty deadline and remind you before it closes (plus a ready claim packet if something fails).
-> ✅ Works now for Amazon.in, Flipkart, BigBasket, Blinkit product-page return tags + Pai International, Reliance Digital, Bajaj Electronics (damage/defect return windows).
+> ✅ Works now for Amazon.in, Flipkart, BigBasket, Blinkit product-page return tags + Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date refund window) and Vijay Sales (explicit non-returnable).
 > 🟠 Missing app/website? Request it in the app — its wait page stays orange/red until coverage is added, then a pop-up tells you.
 > 🔒 We never ask for OTPs/passwords/card numbers. You can black out name/address.
 > Reply "JOIN" to join the 2-week beta.
@@ -94,8 +94,10 @@
 | Pai International: damaged-on-delivery / dead-on-arrival return within 4 days, before demo/installation (not change-of-mind) | **No tag needed** — verified merchant-wide rule `paiinternational:general_damaged_doa_4d` applies automatically |
 | Reliance Digital: damaged / defective / DOA / missing / wrong item — return/replacement within 5 days from delivery (physical damage/missing report within 24h) | **No tag needed** — verified merchant-wide rule `reliancedigital:general_return_5d` applies automatically |
 | Bajaj Electronics: defective / damaged / DOA / wrong item — exchange/replacement within 7 days from delivery (demo/installation products also have 7 days from demo/installation) | **No tag needed** — verified merchant-wide rule `bajajelectronics:general_replacement_7d` applies automatically (delivery-date anchor is conservative) |
+| DMart Ready: unused/intact item with original invoice — refund only (no exchange) within 7 days **from the invoice date** (perishables/bulk/personal-utility/fresh-flower exclusions) | **No tag needed** — verified merchant-wide rule `dmart_ready:general_return_7d_invoice`; add `"invoice_date": "YYYY-MM-DD"` to the order JSON (if missing, COVER flags the deadline as estimated from order date — verify) |
+| Vijay Sales: after accepting delivery — **no returns or refunds** (discrepancies must be raised before accepting delivery) | **No tag needed** — verified merchant-wide rule `vijaysales:general_non_returnable`; appears as `NON_RETURNABLE` with no due date and no reminder |
 
-> **Note:** BigBasket/Blinkit citations are complaint/return eligibility windows from their FAQs (e.g., OTP-at-delivery and installation conditions apply). Pai International, Reliance Digital and Bajaj Electronics are defect/damage/DOA/wrong-item windows — **not** change-of-mind return rights; refunds are conditional and non-returnable category exclusions apply; no warranty duration is asserted. Non-returnable tags are intentionally not converted into deadlines. Always show the user the citation in the app.
+> **Note:** BigBasket/Blinkit citations are complaint/return eligibility windows from their FAQs (e.g., OTP-at-delivery and installation conditions apply). Pai International, Reliance Digital and Bajaj Electronics are defect/damage/DOA/wrong-item windows — **not** change-of-mind return rights; refunds are conditional and non-returnable category exclusions apply; no warranty duration is asserted. DMart Ready is refund-only from the invoice date with exclusions. Vijay Sales is an explicit non-returnable policy (no deadline invented; check at delivery). Non-returnable tags are intentionally not converted into deadlines. Always show the user the citation in the app.
 
 ---
 
@@ -130,7 +132,7 @@ Track per user: confirmed saves (₹) vs "would have missed" self-report (kept s
 
 ## 7. What is still needed before a public (self-serve) launch
 
-1. **Remaining Tier-2 verified policies + tags** — Myntra, Ajio, Meesho, Nykaa/Tira/Purplle, JioMart, Zepto/Swiggy Instamart/Flipkart Minutes, Croma, Vijay Sales, DMart Ready, brand stores (browser-rendered snapshots + product-page tag vocabularies/category matrix/anchors + citations; see `docs/MARKET_TELUGU.md` and `docs/POLICY_VERIFICATION.md`). The 27-app registry, request wait pages (orange/red→green) and added pop-up are already implemented; Pai International, Reliance Digital and Bajaj Electronics are verified Tier-2 merchants (7 verified / 20 pending with the pack).
+1. **Remaining Tier-2 verified policies + tags** — Myntra, Ajio, Meesho, Nykaa/Tira/Purplle, JioMart (category matrix), Zepto/Swiggy Instamart/Flipkart Minutes, Croma (anchor), brand stores (browser-rendered snapshots + product-page tag vocabularies/category mapping + citations; see `docs/MARKET_TELUGU.md` and `docs/POLICY_VERIFICATION.md`). The 27-app registry, request wait pages (orange/red→green) and added pop-up are already implemented; Pai International, Reliance Digital, Bajaj Electronics, DMart Ready and Vijay Sales are verified Tier-2 merchants (9 verified / 18 pending with the pack).
 2. **Hosted mode** — authentication, TLS, Postgres, DPDP-compliant consent/deletion, backups; current web UI is local-only with no auth.
 3. **Frictionless intake** — WhatsApp/Telegram receipt ingestion + OCR for paper bills (Phase 4), plus product-page screenshot → tag suggestion with human confirmation.
 4. **Live notification channels** — real Telegram bot token + SMTP/email provider verification (adapters exist and are fake-tested; WhatsApp channel not built).

@@ -209,8 +209,10 @@ def _diff_affected(
             new_due = draft["due_date"]
             status_reason = None
             if anchor["estimated"] or anchor["conflict"]:
+                from .deadlines import anchor_status_reason
+
                 new_status = "NEEDS_CONFIRMATION"
-                status_reason = "delivery_missing_estimated" if anchor["estimated"] else "delivery_conflict"
+                status_reason = anchor_status_reason(anchor)
             else:
                 new_status = STATUS_RESOLVED
             notice = (

@@ -61,7 +61,7 @@ def render_dashboard(store: Store, *, as_of: Any = None) -> str:
     counts = {
         "orders": store.scalar("SELECT COUNT(*) FROM orders") or 0,
         "line_items": store.scalar("SELECT COUNT(*) FROM line_items") or 0,
-        "current_deadlines": store.scalar("SELECT COUNT(*) FROM current_deadlines") or 0,
+        "current_deadlines": store.scalar("SELECT COUNT(*) FROM current_deadlines WHERE due_date IS NOT NULL") or 0,
         "open_reviews": store.scalar("SELECT COUNT(*) FROM review_items WHERE state='open'") or 0,
         "pending_policy_events": store.scalar("SELECT COUNT(*) FROM policy_change_events WHERE review_state='pending'") or 0,
         "pending_reminders": store.scalar("SELECT COUNT(*) FROM reminders WHERE state='pending'") or 0,

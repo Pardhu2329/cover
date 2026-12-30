@@ -25,7 +25,7 @@
     </div>
 
     <div class="rule-grid">
-      <div class="rule"><div class="k">Return window</div><div class="v">{{ p.return_days if p.return_days is not none else '—' }} days <span class="muted" style="font-weight:500; font-size:11.5px;">{{ p.return_type or '' }}</span></div></div>
+      <div class="rule"><div class="k">Return window</div><div class="v">{% if p.return_type == 'none' and (p.return_days is none or p.return_days == 0) and (p.replacement_days is none or p.replacement_days == 0) %}No returns (non-returnable){% else %}{{ p.return_days if p.return_days is not none else '—' }} days <span class="muted" style="font-weight:500; font-size:11.5px;">{{ p.return_type or '' }}</span>{% endif %}</div></div>
       <div class="rule"><div class="k">Replacement</div><div class="v">{{ p.replacement_days ~ ' days' if p.replacement_days is not none else '—' }}</div></div>
       <div class="rule"><div class="k">Warranty</div><div class="v">{{ p.warranty_months ~ ' months' if p.warranty_months is not none else '—' }}</div></div>
       <div class="rule"><div class="k">Start anchor</div><div class="v">{{ p.start_anchor }}</div></div>

@@ -42,6 +42,13 @@
 #               replacement window from delivery for defective / damaged / DOA / wrong
 #               items; demo/installation products also have a 7-day window from
 #               demo/installation (delivery anchor below is conservative).
+#   DMart Ready       : dmart_ready:general_return_7d_invoice — 7 days from the INVOICE
+#               date, refund only (no exchange), unused/intact + original invoice;
+#               perishables/bulk/personal-utility/fresh-flower exclusions apply.
+#   Vijay Sales       : vijaysales:general_non_returnable — explicit non-returnable:
+#               after accepting delivery there are no returns/refunds (discrepancies
+#               must be raised before accepting delivery). Resolves as NON_RETURNABLE
+#               with no deadline/reminder.
 # (Non-returnable product-page tags are intentionally not encoded as deadlines.)
 pack_version: 1
 policies:
@@ -413,5 +420,46 @@ policies:
         source_url: "https://www.bajajelectronics.com/privacy-policy"
         citation: "In case the Product is found having certain defect(s) immediately after delivery of the same, User can request for exchange/ replacement of the Product any time after delivery of the Product but not later than seven (07) days from the date of delivery of the Product (which do not require any demo/installation) or seven (07)days from date of demo/installation (if manufacturing/working defect is discovered at the time of demo/installation for those Products which require demo/installation), by placing 'Exchange'/ 'Replacement Request' on the Website or by registering a call on Company’s 24 hours Bajaj Electronics Customer Care."
         snapshot_path: ../policy_snapshots/verified/bajaj_electronics_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ DMart Ready (grocery; Telugu cities)
+  # Merchant-wide verified rule (no product_policy_tag): 7 days from the INVOICE date,
+  # refund only (no exchange), provided the product is unused, intact, saleable and
+  # accompanied by the original invoice. Exclusions on the page: perishable food
+  # items, seasonal/festive items, bulk purchases, personal utility items
+  # (undergarments, handkerchiefs, socks, cosmetics), fresh flowers; manufacturer
+  # warranty/guarantee products are handled by the manufacturer, not DMart Ready.
+  - key: dmart_ready:general_return_7d_invoice
+    merchant: dmart_ready
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: refund
+        start_anchor: invoice_date
+        source_url: "https://www.dmart.in/service/terms?selected=refund_policy"
+        citation: "Products purchased through our app or website can only be returned for a refund (no exchange) within 7 days from the date of the invoice, provided:"
+        snapshot_path: ../policy_snapshots/verified/dmart_ready_refund_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ Vijay Sales (electronics; AP/Telangana delivery cities)
+  # Explicit NON-RETURNABLE verified rule: after accepting delivery there are no
+  # returns/refunds (discrepancies must be raised before accepting delivery). No
+  # return_days and return_type 'none' -> resolves to a NON_RETURNABLE outcome with
+  # no due date, no reminders and no invented window.
+  - key: vijaysales:general_non_returnable
+    merchant: vijaysales
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_type: none
+        start_anchor: delivery_date
+        source_url: "https://www.vijaysales.com/faqs"
+        citation: "After acceptance of delivery of the product, Vijaysales.com will not entertain any returns or refund requests."
+        snapshot_path: ../policy_snapshots/verified/vijaysales_faqs.html
         verified_on: "2026-12-30"
         ttl_days: 30

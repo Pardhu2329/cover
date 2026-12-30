@@ -89,14 +89,16 @@ def test_registry_seeds_tier1_and_all_tier2(empty_store):
         "paiinternational": 1,
         "reliancedigital": 1,
         "bajajelectronics": 1,
+        "dmart_ready": 1,
+        "vijaysales": 1,
     }
-    for slug in ("paiinternational", "reliancedigital", "bajajelectronics"):
+    for slug in ("paiinternational", "reliancedigital", "bajajelectronics", "dmart_ready", "vijaysales"):
         m = [x for x in vrows if x["slug"] == slug][0]
         assert m["tag_count"] == 0 and m["rule_count"] == 1 and m["verified"] is True
     assert [m for m in vrows if m["slug"] == "myntra"][0]["verified"] is False
     assert len(vrows) == 27
     vs = coverage_summary(vstore)
-    assert vs["verified_merchants"] == 7 and vs["pending_merchants"] == 20
+    assert vs["verified_merchants"] == 9 and vs["pending_merchants"] == 18
     # Aliases + registry names resolve to slugs
     assert resolve_slug(vstore, "Amazon") == "amazon_in"
     assert resolve_slug(vstore, "Myntra") == "myntra"

@@ -98,8 +98,8 @@ def normalize_policy_row(data: dict[str, Any]) -> dict[str, Any]:
     product_policy_tag = "*" if ppt in (None, "", "*") else str(ppt).strip()
 
     start_anchor = str(data.get("start_anchor") or "delivery_date")
-    if start_anchor not in ("order_date", "delivery_date"):
-        raise PolicyError("start_anchor must be 'order_date' or 'delivery_date'")
+    if start_anchor not in ("order_date", "delivery_date", "invoice_date"):
+        raise PolicyError("start_anchor must be 'order_date', 'delivery_date' or 'invoice_date'")
 
     return_type = data.get("return_type")
     if return_type in ("", None):
@@ -154,15 +154,29 @@ def normalize_policy_row(data: dict[str, Any]) -> dict[str, Any]:
         "change_reason": data.get("change_reason"),
         "supersedes_version_id": data.get("supersedes_version_id"),
     }
-    if row["return_days"] is None and row["replacement_days"] is None and row["warranty_months"] is None:
-        raise PolicyError(f"policy {row['id']} defines no rules")
     if row["return_type"] is None and row["return_days"] is not None:
         row["return_type"] = "refund"
     if row["return_type"] == "none" and row["return_days"] not in (None, 0):
         raise PolicyError("return_type 'none' must not have return_days")
+    all_rule_fields_absent = row["return_days"] is None and row["replacement_days"] is None and row["warranty_months"] is None
+    # An explicit non-returnable policy (return_type 'none' with no return/replacement
+    # days) is a valid rule: it resolves coverage and produces a NON_RETURNABLE record
+    # instead of inventing a deadline or falling through to no_policy.
+    explicit_non_returnable = row["return_type"] == "none" and row["return_days"] in (None, 0) and row["replacement_days"] in (None, 0)
+    if all_rule_fields_absent and not explicit_non_returnable:
+        raise PolicyError(f"policy {row['id']} defines no rules")
     if row["ttl_days"] < 0:
         raise PolicyError("ttl_days must be >= 0")
     return row
+
+
+def is_non_returnable(version: dict[str, Any]) -> bool:
+    """True when a policy version explicitly states there is no return/replacement window."""
+    return (
+        version.get("return_type") == "none"
+        and not (version.get("return_days") is not None and int(version.get("return_days") or 0) > 0)
+        and not (version.get("replacement_days") is not None and int(version.get("replacement_days") or 0) > 0)
+    )
 
 
 def insert_policy_version(store: Store, data: dict[str, Any]) -> dict[str, Any]:

@@ -134,6 +134,9 @@
       </td>
       <td><span class="kind-chip {{ d.kind }}">{{ d.kind }}</span></td>
       <td class="nowrap">
+        {% if d.status == 'NON_RETURNABLE' %}
+          <span class="muted small">No return window</span>
+        {% else %}
         <strong>{{ d.due_date or '—' }}</strong>
         <div style="margin-top:4px;">
           {% if d.days_left is none %}<span class="muted small">no date</span>
@@ -141,10 +144,12 @@
           {% elif d.days_left <= 3 %}<span class="pill warn">{{ d.days_left }}d left</span>
           {% else %}<span class="pill info plain">{{ d.days_left }}d left</span>{% endif %}
         </div>
+        {% endif %}
       </td>
       <td>
         {% if d.status == 'RESOLVED' %}<span class="pill ok">RESOLVED</span>
         {% elif d.status == 'USER_CONFIRMED' %}<span class="pill ok">USER_CONFIRMED</span>
+        {% elif d.status == 'NON_RETURNABLE' %}<span class="pill muted">NON_RETURNABLE</span>
         {% elif d.status in ('NEEDS_CONFIRMATION', 'CONFLICT') %}<span class="pill flag">{{ d.status }}</span>
         {% else %}<span class="pill muted">{{ d.status }}</span>{% endif %}
       </td>

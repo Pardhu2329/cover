@@ -108,7 +108,7 @@
       <span class="pill ok">VERIFIED</span>
     </div>
     <div class="rule-grid">
-      <div class="rule"><div class="k">Return window</div><div class="v">{{ p.return_days if p.return_days is not none else '—' }} day{% if p.return_days != 1 %}s{% endif %}</div></div>
+      <div class="rule"><div class="k">Return window</div><div class="v">{% if p.return_type == 'none' and (p.return_days is none or p.return_days == 0) and (p.replacement_days is none or p.replacement_days == 0) %}Non-returnable (no return window){% else %}{{ p.return_days if p.return_days is not none else '—' }} day{% if p.return_days != 1 %}s{% endif %}{% endif %}</div></div>
       <div class="rule"><div class="k">Type</div><div class="v">{{ p.return_type or '—' }}</div></div>
     </div>
     {% if p.citation %}<blockquote class="quote">“{{ p.citation }}”</blockquote>{% endif %}

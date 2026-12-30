@@ -183,6 +183,7 @@ def _persist_extraction(
             currency=extraction.get("currency") or "INR",
             total_cents=extraction.get("total_cents"),
             invoice_no=extraction.get("invoice_no"),
+            invoice_date=extraction.get("invoice_date"),
             actor=actor,
         )
     order_id = order["id"]
@@ -224,6 +225,24 @@ def _persist_extraction(
         issues.append("order_date_conflict")
     elif not existing_date and new_date:
         _update_order(store, order_id, {"ordered_at": fmt_date(new_date)}, actor)
+        order = store.get_order(order_id) or order
+
+    # Invoice date: fill when missing (used by invoice-date anchored policies such as
+    # DMart Ready); a conflicting invoice date from a later document is flagged.
+    existing_inv_date = order.get("invoice_date")
+    new_inv_date = extraction.get("invoice_date")
+    if existing_inv_date and new_inv_date and existing_inv_date != new_inv_date:
+        rid = store.add_review(
+            "extraction",
+            "invoice_date_conflict",
+            "order",
+            order_id,
+            payload={"existing": existing_inv_date, "new": new_inv_date},
+        )
+        review_ids.append(rid)
+        issues.append("invoice_date_conflict")
+    elif not existing_inv_date and new_inv_date:
+        _update_order(store, order_id, {"invoice_date": fmt_date(new_inv_date)}, actor)
         order = store.get_order(order_id) or order
 
     def _resolve_open(reason: str) -> None:

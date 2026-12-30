@@ -27,7 +27,7 @@ VERIFIED = FIXTURES / "policy_pack" / "verified_public.yaml"
 def vstore():
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 22
+    assert len(rows) == 24
     yield s
     s.close()
 
@@ -42,19 +42,29 @@ def add_order(store, *, tag=None, merchant="amazon_in", ordered="2027-01-05", de
 
 def test_verified_pack_validates_cleanly():
     r = validate_policy_pack(str(VERIFIED))
-    assert r["ok"] is True and r["policies"] == 22 and r["versions"] == 22
+    assert r["ok"] is True and r["policies"] == 24 and r["versions"] == 24
     assert r["errors"] == [] and r["warnings"] == []
     # imported policy versions carry archived snapshot hashes; 19 are product-page tagged
-    # rules and 3 are merchant-wide rules (Pai International, Reliance Digital,
-    # Bajaj Electronics) with tag '*'.
+    # rules and 5 are merchant-wide rules (Pai International, Reliance Digital,
+    # Bajaj Electronics, DMart Ready, Vijay Sales) with tag '*'.
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 22
+    assert len(rows) == 24
     tagged = [r for r in rows if r["product_policy_tag"] != "*"]
     generic = [r for r in rows if r["product_policy_tag"] == "*"]
-    assert len(tagged) == 19 and len(generic) == 3
-    assert {r["merchant"] for r in generic} == {"paiinternational", "reliancedigital", "bajajelectronics"}
+    assert len(tagged) == 19 and len(generic) == 5
+    assert {r["merchant"] for r in generic} == {
+        "paiinternational",
+        "reliancedigital",
+        "bajajelectronics",
+        "dmart_ready",
+        "vijaysales",
+    }
     assert all(r["precedence"] == 95 for r in generic)
+    vijay = [r for r in rows if r["merchant"] == "vijaysales"][0]
+    assert vijay["return_type"] == "none" and vijay["return_days"] is None
+    dmart = [r for r in rows if r["merchant"] == "dmart_ready"][0]
+    assert dmart["start_anchor"] == "invoice_date" and dmart["return_days"] == 7
     assert all(r["snapshot_sha256"] for r in rows)
     # no warranty durations are asserted by these return-policy pages
     assert all(r["warranty_months"] is None for r in rows)
@@ -227,10 +237,86 @@ def test_reliance_digital_and_bajaj_electronics_merchant_wide_rules(vstore):
     assert resolve_policy(vstore, {**facts, "merchant": "bajajelectronics"}, as_of="2027-01-10")["status"] == STATUS_RESOLVED
 
 
+def test_dmart_ready_invoice_date_anchor_and_vijaysales_non_returnable(vstore):
+    from cover.reminders import schedule_reminders
+    from cover.web import render_dashboard, render_deadline, render_policies
+
+    # DMart Ready: delivered Jan 7, invoice Jan 6 + 7 days = Jan 13.
+    out = add_purchase_from_dict(
+        vstore,
+        {
+            "merchant": "dmart_ready",
+            "order_ref": "VP-DM1",
+            "ordered_at": "2027-01-05",
+            "invoice_date": "2027-01-06",
+            "delivered_at": "2027-01-07",
+            "items": [{"name": "Mixer Grinder", "category": "appliances", "seller_type": "marketplace", "price": 2500}],
+        },
+    )
+    res = compute_deadlines_for_order(vstore, out["order"]["id"], as_of="2027-01-10")
+    assert len(res["deadlines"]) == 1 and res["issues"] == []
+    d = res["deadlines"][0]
+    assert d["kind"] == "RETURN" and d["due_date"] == "2027-01-13" and d["status"] == "RESOLVED"
+    assert d["policy_version_id"] == "dmart_ready:general_return_7d_invoice@v1"
+    tr = json.loads(d["rule_trace"])
+    assert "within 7 days from the date of the invoice" in tr["citation"]
+    assert tr["anchor"]["source"] == "invoice_date" and tr["snapshot_sha256"]
+
+    # Without an invoice date, the invoice-date anchor falls back to order date conservatively (flagged).
+    out2 = add_purchase_from_dict(
+        vstore,
+        {
+            "merchant": "dmart_ready",
+            "order_ref": "VP-DM2",
+            "ordered_at": "2027-01-05",
+            "delivered_at": "2027-01-07",
+            "items": [{"name": "Storage Box", "category": "home", "seller_type": "marketplace", "price": 500}],
+        },
+    )
+    res2 = compute_deadlines_for_order(vstore, out2["order"]["id"], as_of="2027-01-10")
+    d2 = res2["deadlines"][0]
+    assert d2["due_date"] == "2027-01-12" and d2["status"] == "NEEDS_CONFIRMATION"
+    assert "Invoice date unknown" in json.loads(d2["rule_trace"])["anchor"]["notes"][0]
+    assert "invoice_date_missing_estimated" in [r["reason"] for r in vstore.open_reviews("deadline")]
+
+    # Vijay Sales: explicit non-returnable -> versioned outcome, no due date, no reminders, no review.
+    out3 = add_purchase_from_dict(
+        vstore,
+        {
+            "merchant": "vijaysales",
+            "order_ref": "VP-VS1",
+            "ordered_at": "2027-01-05",
+            "delivered_at": "2027-01-07",
+            "items": [{"name": "LG 55 inch TV", "category": "television", "seller_type": "marketplace", "price": 50000}],
+        },
+    )
+    res3 = compute_deadlines_for_order(vstore, out3["order"]["id"], as_of="2027-01-10")
+    assert len(res3["deadlines"]) == 1 and res3["issues"] == []
+    d3 = res3["deadlines"][0]
+    li3 = out3["line_items"][0]
+    assert d3["kind"] == "RETURN" and d3["due_date"] is None and d3["status"] == "NON_RETURNABLE"
+    assert d3["policy_version_id"] == "vijaysales:general_non_returnable@v1"
+    tr3 = json.loads(d3["rule_trace"])
+    assert "will not entertain any returns or refund requests" in tr3["citation"]
+    assert tr3["source_url"] == "https://www.vijaysales.com/faqs" and tr3["snapshot_sha256"]
+    assert not [r for r in vstore.open_reviews("deadline") if r["entity_id"] == li3["id"]]
+    # No reminder is ever scheduled for a deadline with no due date.
+    rem = schedule_reminders(vstore, now="2027-01-10T00:00:00", include_past=True)
+    assert not [r for r in rem if r["line_item_id"] == li3["id"]]
+
+    # UI renders the explicit non-returnable outcome distinctly from unresolved/no_policy.
+    dash = render_dashboard(vstore, as_of="2027-01-10")
+    assert "NON_RETURNABLE" in dash and "No return window" in dash
+    detail = render_deadline(vstore, d3["id"], as_of="2027-01-10")
+    assert "Not returnable" in detail and "Policy note:" in detail and "unresolved" not in detail
+    pol = render_policies(vstore, as_of="2027-01-10")
+    assert "No returns (non-returnable)" in pol
+
+
 def test_verified_tag_outranks_synthetic_demo_rules(store):
     """When both packs are loaded, a verified product-page tag rule (precedence 95) beats the demo category rule."""
     rows = import_policy_pack(store, str(VERIFIED))
-    assert len(rows) == 22
+    assert len(rows) == 24
     order, _ = add_order(store, tag="amazon_returnable_30", ref="VP-MIX")
     compute_deadlines_for_order(store, order["id"], as_of="2027-01-10")
     d = store.current_deadlines(order_id=order["id"])[0]
@@ -278,7 +364,7 @@ def test_verified_pack_cli_workflow(tmp_path):
     db = tmp_path / "verified.db"
     runner = CliRunner()
     r = runner.invoke(cli, ["--db", str(db), "init", "--pack", str(VERIFIED)], catch_exceptions=False)
-    assert r.exit_code == 0 and "Imported 22 policy versions" in r.output
+    assert r.exit_code == 0 and "Imported 24 policy versions" in r.output
     payload = {
         "merchant": "amazon_in",
         "order_ref": "VP-CLI-1",

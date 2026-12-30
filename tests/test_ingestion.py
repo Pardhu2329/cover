@@ -28,6 +28,33 @@ def eml_bytes(sender, subject, body, attachments=()):
     return msg.as_bytes()
 
 
+def test_invoice_date_is_extracted_and_persisted_on_order(store):
+    from cover.ingestion.parsers import extract_invoice
+
+    body = (
+        "Order ID: 404-1234567-1234567\n"
+        "Order Date: 2026-12-12\n"
+        "Invoice Date: 2026-12-13\n"
+        "1. USB-C Cable (SKU: UC-1) Qty: 1 Price: 499\n"
+        "Order Total: 499\n"
+        "Delivered on 2026-12-14\n"
+    )
+    ex = extract_invoice(body, from_addr="order-update@amazon.in", subject="Invoice for your Amazon.in order #404-1234567-1234567")
+    assert str(ex["invoice_date"])[:10] == "2026-12-13"
+    assert "invoice_date" in ex["evidence"] and ex["confidences"]["invoice_date"] >= 0.9
+    data = eml_bytes("Amazon.in <order-update@amazon.in>", "Invoice for your Amazon.in order #404-1234567-1234567", body)
+    r = ingest_eml_bytes(store, data, filename="inv_date.eml", as_of=AS_OF)
+    order = store.get_order(r["order_id"])
+    assert order["ordered_at"] == "2026-12-12" and order["invoice_date"] == "2026-12-13"
+    # A later document with a different invoice date is flagged for review, never silently overwritten.
+    body2 = body.replace("Invoice Date: 2026-12-13", "Invoice Date: 2026-12-14")
+    data2 = eml_bytes("Amazon.in <order-update@amazon.in>", "Invoice for your Amazon.in order #404-1234567-1234567", body2)
+    r2 = ingest_eml_bytes(store, data2, filename="inv_date2.eml", as_of=AS_OF)
+    assert "invoice_date_conflict" in r2["issues"]
+    assert store.get_order(r["order_id"])["invoice_date"] == "2026-12-13"
+    assert any(rv["reason"] == "invoice_date_conflict" for rv in store.open_reviews("extraction"))
+
+
 def test_three_emails_cluster_into_one_order_and_dedupe(store):
     # ingest in awkward order: delivery first (no date yet), then confirmation, then invoice PDF
     r1 = ingest_email_file(store, str(EMAILS / "amazon_delivery.eml"), as_of=AS_OF)

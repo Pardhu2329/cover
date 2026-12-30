@@ -15,6 +15,7 @@ def get_or_create_order(
     currency: str = "INR",
     total_cents: int | None = None,
     invoice_no: str | None = None,
+    invoice_date: Any = None,
     actor: str = "user",
 ) -> tuple[dict[str, Any], bool]:
     """Return (order, created). Orders are clustered on (merchant, order_ref)."""
@@ -34,14 +35,16 @@ def get_or_create_order(
                 updates["total_cents"] = int(total_cents)
             if existing.get("invoice_no") is None and invoice:
                 updates["invoice_no"] = invoice
+            if existing.get("invoice_date") is None and invoice_date:
+                updates["invoice_date"] = fmt_date(invoice_date)
             if updates:
                 _update_order(store, existing["id"], updates, actor)
                 existing = store.get_order(existing["id"]) or existing
             return existing, False
     oid = new_id("ord")
     store.execute(
-        "INSERT INTO orders(id, merchant, order_ref, invoice_no, currency, ordered_at, total_cents, status, created_at) "
-        "VALUES (?,?,?,?,?,?,?, 'active', ?)",
+        "INSERT INTO orders(id, merchant, order_ref, invoice_no, currency, ordered_at, invoice_date, total_cents, status, created_at) "
+        "VALUES (?,?,?,?,?,?,?,?, 'active', ?)",
         (
             oid,
             merchant,
@@ -49,18 +52,30 @@ def get_or_create_order(
             invoice,
             currency or "INR",
             fmt_date(ordered_at) if ordered_at else None,
+            fmt_date(invoice_date) if invoice_date else None,
             int(total_cents) if total_cents is not None else None,
             utcnow(),
         ),
     )
-    store.audit(actor, "order.created", "order", oid, {"merchant": merchant, "order_ref": ref, "ordered_at": fmt_date(ordered_at) if ordered_at else None})
+    store.audit(
+        actor,
+        "order.created",
+        "order",
+        oid,
+        {
+            "merchant": merchant,
+            "order_ref": ref,
+            "ordered_at": fmt_date(ordered_at) if ordered_at else None,
+            "invoice_date": fmt_date(invoice_date) if invoice_date else None,
+        },
+    )
     order = store.get_order(oid)
     assert order is not None
     return order, True
 
 
 def _update_order(store: Store, order_id: str, updates: dict[str, Any], actor: str) -> None:
-    allowed = {"ordered_at", "total_cents", "currency", "order_ref", "invoice_no"}
+    allowed = {"ordered_at", "total_cents", "currency", "order_ref", "invoice_no", "invoice_date"}
     sets, params = [], []
     for key, value in updates.items():
         if key not in allowed:
@@ -151,7 +166,7 @@ def add_purchase_from_dict(store: Store, payload: dict[str, Any], actor: str = "
     """Create an order + line items from a simple dict (manual/JSON entry).
 
     payload:
-      merchant, order_ref, ordered_at, currency, total_cents,
+      merchant, order_ref, ordered_at, invoice_date (optional), currency, total_cents,
       delivered_at (optional), items: [{name, product_name?, category?, seller_type?,
       region?, promo_tag?, quantity?, price (major units), sku?, gtin?, model?, serial?,...}]
     """
@@ -162,6 +177,8 @@ def add_purchase_from_dict(store: Store, payload: dict[str, Any], actor: str = "
         ordered_at=payload.get("ordered_at"),
         currency=payload.get("currency", "INR"),
         total_cents=payload.get("total_cents"),
+        invoice_no=payload.get("invoice_no"),
+        invoice_date=payload.get("invoice_date"),
         actor=actor,
     )
     from .deadlines import add_delivery_event

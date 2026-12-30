@@ -40,6 +40,9 @@ _INVOICE_NO_RE = re.compile(
 _ORDER_DATE_RE = re.compile(
     r"(?:Order\s*Date|Ordered\s*(?:on|date)?|Placed\s*on|Date\s*of\s*Order)\s*[:\-]?\s*" + _DATE_TOKEN, re.I
 )
+_INVOICE_DATE_RE = re.compile(
+    r"(?:Invoice\s*Date|Date\s*of\s*Invoice|Tax\s*Invoice\s*Date)\s*[:\-]?\s*" + _DATE_TOKEN, re.I
+)
 _DELIVERY_DATE_RE = re.compile(
     r"(?:Delivered(?:\s*(?:on|date))?|Delivery\s*(?:date|on))\s*[:\-]?\s*" + _DATE_TOKEN, re.I
 )
@@ -328,6 +331,12 @@ def extract_invoice(
     else:
         issues.append("missing_order_date")
 
+    m = _INVOICE_DATE_RE.search(text)
+    invoice_date = parse_flexible_date(m.group(1)) if m else None
+    if invoice_date:
+        evidenced["invoice_date"] = _evidence_for(text, m.start(), m.end())
+        confidences["invoice_date"] = 0.95
+
     m = _DELIVERY_DATE_RE.search(text)
     delivered_at = parse_flexible_date(m.group(1)) if m else None
     if delivered_at:
@@ -398,6 +407,7 @@ def extract_invoice(
         "order_id": order_id,
         "invoice_no": invoice_no,
         "ordered_at": ordered_at,
+        "invoice_date": invoice_date,
         "delivered_at": delivered_at,
         "total_cents": total_cents,
         "currency": "INR" if merchant in SUPPORTED_MERCHANTS else None,

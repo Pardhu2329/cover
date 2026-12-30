@@ -14,12 +14,14 @@ from .policies import (
     STATUS_NEEDS_CONFIRMATION,
     STATUS_RESOLVED,
     STATUS_UNRESOLVED,
+    is_non_returnable,
     resolve_policy,
 )
 from .store import Store
 from .util import add_days, add_months, canonical_json, fmt_date, new_id, parse_date, utcnow
 
 DEADLINE_KINDS = ("RETURN", "REPLACEMENT", "WARRANTY")
+STATUS_NON_RETURNABLE = "NON_RETURNABLE"
 
 
 # ---------------------------------------------------------------------------
@@ -126,6 +128,17 @@ def resolve_anchor(version: dict[str, Any], order: dict[str, Any], delivery_info
             notes.append("Delivery date unknown — anchor estimated from order date (conservative).")
         else:
             return None
+    elif start_anchor == "invoice_date":
+        if order.get("invoice_date"):
+            anchor_date = fmt_date(order["invoice_date"])
+            source = "invoice_date"
+        elif order_date:
+            anchor_date = fmt_date(order_date)
+            source = "order_date_invoice_fallback"
+            estimated = True
+            notes.append("Invoice date unknown — anchor estimated from order date (conservative).")
+        else:
+            return None
     else:
         if not order_date:
             return None
@@ -179,10 +192,17 @@ def draft_for_kind(
     }
 
 
+def anchor_status_reason(anchor: dict[str, Any]) -> str:
+    """Review/flag reason for an estimated or conflicting anchor."""
+    if anchor.get("estimated"):
+        sa = anchor.get("start_anchor") or "delivery_date"
+        return "delivery_missing_estimated" if sa == "delivery_date" else f"{sa}_missing_estimated"
+    return "delivery_conflict"
+
+
 def _status_from_anchor(base_status: str, anchor: dict[str, Any]) -> tuple[str, str | None]:
     if base_status == STATUS_RESOLVED and (anchor["estimated"] or anchor["conflict"]):
-        reason = "delivery_missing_estimated" if anchor["estimated"] else "delivery_conflict"
-        return STATUS_NEEDS_CONFIRMATION, reason
+        return STATUS_NEEDS_CONFIRMATION, anchor_status_reason(anchor)
     return base_status, None
 
 
@@ -319,6 +339,51 @@ def compute_draft_deadlines(
                 "evidence_strength": "POLICY_SNAPSHOT_AT_PURCHASE",
                 "rule_trace": trace,
                 "notice": " ".join(notes) or None,
+            }
+        )
+    if is_non_returnable(version):
+        # Explicit policy statement: no return/replacement window. Keep a versioned
+        # record (due_date None) so the outcome is visible & audited; no reminder ever
+        # schedules for a deadline without a due date.
+        nr_status = STATUS_NON_RETURNABLE if resolution["status"] == STATUS_RESOLVED else resolution["status"]
+        nr_notes: list[str] = []
+        if resolution["status"] == STATUS_NEEDS_CONFIRMATION:
+            nr_notes.append(
+                "Matched a general non-returnable rule, but missing facts ("
+                + ", ".join(resolution["uncertainties"])
+                + ") prevent confirming a more specific policy — verify."
+            )
+        if nr_status in (STATUS_NEEDS_CONFIRMATION, STATUS_CONFLICT):
+            nr_notes.append("Status: " + str(resolution["reason"]))
+        nr_trace = {
+            "resolution_status": resolution["status"],
+            "resolution_reason": resolution["reason"],
+            "facts": facts,
+            "chosen_policy_version_id": version["id"],
+            "policy_key": version["policy_key"],
+            "policy_version": version["version"],
+            "candidates": base_trace.get("candidates", []),
+            "uncertainties": resolution["uncertainties"],
+            "anchor": None,
+            "formula": "No return/replacement window — policy states non-returnable",
+            "effective_status_reason": resolution["reason"],
+            "citation": version.get("citation"),
+            "source_url": version.get("source_url"),
+            "snapshot_sha256": version.get("snapshot_sha256"),
+            "verified_on": version.get("verified_on"),
+        }
+        drafts.append(
+            {
+                "kind": "RETURN",
+                "due_date": None,
+                "status": nr_status,
+                "policy_version_id": version["id"],
+                "confidence": 0.95 if nr_status == STATUS_NON_RETURNABLE else 0.6,
+                "basis": "policy",
+                "evidence_strength": "POLICY_SNAPSHOT_AT_PURCHASE",
+                "rule_trace": nr_trace,
+                "notice": "Explicit non-returnable policy: no return/replacement window after delivery. "
+                + " ".join(nr_notes).strip(),
             }
         )
     if not drafts and not issues:

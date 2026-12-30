@@ -77,6 +77,12 @@ SOURCES = [
         "merchant": "bajajelectronics",
         "label": "Bajaj Electronics policies page (Refund, Return & Replacement sections live under /privacy-policy)",
     },
+    {
+        "slug": "vijaysales_faqs",
+        "url": "https://www.vijaysales.com/faqs",
+        "merchant": "vijaysales",
+        "label": "Vijay Sales FAQs (Returns and Refunds / Cancellation and Return)",
+    },
 ]
 
 
@@ -98,6 +104,13 @@ RENDERED = [
         "merchant": "reliancedigital",
         "label": "Reliance Digital Cancellation and Return Policy (browser-rendered DOM)",
         "file": "reliancedigital_cancellation_return_rendered.html",
+    },
+    {
+        "slug": "dmart_ready_refund_policy_rendered",
+        "url": "https://www.dmart.in/service/terms?selected=refund_policy",
+        "merchant": "dmart_ready",
+        "label": "DMart Ready Pricing, Delivery, Return and Refund Policy (browser-rendered DOM)",
+        "file": "dmart_ready_refund_policy_rendered.html",
     },
 ]
 

@@ -13,6 +13,7 @@
     <div class="detail-meta">
       <span class="kind-chip {{ deadline.kind }}">{{ deadline.kind }}</span>
       {% if deadline.status == 'RESOLVED' or deadline.status == 'USER_CONFIRMED' %}<span class="pill ok">{{ deadline.status }}</span>
+      {% elif deadline.status == 'NON_RETURNABLE' %}<span class="pill muted">NON_RETURNABLE</span>
       {% elif deadline.status in ('NEEDS_CONFIRMATION', 'CONFLICT') %}<span class="pill flag">{{ deadline.status }}</span>
       {% else %}<span class="pill muted">{{ deadline.status }}</span>{% endif %}
       <span>version seq <strong>{{ deadline.version_seq }}</strong></span>
@@ -28,13 +29,13 @@
     {% endif %}
   </div>
   <div class="due-box">
-    <div class="lbl">{{ deadline.kind }} due</div>
-    <div class="val">{{ deadline.due_date or 'unresolved' }}</div>
+    <div class="lbl">{{ deadline.kind }} {{ 'policy' if deadline.status == 'NON_RETURNABLE' else 'due' }}</div>
+    <div class="val">{% if deadline.due_date %}{{ deadline.due_date }}{% elif deadline.status == 'NON_RETURNABLE' %}Not returnable{% else %}unresolved{% endif %}</div>
     <div class="st">computed {{ deadline.computed_at[:10] }}</div>
   </div>
 </section>
 
-{% if deadline.notice %}<div class="notice"><strong>Why this is flagged or estimated:</strong> {{ deadline.notice }}</div>{% endif %}
+{% if deadline.notice %}<div class="notice"><strong>{{ 'Policy note:' if deadline.status == 'NON_RETURNABLE' else 'Why this is flagged or estimated:' }}</strong> {{ deadline.notice }}</div>{% endif %}
 
 <div class="two-col">
   <div>

@@ -144,6 +144,35 @@
       "note": "Browser-rendered DOM (headless Chrome/Playwright): earlier scripted fetch hit /return-policy shell/403. Evidence only.",
       "rendered_html": "verification/snapshots/reliancedigital_cancellation_return_rendered.html",
       "text": "verification/snapshots/reliancedigital_cancellation_return_rendered.txt"
+    },
+    {
+      "slug": "vijaysales_faqs",
+      "url": "https://www.vijaysales.com/faqs",
+      "merchant": "vijaysales",
+      "label": "Vijay Sales FAQs (Returns and Refunds / Cancellation and Return)",
+      "http_status": 200,
+      "bytes": 637977,
+      "sha256": "2f407fd762de5d88aaa1af9ff85470f9885267eed29bcd5e4eb0db84985f92a7",
+      "title": "Support | Vijay Sales",
+      "text_lines": 1731,
+      "keyword_lines": 143,
+      "raw_gz": "verification/snapshots/vijaysales_faqs.html.gz",
+      "text": "verification/snapshots/vijaysales_faqs.txt"
+    },
+    {
+      "slug": "dmart_ready_refund_policy_rendered",
+      "url": "https://www.dmart.in/service/terms?selected=refund_policy",
+      "merchant": "dmart_ready",
+      "label": "DMart Ready Pricing, Delivery, Return and Refund Policy (browser-rendered DOM)",
+      "http_status": null,
+      "bytes": 294754,
+      "sha256": "54b243dd4ecd10507f699b151e05e8bf92bd408f90e81e1bff7103b4e7f85239",
+      "title": "Static | DMart.in",
+      "text_lines": 332,
+      "keyword_lines": 16,
+      "note": "Browser-rendered DOM (headless Chrome/Playwright); the page is an SPA tab and renders policy text client-side. Evidence only.",
+      "rendered_html": "verification/snapshots/dmart_ready_refund_policy_rendered.html",
+      "text": "verification/snapshots/dmart_ready_refund_policy_rendered.txt"
     }
   ],
   "fetched_at": "2026-12-30T05:07:57+00:00"

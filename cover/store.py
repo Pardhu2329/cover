@@ -321,7 +321,11 @@ CREATE TABLE merchant_requests (
 CREATE INDEX idx_merchant_requests_slug ON merchant_requests(merchant_slug);
 """
 
-MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1), (2, SCHEMA_V2), (3, SCHEMA_V3), (4, SCHEMA_V4)]
+SCHEMA_V5 = r"""
+ALTER TABLE orders ADD COLUMN invoice_date TEXT;
+"""
+
+MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1), (2, SCHEMA_V2), (3, SCHEMA_V3), (4, SCHEMA_V4), (5, SCHEMA_V5)]
 
 
 class Store:
