@@ -34,7 +34,7 @@
 | P1-09 | Click CLI with 30+ commands (purchase, ingest, deadline, policy, entitlement, reminder, claim, reviews, audit, eval, demo, web, status) | `cover/cli.py`, `tests/test_cli.py` (8 tests) |
 | P1-10 | Acceptance demos with assertions: `cover demo kernel` (Q17) and `cover demo policy-change` (Q13) pass all checks; README quickstart | `cover/demo.py`, `tests/test_demos.py`, `cover demo kernel` output |
 
-**Phase 1 exit gate:** passed — 128 tests pass overall (91 at v0.1.0 + 37 additions across the hardening, session-2 and session-3 sections below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
+**Phase 1 exit gate:** passed — 129 tests pass overall (91 at v0.1.0 + 38 additions across the hardening, session-2 and session-3 sections below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
 
 ---
 
@@ -114,7 +114,9 @@ Suite after session 2: **119 tests pass** across 15 test modules. Remaining gaps
 | P2-12 (scaffold) | **Scheduled policy-watch workflow example** `.github/workflows/policy-watch.yml` (daily cron + manual dispatch): install, init, `cover policy watch` on the example watchlist, print pending events, upload DB + snapshots artifact. Uses demo watchlist and recreates DB per run → real URLs + durable storage still open | `.github/workflows/policy-watch.yml`, YAML validated |
 | P3-10 (progress) | **Demo GIF**: `scripts/make_demo_gif.py` (Pillow) builds `docs/screenshots/demo.gif` (4 frames: dashboard → reviews → deadline → policies, 714 KB, 1200px wide) from the committed screenshots; README embeds it | `scripts/make_demo_gif.py`, `docs/screenshots/demo.gif`, `README.md` |
 
-Suite after session 3: **128 tests pass** across 16 test modules. Remaining gaps (real holdout corpus, live policy verification, deployed monitor with durable storage, real-user pilot, claim-outcome study, live SMTP/Telegram/IMAP runs, Docker smoke, PyPI) are tracked in `TODO.md`.
+| P4-08 demo | `cover demo plan --out demo_output` runs the whole plan-document workflow in an isolated DB: generates a sample plan PDF, shows parsed fields + draft entitlement + review item, confirms it, and prints the before/after eligibility (draft never recommended → confirmed extended coverage recommended). No placeholders needed | `cover/demo.py:run_plan_doc_demo`, `cover/cli.py`, `tests/test_demos.py::test_plan_doc_demo_p4_08`, `tests/test_cli.py::test_demo_commands` |
+
+Suite after session 3: **129 tests pass** across 16 test modules. Remaining gaps (real holdout corpus, live policy verification, deployed monitor with durable storage, real-user pilot, claim-outcome study, live SMTP/Telegram/IMAP runs, Docker smoke, PyPI) are tracked in `TODO.md`.
 
 ---
 

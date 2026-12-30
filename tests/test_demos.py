@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 
-from cover.demo import run_claim_demo, run_crash_demo, run_kernel_demo, run_policy_change_demo
+from cover.demo import run_claim_demo, run_crash_demo, run_kernel_demo, run_plan_doc_demo, run_policy_change_demo
 
 
 def test_kernel_demo_all_checks_pass():
@@ -60,6 +60,18 @@ def test_crash_demo_q14():
             assert cols[5] == "{}", (stage, cols)
         else:
             assert cols[2] == "4" and ": 2}" in cols[5]
+
+
+def test_plan_doc_demo_p4_08(tmp_path):
+    out = tmp_path / "plan_demo"
+    lines = run_plan_doc_demo(out)
+    text = "\n".join(lines)
+    assert "Plan-doc demo: COMPLETE" in text
+    assert "kind=extended term=24m provider=CarePlus" in text
+    assert "needs_review=1" in text
+    assert "before confirm -> recommended=[]" in text
+    assert "after confirm" in text and "recommended=['extended']" in text
+    assert (out / "careplus_extended_warranty.pdf").exists()
 
 
 def test_claim_demo_q15(tmp_path):

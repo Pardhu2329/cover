@@ -16,6 +16,7 @@ from .entitlements import add_entitlement, evaluate_entitlements
 from .ingestion.pipeline import ingest_pdf_bytes
 from .monitor.semantic import check_policy_source, review_policy_event
 from .orders import add_purchase_from_dict
+from .plan_parser import add_entitlement_from_document, confirm_entitlement, parse_plan_file
 from .policies import import_policy_pack
 from .reminders import run_fault_injection_demo
 from .store import Store
@@ -321,6 +322,57 @@ def run_claim_demo(out_dir: str | os.PathLike[str] = "demo_output/claim") -> lis
     return lines
 
 
+# ---------------------------------------------------------------------------
+# P4-08 plan T&C document demo
+# ---------------------------------------------------------------------------
+def run_plan_doc_demo(out_dir: str | os.PathLike[str] = "demo_output/plan_doc") -> list[str]:
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    s = _new_store()
+    purchase = add_purchase_from_dict(
+        s,
+        {
+            "merchant": "amazon_in",
+            "order_ref": "PLAN-DEMO-1",
+            "ordered_at": "2026-06-01",
+            "delivered_at": "2026-06-01",
+            "items": [{"name": "Apple MacBook Air M2 Laptop", "category": "laptops", "seller_type": "marketplace", "price": 89990, "sku": "B0B3C2FQ2P"}],
+        },
+    )
+    li = purchase["line_items"][0]
+    plan_pdf = out / "careplus_extended_warranty.pdf"
+    _make_pdf(
+        plan_pdf,
+        [
+            "CarePlus Extended Warranty Terms",
+            "Provider: CarePlus",
+            "Term: 24 months",
+            "This plan covers manufacturing defects and mechanical failure of the covered laptop.",
+            "Exclusions: accidental damage, liquid damage, normal wear and tear.",
+            "Claims must be submitted with proof of purchase.",
+        ],
+    )
+    parsed = parse_plan_file(str(plan_pdf))
+    res = add_entitlement_from_document(s, li["id"], source_path=str(plan_pdf), actor="demo")
+    ent = res["entitlement"]
+    lines = ["=== COVER Plan T&C Parser Demo (P4-08) ==="]
+    lines.append(f"generated sample plan PDF: {plan_pdf}")
+    lines.append(f"order PLAN-DEMO-1 / line item {li['id']}: Apple MacBook Air M2 Laptop")
+    lines.append(f"parsed draft: kind={parsed['kind']} term={parsed['term_months']}m provider={parsed['provider']} scope={parsed['scope']} exclusions={parsed['exclusions']} confidence={parsed['confidence']}")
+    lines.append(f"clause: {parsed['clause']}")
+    lines.append(f"draft entitlement {ent['id']} created with needs_review=1; review item {res['review_item_id']}")
+    before = evaluate_entitlements(s, li["id"], "defect", incident_month=8)
+    lines.append(f"before confirm -> recommended={before['recommended_kinds']} (a draft is never recommended until a human confirms it)")
+    confirm_entitlement(s, ent["id"], term_months=24, actor="demo")
+    after = evaluate_entitlements(s, li["id"], "defect", incident_month=8)
+    m = next(x for x in after["matrix"] if x["entitlement_id"] == ent["id"])
+    lines.append(f"after confirm (`cover entitlement confirm {ent['id']} --term-months 24`) -> recommended={after['recommended_kinds']} window {m['window_start']} -> {m['window_end']}")
+    lines.append("to use your own document: cover entitlement add-from-doc --line-item LINE_ITEM_ID --file PLAN_PDF_PATH  (replace the two placeholders with real values, no angle brackets)")
+    lines.append("=== Plan-doc demo: COMPLETE ===")
+    s.close()
+    return lines
+
+
 def run_all_demos(out_dir: str | os.PathLike[str] = "demo_output") -> list[str]:
     lines: list[str] = []
     lines.extend(run_kernel_demo())
@@ -330,4 +382,6 @@ def run_all_demos(out_dir: str | os.PathLike[str] = "demo_output") -> list[str]:
     lines.extend(run_crash_demo())
     lines.append("")
     lines.extend(run_claim_demo(Path(out_dir) / "claim"))
+    lines.append("")
+    lines.extend(run_plan_doc_demo(Path(out_dir) / "plan_doc"))
     return lines

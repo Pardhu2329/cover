@@ -1151,10 +1151,10 @@ def eval_cmd(ctx: click.Context, corpus: str | None, out_dir: str, as_of: str | 
 
 
 @cli.command("demo")
-@click.argument("which", type=click.Choice(["all", "kernel", "policy-change", "crash", "claim"]), default="all")
+@click.argument("which", type=click.Choice(["all", "kernel", "policy-change", "crash", "claim", "plan"]), default="all")
 @click.option("--out", "out_dir", default="demo_output", show_default=True)
 def demo_cmd(which: str, out_dir: str) -> None:
-    """Run scripted acceptance demos (Q13, Q14, Q15, Q17) on isolated databases."""
+    """Run scripted acceptance demos (Q13, Q14, Q15, Q17, P4-08) on isolated databases."""
     from . import demo as demo_mod
 
     if which == "kernel":
@@ -1165,6 +1165,8 @@ def demo_cmd(which: str, out_dir: str) -> None:
         lines = demo_mod.run_crash_demo()
     elif which == "claim":
         lines = demo_mod.run_claim_demo(os.path.join(out_dir, "claim"))
+    elif which == "plan":
+        lines = demo_mod.run_plan_doc_demo(os.path.join(out_dir, "plan_doc"))
     else:
         lines = demo_mod.run_all_demos(out_dir)
     for line in lines:

@@ -465,3 +465,6 @@ def test_demo_commands(runner, tmp_path):
     r = runner.invoke(cli, ["demo", "claim", "--out", str(out)], catch_exceptions=False)
     assert r.exit_code == 0 and "Claim demo: COMPLETE" in r.output
     assert any(name.startswith("claim_clm_") and name.endswith(".pdf") for name in os.listdir(out / "claim"))
+    r = runner.invoke(cli, ["demo", "plan", "--out", str(out)], catch_exceptions=False)
+    assert r.exit_code == 0 and "Plan-doc demo: COMPLETE" in r.output and "recommended=['extended']" in r.output
+    assert (out / "plan_doc" / "careplus_extended_warranty.pdf").exists()
