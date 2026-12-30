@@ -15,6 +15,7 @@ from cover.reminders import (
     schedule_reminders,
 )
 from cover.store import Store
+import pytest
 
 from conftest import AS_OF
 
@@ -442,6 +443,51 @@ def test_smtp_sender_adapter_deterministic_message_id(store):
         assert msg["To"] == "me@example.test" and msg["From"] == "cover@example.test"
         assert "Sony WH-1000XM5" in msg["Subject"]
         assert "COVER reminder" in msg.get_content()
+
+
+def test_telegram_sender_payload_and_error_handling(store):
+    from cover.reminders import TelegramSender
+
+    setup_order(store)
+    created = schedule_reminders(store, now="2026-12-15T00:00:00")
+    payload = build_reminder_payload(store, created[0])
+    calls = []
+
+    class FakeResp:
+        def __init__(self, status=200, data=None):
+            self.status_code = status
+            self._data = data if data is not None else {"ok": True, "result": {"message_id": 42}}
+
+        def json(self):
+            return self._data
+
+    def fake_post(url, data=None, timeout=None):
+        calls.append({"url": url, "data": data, "timeout": timeout})
+        return FakeResp()
+
+    sender = TelegramSender("123:ABC", "9999", post=fake_post)
+    mid = sender(payload)
+    assert mid == "telegram:9999:42"
+    assert calls[0]["url"] == "https://api.telegram.org/bot123:ABC/sendMessage"
+    assert calls[0]["timeout"] == 15
+    assert calls[0]["data"]["chat_id"] == "9999" and calls[0]["data"]["disable_web_page_preview"] is True
+    assert payload["subject"] in calls[0]["data"]["text"]
+    assert payload["idempotency_key"] in calls[0]["data"]["text"]
+    assert "Sony WH-1000XM5" in calls[0]["data"]["text"]
+
+    with pytest.raises(RuntimeError) as e1:
+        TelegramSender("secret-token", "c", post=lambda *a, **k: FakeResp(500)).__call__(payload)
+    assert "HTTP 500" in str(e1.value) and "secret-token" not in str(e1.value)
+    with pytest.raises(RuntimeError) as e2:
+        TelegramSender("t", "c", post=lambda *a, **k: FakeResp(200, {"ok": False, "description": "bad chat"})).__call__(payload)
+    assert "rejected" in str(e2.value)
+    with pytest.raises(RuntimeError) as e3:
+        TelegramSender("t", "c", post=lambda *a, **k: (_ for _ in ()).throw(ConnectionError("offline"))).__call__(payload)
+    assert "telegram request failed" in str(e3.value)
+    with pytest.raises(ValueError):
+        TelegramSender("", "c")
+    with pytest.raises(ValueError):
+        TelegramSender("t", "   ")
 
 
 def test_unresolved_deadlines_are_not_scheduled(store):

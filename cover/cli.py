@@ -29,15 +29,18 @@ from .ingestion.sandbox import UnsafeDocumentError
 from .monitor.semantic import MonitorError, check_policy_source, list_policy_events, review_policy_event, run_watchlist
 from .orders import add_purchase_from_dict, attach_serial
 from .paths import default_catalog_path, default_eval_corpus, default_pack_path
+from .plan_parser import add_entitlement_from_document, confirm_entitlement
 from .policies import (
     PolicyError,
     get_policy_version,
     import_policy_pack,
     list_policy_versions,
+    validate_policy_pack,
 )
 from .reminders import (
     JsonlFileSink,
     SmtpSender,
+    TelegramSender,
     build_ics,
     list_reminders,
     process_due,
@@ -462,6 +465,23 @@ def policy_import(ctx: click.Context, yaml_path: str) -> None:
     store.close()
 
 
+@policy.command("validate")
+@click.argument("yaml_path", type=click.Path(exists=True, dir_okay=False))
+@click.pass_context
+def policy_validate(ctx: click.Context, yaml_path: str) -> None:
+    """Validate a policy pack YAML before contributing/importing (schema, citations, snapshots, duplicates)."""
+    res = validate_policy_pack(yaml_path)
+    for w in res["warnings"]:
+        click.echo(f"WARN: {w}")
+    for e in res["errors"]:
+        click.echo(f"ERROR: {e}")
+    if res["ok"]:
+        click.echo(f"OK: {res['versions']} versions across {res['policies']} policies ({len(res['warnings'])} warning(s))")
+    else:
+        click.echo(f"INVALID: {len(res['errors'])} error(s); {res['versions']} valid versions parsed")
+        ctx.exit(1)
+
+
 @policy.command("list")
 @click.option("--merchant", default=None)
 @click.option("--json", "as_json", is_flag=True)
@@ -687,6 +707,66 @@ def entitlement_add(ctx, line_item_id, kind, provider, term_months, start_anchor
     store.close()
 
 
+@entitlement.command("add-from-doc")
+@click.option("--line-item", "line_item_id", required=True)
+@click.option("--file", "doc_path", required=True, type=click.Path(exists=True, dir_okay=False), help="Warranty/protection-plan PDF or text file")
+@click.pass_context
+def entitlement_add_from_doc(ctx: click.Context, line_item_id: str, doc_path: str) -> None:
+    """Parse a plan PDF/text into a DRAFT entitlement flagged for human confirmation."""
+    store = _get_store(ctx)
+    try:
+        res = add_entitlement_from_document(store, line_item_id, source_path=doc_path, actor="cli")
+    except (ValueError, UnsafeDocumentError) as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    e, p = res["entitlement"], res["parsed"]
+    click.echo(f"draft entitlement {e['id']} created (needs_review=True)")
+    click.echo(f"  parsed: kind={p.get('kind')} term={p.get('term_months')}m provider={p.get('provider') or '-'} scope={p.get('scope')} exclusions={p.get('exclusions')} confidence={p.get('confidence')}")
+    click.echo(f"  clause: {p.get('clause')}")
+    if p.get("issues"):
+        click.echo(f"  notes: {p.get('issues')}")
+    click.echo(f"  review item: {res['review_item_id']}")
+    click.echo(f"  confirm or correct with: cover entitlement confirm {e['id']} [--kind ... --term-months ... --scope ... --exclusions ... --provider ... --clause ...]")
+    store.close()
+
+
+@entitlement.command("confirm")
+@click.argument("entitlement_id")
+@click.option("--kind", type=click.Choice(["manufacturer", "seller", "extended", "adp", "paid_plan"]), default=None)
+@click.option("--term-months", type=int, default=None)
+@click.option("--provider", default=None)
+@click.option("--scope", default=None, help="Comma separated incident types to override")
+@click.option("--exclusions", default=None, help="Comma separated excluded incident types to override")
+@click.option("--clause", default=None)
+@click.option("--start-anchor", type=click.Choice(["purchase", "after_base"]), default=None)
+@click.pass_context
+def entitlement_confirm(ctx: click.Context, entitlement_id: str, kind, term_months, provider, scope, exclusions, clause, start_anchor) -> None:
+    """Confirm (and optionally correct) a drafted entitlement so it can be recommended."""
+    store = _get_store(ctx)
+    try:
+        res = confirm_entitlement(
+            store,
+            entitlement_id,
+            kind=kind,
+            term_months=term_months,
+            provider=provider,
+            incident_scope=[s.strip() for s in scope.split(",") if s.strip()] if scope else None,
+            exclusions=[s.strip() for s in exclusions.split(",") if s.strip()] if exclusions else None,
+            clause=clause,
+            start_anchor=start_anchor,
+            actor="cli",
+        )
+    except ValueError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    e = res["entitlement"]
+    click.echo(f"entitlement {e['id']} confirmed: needs_review=0 kind={e['kind']} term={e['term_months']}m provider={e.get('provider') or '-'}")
+    if res["changes"]:
+        click.echo(f"  corrected fields: {res['changes']}")
+    click.echo("it can now be recommended by `cover entitlement check`")
+    store.close()
+
+
 @entitlement.command("list")
 @click.option("--line-item", "line_item_id", required=True)
 @click.pass_context
@@ -771,13 +851,28 @@ def reminder_list(ctx, state):
 @click.option("--smtp-from", default="cover@localhost", envvar="COVER_SMTP_FROM", show_default=True)
 @click.option("--smtp-to", default=None, envvar="COVER_SMTP_TO", help="Comma-separated recipient(s); defaults to --smtp-from")
 @click.option("--no-starttls", is_flag=True, help="Disable STARTTLS on the SMTP connection")
+@click.option("--telegram-token-env", default=None, help="Name of env var holding a Telegram Bot API token (sends to Telegram)")
+@click.option("--telegram-chat-id", default=None, envvar="COVER_TELEGRAM_CHAT_ID", help="Telegram chat id for delivery")
 @click.pass_context
-def reminder_run(ctx, now, sink_path, worker_id, lease_seconds, smtp_host, smtp_port, smtp_user, smtp_password, smtp_from, smtp_to, no_starttls):
+def reminder_run(ctx, now, sink_path, worker_id, lease_seconds, smtp_host, smtp_port, smtp_user, smtp_password, smtp_from, smtp_to, no_starttls, telegram_token_env, telegram_chat_id):
     store = _get_store(ctx)
+    if smtp_host and telegram_token_env:
+        store.close()
+        raise click.UsageError("choose one delivery channel: --smtp-host or --telegram-token-env")
     if smtp_host:
         recipients = [s.strip() for s in (smtp_to or smtp_from).split(",") if s.strip()]
         sink = SmtpSender(smtp_host, port=smtp_port, username=smtp_user, password=smtp_password, sender=smtp_from, recipients=recipients, use_starttls=not no_starttls)
         sink_label = f"smtp://{smtp_host}:{smtp_port}"
+    elif telegram_token_env:
+        token = os.environ.get(telegram_token_env, "")
+        if not token:
+            store.close()
+            raise click.ClickException(f"set environment variable {telegram_token_env} to the Telegram bot token")
+        if not telegram_chat_id:
+            store.close()
+            raise click.ClickException("--telegram-chat-id (or COVER_TELEGRAM_CHAT_ID) is required with --telegram-token-env")
+        sink = TelegramSender(token, telegram_chat_id)
+        sink_label = f"telegram:chat {telegram_chat_id}"
     else:
         sink = JsonlFileSink(sink_path)
         sink_label = os.path.abspath(sink_path)

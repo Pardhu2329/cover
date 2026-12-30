@@ -190,6 +190,60 @@ class SmtpSender:
         return message_id
 
 
+class TelegramSender:
+    """Telegram Bot API channel (stdlib HTTP via requests) with injected-post test seam.
+
+    Token comes from an environment variable at the CLI layer and is never logged;
+    errors never include the request URL (which embeds the token). Telegram has no
+    idempotency key, so a retry in the documented crash window can produce a
+    duplicate message — the reminder text includes the Idempotency-Key line.
+    """
+
+    def __init__(
+        self,
+        bot_token: str,
+        chat_id: str,
+        *,
+        timeout: int = 15,
+        post: Any = None,
+        api_base: str = "https://api.telegram.org",
+    ) -> None:
+        if not bot_token:
+            raise ValueError("telegram bot token is required")
+        if not str(chat_id).strip():
+            raise ValueError("telegram chat id is required")
+        self.bot_token = bot_token
+        self.chat_id = str(chat_id).strip()
+        self.timeout = timeout
+        self.api_base = api_base.rstrip("/")
+        self._post = post
+
+    def __call__(self, payload: dict[str, Any]) -> str:
+        text = f"{payload['subject']}\n\n{payload['body']}"
+        if len(text) > 4096:
+            text = text[:4090] + "\n..."
+        post = self._post
+        if post is None:
+            import requests
+
+            post = requests.post
+        url = f"{self.api_base}/bot{self.bot_token}/sendMessage"
+        try:
+            resp = post(url, data={"chat_id": self.chat_id, "text": text, "disable_web_page_preview": True}, timeout=self.timeout)
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"telegram request failed: {type(exc).__name__}") from exc
+        if getattr(resp, "status_code", 0) != 200:
+            raise RuntimeError(f"telegram send failed: HTTP {getattr(resp, 'status_code', '?')}")
+        try:
+            data = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError("telegram returned invalid JSON") from exc
+        if not isinstance(data, dict) or not data.get("ok"):
+            raise RuntimeError("telegram API rejected the message")
+        message_id = (data.get("result") or {}).get("message_id")
+        return f"telegram:{self.chat_id}:{message_id}"
+
+
 def _ics_escape(text: Any) -> str:
     s = str(text or "")
     s = s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")

@@ -8,7 +8,7 @@ COVER is a privacy-first, evidence-backed tracker for purchase entitlements: ret
 
 **Core design principle:** *no silent guessing*. Every deadline is a decision record — `value + rule + policy version + source snapshot + confidence + status`. Missing facts, conflicts, stale policies and low-confidence parses become explicit review items (abstention) instead of guessed dates.
 
-> **Honesty first.** This is a working reference implementation (`v0.1.0`, 119 passing tests, runnable demos). The policy pack and evaluation corpus are **synthetic demo data**, not verified live merchant policies or real invoices; real-user pilot evidence and claim-approval impact are **not measured yet**. See [`STATUS.md`](STATUS.md) for the implemented / prototype / proposed matrix and [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md) for the full adversarial design defense log.
+> **Honesty first.** This is a working reference implementation (`v0.1.0`, 128 passing tests, runnable demos). The policy pack and evaluation corpus are **synthetic demo data**, not verified live merchant policies or real invoices; real-user pilot evidence and claim-approval impact are **not measured yet**. See [`STATUS.md`](STATUS.md) for the implemented / prototype / proposed matrix and [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md) for the full adversarial design defense log.
 
 ---
 
@@ -19,6 +19,8 @@ COVER is a privacy-first, evidence-backed tracker for purchase entitlements: ret
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Review queue](docs/screenshots/reviews.png) |
 | **Deadline detail** | **Policy library** |
 | ![Deadline detail](docs/screenshots/deadline.png) | ![Policy library](docs/screenshots/policies.png) |
+
+![COVER UI walkthrough](docs/screenshots/demo.gif)
 
 Run `cover web` (after the quickstart commands) to see the live local UI at `http://127.0.0.1:8765`.
 
@@ -84,13 +86,15 @@ cover purchase add --json purchase.json --as-of 2026-12-30
 - **Ingestion** — `.eml` and `.pdf` files/directories, offline mailbox archives (`.mbox`, e.g. Gmail Takeout via `cover ingest-mailbox`) and read-only **IMAP** sync (`cover ingest-imap`, stdlib `imaplib`, password via env var): sandboxed PDF validation + subprocess extraction (limits, timeout, active-content rejection), deterministic merchant parsers (Amazon.in, Flipkart + generic labeled fallback; Myntra merchant detection), category keyword classifier, per-field confidence + evidence snippets; clustering by `(merchant, order_ref)` with `(merchant, invoice_no)` fallback; SHA-256 document dedupe, line-item dedupe, delivery-event dedupe; arithmetic cross-check of line items vs invoice total (mismatch without a GST/tax/discount/shipping adjustment → `total_mismatch` review); byte-for-byte document archive under `documents/` next to a file-backed DB; unknown/unsafe/unsupported inputs become review items instead of guesses.
 - **Product catalogue & remembered corrections** — optional catalogue (`fixtures/catalog/products.yaml`, managed via `cover catalog ...`) normalizes products by signal precedence: remembered correction → exact SKU → exact GTIN → model match → fuzzy name **only when it agrees with the keyword classifier** (disagreement is flagged `product_signal_disagreement`) → keyword → flagged unknown. `cover product correct` fixes a line item, remembers the mapping for that merchant + SKU/name, resolves related review items and appends recomputed deadlines (old versions preserved, pending reminders superseded).
 - **Automatic plan entitlements** — warranty/protection lines on an invoice ("1 Year Extended Warranty", "2 Years Accidental Damage Protection", "Protection Plan", "AppleCare+", "Seller Warranty") become typed Entitlements on the product line item instead of bogus products: kind + term parsed, ambiguity flagged, unknown term → review item (no invented months), SKU/name matching targets the right product on multi-product invoices.
+- **Plan T&C document parser (draft-first)** — `cover entitlement add-from-doc --line-item <id> --file plan.pdf` extracts coverage kind, term (digits/words, years/months), provider, scope/exclusions and a clause quote from a standalone plan PDF/text into a **draft** Entitlement that is always `needs_review` with a review item until a human runs `cover entitlement confirm <id>` (optionally correcting fields). Missing kind/term raises a clear error, never an invented term.
+- **Policy-pack validation & contributor workflow** — `cover policy validate <yaml>` checks schema, citations, snapshot existence + declared SHA-256, duplicate `(key, version)`, zero-length rules and non-http(s) sources; `docs/POLICY_PACKS.md` documents the evidence rules and review workflow. A scheduled `.github/workflows/policy-watch.yml` scaffold runs the watchlist and uploads events/snapshots (point it at real URLs before relying on it).
 - **Semantic policy monitor** — HTML → boilerplate-stripped policy model → diff. Redesign with identical text emits **no** change event (layout-only audit note); editorial and material changes create pending `PolicyChangeEvent`s for human review; extraction failures create a review item, never a phantom change. Approval creates a new immutable version with a future effective date; existing purchases stay pinned. Supports local snapshot files and bounded HTTP(S) fetch. A watchlist runner (`cover policy watch --watchlist ...`) checks many versions per pass, reuses an existing pending event for the same observed snapshot instead of duplicating it, and turns fetch failures into review items — suitable for cron/Task Scheduler/GitHub Actions (no built-in daemon).
 - **Evaluation harness** — labelled corpus → per-document bucket (`auto_correct`, `flagged_correctly`, `flagged_unexpected`, `silent_wrong`), per-field precision/coverage + Wilson 95% lower bound, end-to-end deadline checks, confidence calibration bins + isotonic calibrator, and safety gates that report `insufficient_sample` on small/synthetic corpora; exports `reports/calibration.json` with `usable_for_auto_accept` only when n, accuracy and zero-silent-error criteria are met (a clearly-marked preview artifact on synthetic data).
-- **Durable reminder outbox** — T-3 / T-1 / DUE scheduling at 09:00, atomic claim with lease, idempotency key `(deadline_version, reminder_type, channel)`, catch-up of overdue reminders after downtime, lease-expiry retries, provider-idempotency option, JSONL sink, send ledger. An RFC 5545 `.ics` export (`cover reminder ics`) provides a portable all-day calendar fallback with -P3D/-P1D alarms, and an `SmtpSender` adapter (STARTTLS, login, deterministic `Message-ID` per idempotency key) is wired into `cover reminder run --smtp-host ...` (unit-tested with a fake SMTP; live mailbox smoke test pending). Fault-injection matrix proves **lost = 0** at every crash stage; the single documented at-least-once window (crash after send before commit) is the only place a duplicate can occur with a non-idempotent sender (a seeded randomised crash test covers 12 further scenarios).
+- **Durable reminder outbox** — T-3 / T-1 / DUE scheduling at 09:00, atomic claim with lease, idempotency key `(deadline_version, reminder_type, channel)`, catch-up of overdue reminders after downtime, lease-expiry retries, provider-idempotency option, JSONL sink, send ledger. An RFC 5545 `.ics` export (`cover reminder ics`) provides a portable all-day calendar fallback with -P3D/-P1D alarms, and an `SmtpSender` adapter (STARTTLS, login, deterministic `Message-ID` per idempotency key) is wired into `cover reminder run --smtp-host ...` (unit-tested with a fake SMTP; live mailbox smoke test pending). Fault-injection matrix proves **lost = 0** at every crash stage; the single documented at-least-once window (crash after send before commit) is the only place a duplicate can occur with a non-idempotent sender (a seeded randomised crash test covers 12 further scenarios). A **Telegram Bot API** sender (`TelegramSender`, token from env var) is available through `cover reminder run --telegram-token-env <VAR> --telegram-chat-id <id>` (tested with an injected HTTP post; live Telegram send not exercised in this repo).
 - **Claim evidence packets** — cover pages with product/order facts, incident, eligibility matrix, quoted clauses, recommended order, draft claim email and checklists; original invoice and plan/warranty PDF appended **unchanged** (including invoices ingested as email attachments, archived byte-for-byte), SHA-256 manifest; refusal records outcome and drafts an appeal citing the clause + escalation options (India: National Consumer Helpline, e-Daakhil, RBI Ombudsman; informational, not legal advice).
 - **CLI + local web UI + scripted demos** — 40+ CLI commands; redesigned Jinja2 UI (dark sidebar, hero dashboard, stat cards, review cards, policy cards with freshness badges, deadline timeline + override form, audit trail); `cover demo kernel|policy-change|crash|claim|all` are self-asserting acceptance demos. Wheel and sdist include bundled fixtures so `cover init`, `cover demo` and `cover eval` work from any directory after `pip install`.
 
-Not implemented (design/backlog — see [`STATUS.md`](STATUS.md) and [`docs/TODO.md`](docs/TODO.md)): OCR, LLM extraction, Gmail API OAuth (offline `.mbox` and live IMAP sync are implemented; using a live mailbox requires your own app password), WhatsApp/Telegram, hosted multi-user/Postgres, multi-device sync, serial lookup adapters, unstructured T&C parsing, full product-catalogue fuzzy matching beyond the catalogue entries (no external catalogue service), built-in scheduler daemon for the policy watchlist (run via cron/Task Scheduler), live SMTP mailbox verification/bounce handling, Docker image smoke test, real holdout corpus, real-user pilot.
+Not implemented (design/backlog — see [`STATUS.md`](STATUS.md) and [`docs/TODO.md`](docs/TODO.md)): OCR, LLM extraction, Gmail API OAuth (offline `.mbox` and live IMAP sync are implemented; using a live mailbox requires your own app password), WhatsApp channel, hosted multi-user/Postgres, multi-device sync, serial lookup adapters, deep T&C understanding beyond the heuristic draft parser, built-in scheduler daemon for the policy watchlist (cron/Task Scheduler/GitHub Action scaffold provided), live SMTP/Telegram/IMAP delivery verification, Docker image smoke test, real holdout corpus, real-user pilot.
 
 ---
 
@@ -98,9 +102,9 @@ Not implemented (design/backlog — see [`STATUS.md`](STATUS.md) and [`docs/TODO
 
 | Evidence | Result |
 |---|---|
-| Test suite (`python -m pytest -q`) | **119 passed** across 15 test modules (policy resolver, deadlines, corrections, entitlements, catalog, ingestion, IMAP, monitor, evaluation, reminders, claims, CLI, demos, web, packaging) |
+| Test suite (`python -m pytest -q`) | **128 passed** across 16 test modules (policy resolver, deadlines, corrections, entitlements, catalog, ingestion, IMAP, monitor, evaluation, reminders, claims, plan parser, CLI, demos, web, packaging) |
 | Demos (`cover demo all`) | Kernel Q17, policy-change Q13, crash matrix Q14, claim workflow Q15: **all checks PASS** |
-| Hardening additions | Email-attachment/PDF byte archive + claim packet append, line-items vs invoice-total arithmetic check, RFC 5545 ICS export (alarms + folding), SMTP sender adapter with deterministic Message-ID (fake-SMTP unit test), offline `.mbox` mailbox ingestion, IMAP ingestion (fake-server tests), auto-supersede of provisional estimated deadlines when a confirmed delivery arrives, policy watchlist runner (pending-event dedupe + fetch-failure reviews), seeded two-worker claim race, product catalogue normalization + remembered corrections, automatic plan-entitlement detection, calibration artifact export, self-contained wheel + sdist build (fresh-venv smoke from outside the repo) |
+| Hardening additions | Email-attachment/PDF byte archive + claim packet append, line-items vs invoice-total arithmetic check, RFC 5545 ICS export (alarms + folding), SMTP sender adapter with deterministic Message-ID (fake-SMTP unit test), Telegram sender adapter (fake-HTTP unit test), offline `.mbox` mailbox ingestion, IMAP ingestion (fake-server tests), auto-supersede of provisional estimated deadlines when a confirmed delivery arrives, policy watchlist runner (pending-event dedupe + fetch-failure reviews), seeded two-worker claim race, product catalogue normalization + remembered corrections, automatic plan-entitlement detection, heuristic plan T&C parser with mandatory human confirmation, policy-pack validator + contribution guide, calibration artifact export, self-contained wheel + sdist build (fresh-venv smoke from outside the repo), demo GIF + screenshots |
 | Evaluation report ([`reports/eval_report.md`](reports/eval_report.md)) | Synthetic corpus, 8 docs: **4 auto-correct, 4 correctly flagged, 1 unexpected flag: 0, silent wrong: 0**; expected deadline checks: 9 total → 8 auto-correct, 1 flagged (Myntra general rule), 0 silent wrong. All auto-accept gates: `insufficient_sample` (minimum n = 300/200 per segment) — the harness measures honestly and does **not** claim real-world accuracy from synthetic data. |
 | Crash fault-injection matrix | 5 crash stages × restart: lost reminders = 0, all due reminders sent; duplicates only at `c_send_before_commit` (1 retry with same idempotency key); provider idempotency removes even that |
 | Claim packet demo | 4-page PDF = 2 cover pages + original invoice (1 pg) + warranty card (1 pg), manifest with matching SHA-256; defect month 8 → `manufacturer > extended`, ADP excluded; accidental month 5 → `adp`; refusal → appeal draft created |
@@ -138,6 +142,7 @@ Not implemented (design/backlog — see [`STATUS.md`](STATUS.md) and [`docs/TODO
 | `cover/deadlines.py` | Delivery anchor resolution, draft computation, persistence, `compute_deadlines_for_order` |
 | `cover/corrections.py` | Overrides, pending-reminder cancellation, bitemporal policy correction (dry-run / apply) |
 | `cover/entitlements.py` | Entitlement records, coverage windows, incident eligibility matrix, claim ordering |
+| `cover/plan_parser.py` | Heuristic plan-document parser → draft entitlement (`needs_review`) + human `confirm_entitlement` |
 | `cover/catalog.py` | Product catalogue import/add, signal-precedence normalization, remembered corrections + targeted deadline recompute |
 | `cover/orders.py` | Order/line-item creation, serial attachment, manual purchase JSON ingestion |
 | `cover/ingestion/` | `sandbox.py` (validation + subprocess worker), `parsers.py` (deterministic extraction + plan-line detection), `pipeline.py` (eml/pdf/mbox → facts, dedupe, auto-entitlements, reviews), `imap.py` (read-only IMAP fetch + ingest) |
@@ -175,16 +180,18 @@ cover product corrections
 cover deadline list [--all] | deadline show <deadline-id> | deadline override --line-item ... --kind RETURN --due ... --reason ...
 cover deadline recompute <order-id> --as-of 2026-12-30
 
-cover policy import <yaml> | policy list | policy show <version-id>
+cover policy validate <yaml> | policy import <yaml> | policy list | policy show <version-id>
 cover policy check <version-id> --new-source <html-or-url> [--effective-from YYYY-MM-DD]
 cover policy events [--pending] | policy review <event-id> --approve|--reject [--effective-from ...]
 cover policy watch --watchlist fixtures/policy_pack/watchlist.example.yaml
 cover policy correct <version-id> --reason ... --return-days 9 [--apply]
 
 cover entitlement add --line-item ... --kind manufacturer --provider Apple --term-months 12 --clause "..."
+cover entitlement add-from-doc --line-item ... --file plan.pdf        # draft → needs_review
+cover entitlement confirm <entitlement-id> [--term-months ... --kind ... --scope ... --exclusions ...]
 cover entitlement list --line-item ... | entitlement check --line-item ... --incident defect --month 8
 
-cover reminder schedule [--now ISO] | reminder list [--state ...] | reminder run [--now ISO] [--sink outbox.jsonl | --smtp-host smtp.example --smtp-to me@example.com ...] | reminder ics --out deadlines.ics
+cover reminder schedule [--now ISO] | reminder list [--state ...] | reminder run [--now ISO] [--sink outbox.jsonl | --smtp-host ... | --telegram-token-env VAR --telegram-chat-id ID] | reminder ics --out deadlines.ics
 
 cover claim create --line-item ... --incident defect --month 8 --description "..." --out claims
 cover claim list | claim outcome <claim-id> --outcome submitted|approved|refused|unknown [--reason ...]
@@ -232,7 +239,8 @@ The adversarial questions (30 + 20) and answers live in [`docs/DESIGN_QA.md`](do
 - [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md) — full adversarial design Q&A (Round 1: 30, Round 2: 20)
 - [`reports/eval_report.md`](reports/eval_report.md) — generated evaluation report (harness output, never hand-edited)
 - [`reports/calibration.json`](reports/calibration.json) — calibration artifact (preview: `usable_for_auto_accept=false` until real holdout n≥300)
-- [`docs/screenshots/`](docs/screenshots) — dashboard, review queue, deadline detail, policy library
+- [`docs/screenshots/`](docs/screenshots) — dashboard, review queue, deadline detail, policy library (+ `demo.gif`)
+- [`docs/POLICY_PACKS.md`](docs/POLICY_PACKS.md) — policy-pack schema, evidence rules, contribution workflow & `cover policy validate` checks
 
 ## License
 

@@ -230,6 +230,87 @@ def import_policy_pack(store: Store, yaml_path: str, actor: str = "policy_pack")
     return inserted
 
 
+def validate_policy_pack(yaml_path: str) -> dict[str, Any]:
+    """Strict, non-throwing validation of a policy pack for contributors/CI.
+
+    Returns {"ok", "errors", "warnings", "versions", "policies"}. Every version must
+    pass schema rules, cite a clause, archive an existing snapshot whose SHA-256
+    matches when declared, and avoid duplicate (key, version) pairs inside the pack.
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    versions = 0
+    keys = 0
+    try:
+        with open(yaml_path, "r", encoding="utf-8") as fh:
+            doc = yaml.safe_load(fh) or {}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "errors": [f"YAML parse error: {exc}"], "warnings": [], "versions": 0, "policies": 0}
+    if not isinstance(doc, dict):
+        return {"ok": False, "errors": ["pack must be a YAML mapping with a 'policies' list"], "warnings": [], "versions": 0, "policies": 0}
+    if "pack_version" not in doc:
+        warnings.append("pack_version is missing (add pack_version: 1)")
+    base_dir = os.path.dirname(os.path.abspath(yaml_path))
+    groups = doc.get("policies")
+    if not isinstance(groups, list) or not groups:
+        errors.append("policies must be a non-empty list")
+        groups = []
+    seen: set[tuple[str, int]] = set()
+    for gi, group in enumerate(groups):
+        if not isinstance(group, dict):
+            errors.append(f"policies[{gi}] is not a mapping")
+            continue
+        key = group.get("key")
+        merchant = group.get("merchant")
+        if not key:
+            errors.append(f"policies[{gi}] is missing key")
+            continue
+        if not merchant:
+            errors.append(f"policy {key}: missing merchant")
+        keys += 1
+        vers = group.get("versions")
+        if not isinstance(vers, list) or not vers:
+            errors.append(f"policy {key}: versions must be a non-empty list")
+            continue
+        defaults = {k: group[k] for k in ("category", "seller_type", "channel", "region", "promo_tag", "precedence") if k in group}
+        for vi, ver in enumerate(vers):
+            if not isinstance(ver, dict):
+                errors.append(f"policy {key}: versions[{vi}] is not a mapping")
+                continue
+            row = {**defaults, **ver, "policy_key": key, "merchant": merchant}
+            row["version"] = ver.get("version")
+            row_id = f"{key}@v{ver.get('version')}"
+            try:
+                norm = normalize_policy_row(row)
+            except PolicyError as exc:
+                errors.append(f"{row_id}: {exc}")
+                continue
+            versions += 1
+            pair = (key, int(norm["version"]))
+            if pair in seen:
+                errors.append(f"{row_id}: duplicate policy key + version inside this pack")
+            seen.add(pair)
+            if not str(norm["source_url"]).startswith(("http://", "https://")):
+                warnings.append(f"{row_id}: source_url is not http(s): {norm['source_url']}")
+            if len(str(norm["citation"])) < 15:
+                warnings.append(f"{row_id}: citation is very short — quote the actual clause")
+            snap = ver.get("snapshot_path")
+            if not snap:
+                errors.append(f"{row_id}: snapshot_path is required (archived HTML evidence)")
+            else:
+                abs_snap = snap if os.path.isabs(snap) else os.path.normpath(os.path.join(base_dir, snap))
+                if not os.path.exists(abs_snap):
+                    errors.append(f"{row_id}: snapshot_path does not exist: {snap}")
+                else:
+                    declared = ver.get("snapshot_sha256")
+                    actual = sha256_file(abs_snap)
+                    if declared and declared != actual:
+                        errors.append(f"{row_id}: declared snapshot_sha256 does not match {snap}")
+            if norm["return_days"] == 0 or norm["warranty_months"] == 0:
+                warnings.append(f"{row_id}: zero-length rule (is that intentional?)")
+    return {"ok": not errors, "errors": errors, "warnings": warnings, "versions": versions, "policies": keys}
+
+
 def get_policy_version(store: Store, version_id: str) -> dict[str, Any] | None:
     return store.one("SELECT * FROM policy_versions WHERE id=?", (version_id,))
 

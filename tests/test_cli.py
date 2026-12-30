@@ -299,6 +299,84 @@ def test_reminder_cli_schedule_run_sink(runner, tmp_path):
     assert "sent=2" in r.output  # catch-up of T-1 and DUE
 
 
+def test_reminder_cli_telegram_channel(runner, tmp_path, monkeypatch):
+    import requests
+
+    db = tmp_path / "cli.db"
+    invoke(runner, db, "init", "--pack", str(PACK))
+    payload_file = tmp_path / "purchase.json"
+    payload_file.write_text(json.dumps(HEADPHONE_PAYLOAD), encoding="utf-8")
+    r = invoke(runner, db, "purchase", "add", "--json", str(payload_file), "--as-of", "2026-12-15")
+    assert r.exit_code == 0
+    r = invoke(runner, db, "reminder", "schedule", "--now", "2026-12-15T00:00:00")
+    assert "scheduled 6 reminders" in r.output
+
+    calls = []
+
+    class FakeResp:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"ok": True, "result": {"message_id": 77}}
+
+    def fake_post(url, data=None, timeout=None):
+        calls.append((url, data, timeout))
+        return FakeResp()
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    r = invoke(
+        runner,
+        db,
+        "reminder",
+        "run",
+        "--now",
+        "2026-12-18T10:00:00",
+        "--telegram-token-env",
+        "COVER_TG_TOKEN",
+        "--telegram-chat-id",
+        "555",
+        env={"COVER_TG_TOKEN": "123:XYZ"},
+    )
+    assert r.exit_code == 0, r.output
+    assert "claims=1 sent=1 failed=0" in r.output and "sink=telegram:chat 555" in r.output
+    assert calls and calls[0][0].endswith("/bot123:XYZ/sendMessage") and calls[0][1]["chat_id"] == "555"
+    assert "Sony WH-1000XM5" in calls[0][1]["text"]
+
+    # missing token env → clean error and no HTTP call
+    before = len(calls)
+    r = invoke(
+        runner,
+        db,
+        "reminder",
+        "run",
+        "--now",
+        "2026-12-20T10:00:00",
+        "--telegram-token-env",
+        "COVER_TG_TOKEN",
+        "--telegram-chat-id",
+        "555",
+        env={"COVER_TG_TOKEN": ""},
+    )
+    assert r.exit_code != 0 and "COVER_TG_TOKEN" in r.output and len(calls) == before
+    # both channels at once → usage error
+    r = invoke(
+        runner,
+        db,
+        "reminder",
+        "run",
+        "--now",
+        "2026-12-20T10:00:00",
+        "--smtp-host",
+        "smtp.example.test",
+        "--telegram-token-env",
+        "COVER_TG_TOKEN",
+        "--telegram-chat-id",
+        "555",
+    )
+    assert r.exit_code != 0 and "choose one delivery channel" in r.output
+
+
 def test_eval_and_reviews_cli(runner, tmp_path):
     db = tmp_path / "cli.db"
     invoke(runner, db, "init", "--pack", str(PACK))

@@ -1,0 +1,37 @@
+name: Policy watch (example scaffold)
+
+# Example scheduled policy-check workflow. The watchlist shipped in the repo is a
+# synthetic demo snapshot; replace it with verified live merchant URLs before relying
+# on this. The SQLite DB is recreated per run here — for durable history, store the DB
+# on a persistent volume or download/upload the saved artifact (see docs/POLICY_PACKS.md).
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e .
+      - name: Initialise watch database
+        run: cover --db policy-watch.db init --pack fixtures/policy_pack/core.yaml
+      - name: Run policy checks
+        run: cover --db policy-watch.db policy watch --watchlist fixtures/policy_pack/watchlist.example.yaml --snapshot-dir .cover_snapshots
+      - name: Show pending policy change events
+        run: cover --db policy-watch.db policy events --pending
+      - name: Upload watch state (reviews/events/snapshots)
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-watch-state
+          path: |
+            policy-watch.db
+            .cover_snapshots/
+          if-no-files-found: ignore
+          retention-days: 30

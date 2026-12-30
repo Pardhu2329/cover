@@ -1,0 +1,67 @@
+# Contributing policy packs & snapshots
+
+COVER treats merchant policies as **versioned, cited evidence**, not as code assumptions. The bundled pack `fixtures/policy_pack/core.yaml` is **synthetic demo data** — do not import it as real policy truth. This guide describes how to contribute a verified pack.
+
+## What one policy version must contain
+
+```yaml
+pack_version: 1
+policies:
+  - key: merchant:category             # unique policy group, e.g. amazon_in:audio_headphones
+    merchant: amazon_in
+    category: audio_headphones         # "*" for a general fallback rule
+    seller_type: marketplace           # or "*"
+    precedence: 80                     # product-specific 80 > general 20
+    versions:
+      - version: 2                     # never reuse a version number for a key
+        effective_from: "2027-01-01"   # valid time (YYYY-MM-DD)
+        effective_to: null             # optional end of validity
+        return_days: 10
+        return_type: refund            # refund | replacement_only | none
+        replacement_days: 10           # optional, only when different from return_days
+        warranty_months: 12
+        start_anchor: delivery_date    # delivery_date | order_date
+        source_url: "https://…"        # merchant help page you actually read
+        citation: "Verbatim clause text from the page that states the rule."
+        snapshot_path: ../policy_snapshots/merchant_category_v2.html
+        verified_on: "2026-12-01"      # date you checked the live page
+        ttl_days: 90                   # after verified_on + ttl_days the rule is STALE → abstain
+```
+
+## Non-negotiable rules
+
+1. **Snapshots are required.** Save the page HTML (or an extract containing the cited clause) next to the pack. `snapshot_path` must resolve relative to the YAML file. Prefer committing the snapshot and letting the importer compute `snapshot_sha256`; if you declare a hash it must match.
+2. **Quote the clause.** `citation` must be a verbatim sentence from the snapshot that justifies the numbers. One-line summaries are weak evidence.
+3. **Never edit an existing version.** Versions are immutable. Add a new `version` with a new `effective_from` (or for a *retroactive correction* of a mis-read snapshot use `cover policy correct <version-id> --reason … --apply` so audit/notices are preserved).
+4. **Do not bypass access controls.** Only public pages reachable without login/captcha; respect robots/ToS. If a page is inaccessible, mark the rule stale/unresolved rather than guessing.
+5. **Dimensions matter.** Category/product, seller type, region, promo and channel all change return windows; a general rule is only a fallback (`precedence: 20`).
+6. **Freshness.** Re-verify pages before `verified_on + ttl_days`. Stale versions abstain into `UNRESOLVED` / review instead of producing deadlines.
+
+## Workflow
+
+```bash
+# 1. Archive the page snapshot and copy the exact clause
+# 2. Add the new version (or new policy group) to a YAML pack
+cover policy validate fixtures/policy_pack/core.yaml
+# 3. Import into a scratch DB and spot-check resolution
+cover --db scratch.db init --pack fixtures/policy_pack/core.yaml
+cover --db scratch.db purchase add --json sample_purchase.json --as-of 2026-12-30
+cover --db scratch.db deadline list
+# 4. Open a PR containing the YAML + snapshot; reviewers re-check citation/hash
+```
+
+For continuous checks, add entries to a watchlist (`fixtures/policy_pack/watchlist.example.yaml`) pointing at the live page URLs and run `cover policy watch --watchlist <yaml>` on a schedule; detected material changes become pending review events (never auto-applied).
+
+## Automatic validation (`cover policy validate`)
+
+Checks performed:
+
+- YAML parses; `policies` is a non-empty list; each group has `key` + `merchant`; each version passes schema normalization (`normalize_policy_row`).
+- No duplicate `(key, version)` inside the pack.
+- `snapshot_path` exists and any declared `snapshot_sha256` matches the file.
+- Warns on non-http(s) `source_url`, very short citations, zero-length rules, missing `pack_version`.
+
+## Boundaries
+
+- The shipped demo pack (`amazon_in`, `flipkart`, `myntra`) is synthetic and unverified against live pages; real contributions need fresh snapshots and `verified_on` dates.
+- Policy operations at scale (who re-verifies what and when) is a real cost — see `docs/DESIGN_QA.md` Round 1 Q7.

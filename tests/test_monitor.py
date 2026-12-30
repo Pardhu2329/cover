@@ -236,5 +236,78 @@ def test_missing_source_raises(store):
         check_policy_source(store, "amazon_in:audio_headphones@v2", "nope/missing.html")
 
 
+def test_policy_pack_validation_catches_bad_contributions(tmp_path):
+    import yaml
+    from click.testing import CliRunner
+
+    from cover.cli import cli
+    from cover.policies import validate_policy_pack
+
+    ok = validate_policy_pack(str(FIXTURES / "policy_pack" / "core.yaml"))
+    assert ok["ok"] is True and ok["versions"] == 7 and ok["policies"] == 6
+    assert ok["errors"] == [] and ok["warnings"] == []
+
+    (tmp_path / "snap.html").write_text(
+        "<html><body><main><p>Return window: 5 days</p><blockquote>Items may be returned within 5 days.</blockquote></main></body></html>",
+        encoding="utf-8",
+    )
+    good_v = {
+        "effective_from": "2026-01-01",
+        "return_days": 5,
+        "return_type": "refund",
+        "warranty_months": 12,
+        "start_anchor": "delivery_date",
+        "source_url": "https://example.test/policy",
+        "citation": "Items may be returned within 5 days of delivery for a refund.",
+        "snapshot_path": "snap.html",
+        "verified_on": "2026-01-01",
+        "ttl_days": 90,
+    }
+    bad = {
+        "pack_version": 1,
+        "policies": [
+            {
+                "key": "m1:cat",
+                "merchant": "m1",
+                "category": "cat",
+                "versions": [
+                    {**good_v, "version": 1, "source_url": "ftp://bad", "snapshot_sha256": "deadbeef"},
+                    {**good_v, "version": 1, "return_days": 6},  # duplicate key+version
+                    {k: v for k, v in {**good_v, "version": 2}.items() if k != "citation"},  # missing citation
+                    {**good_v, "version": 3, "snapshot_path": "missing.html"},  # missing snapshot file
+                ],
+            },
+            {  # group missing merchant
+                "key": "m2:cat",
+                "versions": [{**good_v, "version": 1, "merchant": None, "return_days": 0, "warranty_months": None}],
+            },
+            {  # zero-length rule → warning, not error
+                "key": "m3:cat",
+                "merchant": "m3",
+                "category": "cat",
+                "versions": [{**good_v, "version": 1, "return_days": 0, "warranty_months": None}],
+            },
+        ],
+    }
+    bad_path = tmp_path / "bad_pack.yaml"
+    bad_path.write_text(yaml.safe_dump(bad), encoding="utf-8")
+    res = validate_policy_pack(str(bad_path))
+    assert res["ok"] is False
+    joined = "\n".join(res["errors"])
+    assert "snapshot_sha256 does not match" in joined
+    assert "duplicate policy key + version" in joined
+    assert "citation is required" in joined
+    assert "snapshot_path does not exist" in joined
+    assert "missing merchant" in joined
+    assert any("not http(s)" in w for w in res["warnings"])
+    assert any("zero-length rule" in w for w in res["warnings"])
+
+    runner = CliRunner()
+    r = runner.invoke(cli, ["policy", "validate", str(FIXTURES / "policy_pack" / "core.yaml")], catch_exceptions=False)
+    assert r.exit_code == 0 and "OK: 7 versions across 6 policies" in r.output
+    r = runner.invoke(cli, ["policy", "validate", str(bad_path)], catch_exceptions=False)
+    assert r.exit_code == 1 and "INVALID:" in r.output and "ERROR: m1:cat@v1" in r.output
+
+
 def test_extract_semantic_failure_reason():
     assert extract_semantic("<html><body><p>hello</p></body></html>")["ok"] is False

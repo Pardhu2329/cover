@@ -2,7 +2,7 @@
 
 This is the authoritative **order of work**. Open tasks are mirrored in `TODO.md`; finished work with evidence is logged in `COMPLETED.md`. Design claims and their limits are recorded in `DESIGN_QA.md`.
 
-> **Implementation status (2026-12-30):** Phase 0 complete. **Phase 1 complete.** **Phase 2** reference implementation complete on a synthetic corpus — real consented holdout and deploying/scheduling the policy watcher against real URLs remain open. **Phase 3** complete except the real-user pilot. **Phase 4** only offline `.mbox` + read-only IMAP ingestion started; everything else proposed. Details: `STATUS.md`, `COMPLETED.md`, `TODO.md`.
+> **Implementation status (2026-12-30):** Phase 0 complete. **Phase 1 complete.** **Phase 2** reference implementation complete on a synthetic corpus — real consented holdout and deploying/scheduling the policy watcher against real URLs remain open. **Phase 3** complete except the real-user pilot. **Phase 4** only offline `.mbox` + read-only IMAP ingestion, Telegram sender and heuristic plan-T&C draft parsing/validation are started; everything else proposed. Details: `STATUS.md`, `COMPLETED.md`, `TODO.md`.
 
 Rows marked `[claim: Qn]` refer to questions in `DESIGN_QA.md`.
 
@@ -79,7 +79,7 @@ Order of work:
 4. **P3-04 Claim packet generator (`Q15`, `Q28`, `Q29`)** — evidence manifest PDF (original invoice unchanged + quoted terms with page refs + serial/photo slots + drafted claim email + portal checklist); entitlement selection rationale; refusal → appeal draft + escalation guide; claim outcome log. Do not claim improved approval rate without pilot evidence.
 5. **P3-05 End-to-end claim demo (`Q15`)** — real consented product documentation with overlapping entitlements (manufacturer + extended + ADP + seller).
 6. **P3-06 Pilot with 3–5 users** — onboarding baseline survey; metrics: confirmed saves vs self-reported prevented misses (kept separate), missed-deadline incidents, review-queue rate, override reasons.
-7. **P3-07 Packaging & polish** — Dockerfile, seeded demo fixtures, README with screenshots + architecture diagram, `STATUS.md` implemented/prototype/proposed matrix, self-contained wheel + sdist (bundled fixtures via `cover/paths.py` + `scripts/sync_bundled_data.py`), fresh-venv smoke outside repo. *(Docker image build smoke, PyPI publish and demo GIF remain TODO P3-10.)*
+7. **P3-07 Packaging & polish** — Dockerfile, seeded demo fixtures, README with screenshots + demo GIF + architecture diagram, `STATUS.md` implemented/prototype/proposed matrix, self-contained wheel + sdist (bundled fixtures via `cover/paths.py` + `scripts/sync_bundled_data.py`), fresh-venv smoke outside repo. *(Docker image build smoke and PyPI publish remain TODO P3-10.)*
 8. **P3-08 Pilot evaluation + retrospective** — update gates/policy pack, prioritize Phase 4.
 
 **Exit gate Phase 3**
@@ -92,12 +92,12 @@ Order of work:
 - **P4-01** OCR for paper bills (sandboxed, PaddleOCR)
 - **P4-02** LLM fallback extraction (strict schema, prompt-injection defenses, cross-checks)
 - **P4-03** Gmail API OAuth / live IMAP smoke test / forwarding-address integration *(offline `.mbox` archive import and read-only IMAP fetch are implemented and fake-tested; no OAuth flow or live mailbox login yet)*
-- **P4-04** WhatsApp / Telegram notification channels
+- **P4-04** WhatsApp channel + live Telegram Bot API smoke test *(Telegram sender implemented and tested with injected HTTP)*
 - **P4-05** Hosted multi-user mode (Postgres, auth); SQLite stays local-first
 - **P4-06** Multi-device sync (`Q9`): append-only events, deterministic recompute, single-sender lease
 - **P4-07** Manufacturer serial/IMEI lookup adapters (best-effort)
-- **P4-08** Plan T&C parser (structured → human-reviewed)
-- **P4-09** Community policy-pack contribution workflow
+- **P4-08** Deep plan T&C understanding / LLM extraction *(heuristic draft parser with mandatory human confirmation implemented; unclear documents are refused, not guessed)*
+- **P4-09** Community policy-pack portal / operational review process *(validator CLI + `docs/POLICY_PACKS.md` contribution guide implemented)*
 - **P4-10** Checkout-snapshot browser extension + additional merchants/categories
 - **P4-11** Advanced sandboxing / fraud hardening
 

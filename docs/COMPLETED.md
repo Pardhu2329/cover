@@ -34,7 +34,7 @@
 | P1-09 | Click CLI with 30+ commands (purchase, ingest, deadline, policy, entitlement, reminder, claim, reviews, audit, eval, demo, web, status) | `cover/cli.py`, `tests/test_cli.py` (8 tests) |
 | P1-10 | Acceptance demos with assertions: `cover demo kernel` (Q17) and `cover demo policy-change` (Q13) pass all checks; README quickstart | `cover/demo.py`, `tests/test_demos.py`, `cover demo kernel` output |
 
-**Phase 1 exit gate:** passed — 119 tests pass overall (91 at v0.1.0 + 28 additions across the hardening and session-2 sections below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
+**Phase 1 exit gate:** passed — 128 tests pass overall (91 at v0.1.0 + 37 additions across the hardening, session-2 and session-3 sections below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
 
 ---
 
@@ -100,6 +100,21 @@ Suite after hardening: **100 tests pass**.
 | P3-10 (progress) | **Self-contained wheel + sdist**: `cover/paths.py` resolves repo fixtures first, then bundled `cover/_data/fixtures` (synced by `scripts/sync_bundled_data.py`); `pyproject.toml` package-data includes templates + bundled policy pack, snapshots, emails, catalogue, eval corpus; demo/harness/reminders/CLI use path resolver (CLI `init` works with no `--pack`; `eval` defaults to bundled corpus); wheel (67 files) and sdist (103 files) built; fresh-venv install outside repo ran `cover init` (7 policy versions + 5 catalogue entries), `cover demo all` (all checks pass + claim packet), `cover eval` (same counts, artifact exported). Remaining: Docker build smoke (daemon unavailable), demo GIF, PyPI | `cover/paths.py`, `scripts/sync_bundled_data.py`, `cover/_data/fixtures/`, `pyproject.toml`, `tests/test_packaging.py` (3 tests) |
 
 Suite after session 2: **119 tests pass** across 15 test modules. Remaining gaps (real holdout corpus, live policy verification, deployed monitor schedule, real-user pilot, claim-outcome study, live SMTP/IMAP runs, Docker smoke, demo GIF, PyPI) are tracked in `TODO.md`.
+
+---
+
+## 2026-12-30 — Session 3: plan T&C parser, Telegram channel, policy validation, scheduled-watch scaffold, demo GIF (DONE)
+
+| ID | Item | Evidence |
+|---|---|---|
+| UI-02 | **Friendly 404 pages**: stale deadline links (e.g. from a deleted database) and unknown routes render a styled "Deadline not found" / "Page not found" page with buttons back to Dashboard / Review queue / Policy library instead of raw text; `render_not_found` + `not_found.html` | `cover/web.py`, `cover/templates/not_found.html`, `tests/test_web.py` |
+| P4-08 (heuristic) | **Plan T&C draft parser + confirmation workflow**: `parse_plan_text` / `parse_plan_file` (PDF via sandboxed worker) detect coverage kind from title/first lines (ignoring exclusion lines), term from explicit labels or digits/words + years/months, provider hints, scope/exclusions incidents and a clause quote; `add_entitlement_from_document` creates a draft Entitlement with `needs_review=True`, document path/source and `entitlement_terms_unconfirmed` review item; missing kind/term raises without creating anything (no invented terms); `confirm_entitlement` lets a human confirm/correct fields, clears `needs_review`, resolves the review and unlocks eligibility/claim recommendations; CLI `cover entitlement add-from-doc --line-item --file` + `cover entitlement confirm <id> [--kind --term-months --scope --exclusions --provider --clause --start-anchor]` | `cover/plan_parser.py`, `cover/cli.py`, `tests/test_plan_parser.py` (6 tests) |
+| P4-04 (partial) | **Telegram Bot API channel**: `TelegramSender` (token from env var via CLI, chat id; message text = subject + body incl. Idempotency-Key; 4096-char clamp; HTTP + API-ok checks; errors never leak token/URL; injected `post` callable for tests); CLI `cover reminder run --telegram-token-env <VAR> --telegram-chat-id <id>` with usage error if combined with `--smtp-host`; tested with fake HTTP (no live bot send). WhatsApp still proposed | `cover/reminders.py:TelegramSender`, `cover/cli.py`, `tests/test_reminders.py::test_telegram_sender_payload_and_error_handling`, `tests/test_cli.py::test_reminder_cli_telegram_channel` |
+| P4-09 (partial) | **Policy-pack validator + contributor guide**: `validate_policy_pack` collects all errors/warnings (schema via `normalize_policy_row`, missing merchant/key, duplicate key+version, missing/nonexistent snapshot, declared SHA-256 mismatch, non-http(s) source warning, short citation warning, zero-length rule warning, missing `pack_version`); CLI `cover policy validate <yaml>` exits 1 on errors; `docs/POLICY_PACKS.md` documents required fields, snapshot/citation rules, immutability, freshness and workflow | `cover/policies.py:validate_policy_pack`, `cover/cli.py`, `docs/POLICY_PACKS.md`, `tests/test_monitor.py::test_policy_pack_validation_catches_bad_contributions` |
+| P2-12 (scaffold) | **Scheduled policy-watch workflow example** `.github/workflows/policy-watch.yml` (daily cron + manual dispatch): install, init, `cover policy watch` on the example watchlist, print pending events, upload DB + snapshots artifact. Uses demo watchlist and recreates DB per run → real URLs + durable storage still open | `.github/workflows/policy-watch.yml`, YAML validated |
+| P3-10 (progress) | **Demo GIF**: `scripts/make_demo_gif.py` (Pillow) builds `docs/screenshots/demo.gif` (4 frames: dashboard → reviews → deadline → policies, 714 KB, 1200px wide) from the committed screenshots; README embeds it | `scripts/make_demo_gif.py`, `docs/screenshots/demo.gif`, `README.md` |
+
+Suite after session 3: **128 tests pass** across 16 test modules. Remaining gaps (real holdout corpus, live policy verification, deployed monitor with durable storage, real-user pilot, claim-outcome study, live SMTP/Telegram/IMAP runs, Docker smoke, PyPI) are tracked in `TODO.md`.
 
 ---
 
