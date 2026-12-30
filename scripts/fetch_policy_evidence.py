@@ -51,7 +51,25 @@ SOURCES = [
         "slug": "myntra_faqs",
         "url": "https://www.myntra.com/faqs",
         "merchant": "myntra",
-        "label": "Myntra FAQs (likely JS-rendered)",
+        "label": "Myntra FAQs (FAQ JSON embedded in scripts)",
+    },
+    {
+        "slug": "bigbasket_faq",
+        "url": "https://www.bigbasket.com/faq/",
+        "merchant": "bigbasket",
+        "label": "BigBasket FAQs (Return & Refunds)",
+    },
+    {
+        "slug": "blinkit_faq",
+        "url": "https://www.blinkit.com/faq",
+        "merchant": "blinkit",
+        "label": "Blinkit FAQs (Cancellation and return)",
+    },
+    {
+        "slug": "jiomart_return_policy",
+        "url": "https://www.jiomart.com/return-policy",
+        "merchant": "jiomart",
+        "label": "JioMart Return & Refund Policy (client-rendered)",
     },
 ]
 
@@ -83,7 +101,9 @@ def main() -> None:
             entries_with_kw = sum(1 for ln in text.splitlines() if any(k in ln.lower() for k in keywords) and 12 < len(ln) < 700)
             entry["text_lines"] = len(text.splitlines())
             entry["keyword_lines"] = entries_with_kw
-            if entries_with_kw == 0:
+            if entries_with_kw == 0 and src["slug"] == "myntra_faqs":
+                entry["note"] = "Visible text is a JS shell, but FAQ question/answer JSON is embedded in script tags; see docs/POLICY_VERIFICATION.md quote."
+            elif entries_with_kw == 0:
                 entry["note"] = "No policy text found in static HTML (likely JS-rendered). Needs browser-rendered capture / manual review."
             with gzip.open(os.path.join(OUT, src["slug"] + ".html.gz"), "wb") as fh:
                 fh.write(raw)

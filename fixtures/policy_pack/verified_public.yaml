@@ -22,6 +22,10 @@
 #               flipkart_refund_replacement_10, flipkart_exchange_10,
 #               flipkart_refund_2, flipkart_refund_7, flipkart_refund_replacement_7,
 #               flipkart_service_centre_7
+#   BigBasket : bigbasket_appliance_7d, bigbasket_electronics_7d
+#   Blinkit   : blinkit_consumable_3d, blinkit_general_1d, blinkit_freebie_missing_3d,
+#               blinkit_wrong_order_1d  (these are complaint/raise-issue windows, not
+#               standard change-of-mind returns — quote the FAQ citation)
 # (Non-returnable product-page tags are intentionally not encoded as deadlines.)
 pack_version: 1
 policies:
@@ -232,5 +236,103 @@ policies:
         source_url: "https://www.flipkart.com/pages/returnpolicy"
         citation: "7 Days Service Center Replacement/Repair only Brand assistance for device related issues is subject to brand warranty guidelines and service policies."
         snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ BigBasket
+  - key: bigbasket:tag_bigbasket_appliance_7d
+    merchant: bigbasket
+    product_policy_tag: bigbasket_appliance_7d
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.bigbasket.com/faq/"
+        citation: "Appliances can be returned within 7 days of delivery. However, products that require demo and installation are eligible for return only if they are unboxed and validated by the brand/authorised service provider."
+        snapshot_path: ../policy_snapshots/verified/bigbasket_faq.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: bigbasket:tag_bigbasket_electronics_7d
+    merchant: bigbasket
+    product_policy_tag: bigbasket_electronics_7d
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 7
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.bigbasket.com/faq/"
+        citation: "Once the OTP is submitted at delivery, the product cannot be returned unless the issue is reported within 7 days and meets return eligibility."
+        snapshot_path: ../policy_snapshots/verified/bigbasket_faq.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ Blinkit (complaint windows)
+  - key: blinkit:tag_blinkit_consumable_3d
+    merchant: blinkit
+    product_policy_tag: blinkit_consumable_3d
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 3
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.blinkit.com/faq"
+        citation: "Consumable Perishables – meats, seafood, frozen food and FnV, dairy category including milk, eggs and bread, etc. (72 hours); Consumable Non-perishables – groceries, etc. (72 hours)"
+        snapshot_path: ../policy_snapshots/verified/blinkit_faq.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: blinkit:tag_blinkit_general_1d
+    merchant: blinkit
+    product_policy_tag: blinkit_general_1d
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 1
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.blinkit.com/faq"
+        citation: "General Merchandise – Electronics, home furnishings, fashion, etc. (24 hours)"
+        snapshot_path: ../policy_snapshots/verified/blinkit_faq.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: blinkit:tag_blinkit_freebie_missing_3d
+    merchant: blinkit
+    product_policy_tag: blinkit_freebie_missing_3d
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 3
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.blinkit.com/faq"
+        citation: "Freebie missing issue (72 hours)"
+        snapshot_path: ../policy_snapshots/verified/blinkit_faq.html
+        verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: blinkit:tag_blinkit_wrong_order_1d
+    merchant: blinkit
+    product_policy_tag: blinkit_wrong_order_1d
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-30"
+        return_days: 1
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.blinkit.com/faq"
+        citation: "Entire wrong order and MDND (24 hours)"
+        snapshot_path: ../policy_snapshots/verified/blinkit_faq.html
         verified_on: "2026-12-30"
         ttl_days: 30

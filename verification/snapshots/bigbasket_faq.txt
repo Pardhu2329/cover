@@ -1,0 +1,1496 @@
+bigbasket FAQs | bigbasket.com
+Message
+Notify On Stock Availability
+Notify me on
+Email
+Mobile
+Both
+Notify Me
+CANCEL
+Popup
+eVoucher Code
+eVoucher bas be applied to this order right away
+Please Note:
+The following promos are available for you
+Thank you for being a bigbasket!
+We have given you
+some
+free delivery tokens. The free delivery
+tokens are valid till
+few days
+. A free delivery token is
+automatically used each time a delivery charge is due. So, enjoy the bigbasket experience even
+more with
+the
+free deliveries!
+By clicking on “I agree”, you confirm
+You are not buying tobacco products on behalf of underage persons.
+Your business premise is not within 100 yards of a school, any educational institution, place of worship, or healthcare establishment..
+bigbasket’s
+Terms of Use, Privacy Policy,
+and
+Terms and Conditions.
+applicable. We reserve the right to report your account if you are in violation of any of the above.
+I disagree
+I agree
+You are seeing our catalogue in
+{[{vm.user.currentAddress.city_name}]}, {[{vm.user.currentAddress.address_display_name}]}
+Login
+|
+Sign Up
+Sign Up
+{[{::vm.user.currentAddress.address_display_name}]}, {[{::vm.user.currentAddress.city_name}]}
+Location
+You are viewing our product catalogue in
+{[{vm.user.currentAddress.address_display_name}]}, {[{vm.user.currentAddress.city_name}]}
+Change Location
+Continue
+A Return Member?
+Login
+to view your saved addresses
+Select your city to start shopping
+Continue
+Continue
+My Account
+My Basket
+My Orders
+My Smart Basket
+{[{vm.bb_star_membership_info.name}]}
+My Rewards
+New
+Ask Us
+New
+Logout
+{[{vm.user.currentAddress.address_display_name}]}, {[{vm.user.currentAddress.city_name}]}
+You are viewing our product catalogue in
+{[{vm.user.currentAddress.address_display_name}]}, {[{vm.user.currentAddress.city_name}]}
+Continue
+Or Select From Other Saved Address
+{[{::addr.address_display_name}]}, {[{::addr.city_name}]}
+Add New +
+view all
+Get priority slots with bbstar membership .
+Know More
+SHOP
+Fruits & Vegetables
+Fresh Vegetables
+Potato, Onion & Tomato
+Cucumber & Capsicum
+Leafy Vegetables
+Root Vegetables
+Beans, Brinjals & Okra
+Cabbage & Cauliflower
+Gourd, Pumpkin, Drumstick
+Specialty
+Local Vegetables
+Herbs & Seasonings
+Lemon, Ginger & Garlic
+Indian & Exotic Herbs
+Fresh Fruits
+Banana, Sapota & Papaya
+Kiwi, Melon, Citrus Fruit
+Apples & Pomegranate
+Seasonal Fruits
+Mangoes
+Fruit Baskets
+Organic Fruits & Vegetables
+Organic Vegetables
+Organic Fruits
+Cuts & Sprouts
+Cut Fruit, Tender Coconut
+Cut & Peeled Veggies
+Fresh Salads & Sprouts
+Recipe Packs
+Fresh Juices & Milkshakes
+Exotic Fruits & Veggies
+Exotic Vegetables
+Exotic Fruits
+Flower Bouquets, Bunches
+Other Flowers
+Roses
+Gifting Flower & Bouquets
+Pooja Flowers
+Pooja Leaves
+Foodgrains, Oil & Masala
+Atta, Flours & Sooji
+Atta Whole Wheat
+Sooji, Maida & Besan
+Rice & Other Flours
+Rice & Rice Products
+Raw Rice
+Poha, Sabudana & Murmura
+Basmati Rice
+Boiled & Steam Rice
+Dals & Pulses
+Toor, Channa & Moong Dal
+Cereals & Millets
+Urad & Other Dals
+Organic Staples
+Organic Dry Fruits
+Organic Dals & Pulses
+Organic Millet & Flours
+Organic Sugar, Jaggery
+Organic Masalas & Spices
+Organic Rice, Other Rice
+Organic Flours
+Organic Edible Oil, Ghee
+Edible Oils & Ghee
+Blended Cooking Oils
+Sunflower, Rice Bran Oil
+Soya & Mustard Oils
+Ghee & Vanaspati
+Gingelly Oil
+Groundnut Oil
+Cooking Coconut Oil
+Olive & Canola Oils
+Other Edible Oils
+Cold Pressed Oil
+Salt, Sugar & Jaggery
+Sugar & Jaggery
+Salts
+Sugarfree Sweeteners
+Masalas & Spices
+Whole Spices
+Powdered Spices
+Cooking Pastes
+Herbs & Seasoning
+Blended Masalas
+Dry Fruits
+Almonds
+Cashews
+Raisins
+Mukhwas
+Other Dry Fruits
+Dates, Figs & Raisins
+Dried Fruits & Berries
+Makhana
+Snacking Dry Fruits,Seeds
+Walnut & Pistachio
+Bakery, Cakes & Dairy
+Dairy
+Milk
+Curd
+Paneer, Tofu & Cream
+Butter & Margarine
+Condensed, Powdered Milk
+Cheese
+Buttermilk & Lassi
+Yogurt & Shrikhand
+Flavoured, Soya Milk
+Fresh Milk
+Breads & Buns
+Brown, Wheat & Multigrain
+Milk, White & Sandwich
+Buns, Pavs & Pizza Base
+Non Dairy
+Dairy Free (Vegan)
+Gourmet Breads
+Croissants, Bagels
+Panini, Focaccia & Pita
+Bagels & Baguette
+Gourmet Bread
+Cookies, Rusk & Khari
+Rusks
+Khari & Cream Rolls
+Premium Cookies
+Bakery Biscuits, Cookies
+Healthy Organic Cookies
+Ice Creams & Desserts
+Ice Creams
+Bakery Snacks
+Bread Sticks & Lavash
+Cheese & Garlic Bread
+Puffs, Patties, Sandwiches
+Breadcrumbs & Croutons
+Cakes & Pastries
+Tea Cakes & Slice Cakes
+Muffins & Cup Cakes
+Pastries & Brownies
+Birthday & Party Cakes
+Doughnuts & Mousses
+Plum Raisin Cakes
+Beverages
+Energy & Soft Drinks
+Soda & Cocktail Mix
+Cold Drinks
+Sports & Energy Drinks
+Non Alcoholic Drinks
+Glucose Powder, Tablets
+Icetea, Non Aerated Drink
+Water
+Packaged Water
+Spring Water
+Flavoured Water
+Ice Cubes
+Tea
+Leaf & Dust Tea
+Green Tea
+Exotic & Flavoured Tea
+Tea Bags
+Coffee
+Ground Coffee
+Instant Coffee
+Fruit Juices & Drinks
+Unsweetened, Cold Press
+Juices
+Syrups & Concentrates
+Nutrition Mix, Supplement
+Kids (5+Yrs)
+Children (2-5 Yrs)
+Men & Women
+Diabetic Drinks
+Snacks & Branded Foods
+Noodle, Pasta, Vermicelli
+Instant Noodles
+Hakka Noodles
+Cup Noodles
+Vermicelli
+Instant Pasta
+Pasta & Macaroni
+Breakfast Cereals
+Oats & Porridge
+Kids Cereal
+Muesli
+Flakes
+Granola & Cereal Bars
+Frozen Veggies & Snacks
+Frozen Vegetables
+Frozen Indian Breads
+Frozen Veg Snacks
+Frozen Non-Veg Snacks
+Biscuits & Cookies
+Salted Biscuits
+Marie, Health, Digestive
+Cream Biscuits & Wafers
+Glucose & Milk Biscuits
+Cookies
+Snacks & Namkeen
+Chips & Corn Snacks
+Namkeen & Savoury Snacks
+Spreads, Sauces, Ketchup
+Honey
+Mayonnaise
+Tomato Ketchup & Sauces
+Jam, Conserve, Marmalade
+Chilli & Soya Sauce
+Choco & Nut Spread
+Vinegar
+Dips & Dressings
+Ready To Cook & Eat
+Breakfast & Snack Mixes
+Soups
+Home Baking
+Papads, Ready To Fry
+Heat & Eat Ready Meals
+Dessert Mixes
+Canned Food
+Chocolates & Candies
+Chocolates
+Toffee, Candy & Lollypop
+Mints & Chewing Gum
+Gift Boxes
+Pickles & Chutney
+Chutney Powder
+Lime & Mango Pickle
+Other Veg Pickle
+Non Veg Pickle
+Indian Mithai
+Chikki & Gajjak
+Tinned, Packed Sweets
+Fresh Sweets
+Beauty & Hygiene
+Oral Care
+Toothpaste
+Mouthwash
+Toothbrush
+Floss & Tongue Cleaner
+Feminine Hygiene
+Sanitary Napkins
+Panty Liners
+Intimate Wash & Care
+Hair Removal
+Tampons & Menstrual Cups
+Period Panties & Liners
+Bath & Hand Wash
+Hand Wash & Sanitizers
+Bathing Bars & Soaps
+Shower Gel & Body Wash
+Talcum Powder
+Bathing Accessories
+Bath Salts & Oils
+Body Scrubs & Exfoliants
+Hair Care
+Hair Color
+Hair Oil & Serum
+Shampoo & Conditioner
+Hair & Scalp Treatment
+Hair Styling
+Dry Shampoo & Conditioner
+Tools & Accessories
+Health & Medicine
+Antiseptics & Bandages
+Cotton & Ear Buds
+Everyday Medicine
+Face Masks & Safety Gears
+Ayurveda
+Supplements & Proteins
+Adult Diapers
+Slimming Products
+Healthcare Devices
+Men's Grooming
+Shaving Care
+Face & Body
+Bath & Shower
+Talc
+Hair Care & Styling
+Moustache & Beard Care
+Combos & Gift Sets
+Deodorant
+Sexual Wellness
+Adult Games
+Condoms
+Kits & Contraceptive
+Lubricants
+Massagers
+Performance Enhancers
+Skin Care
+Body Care
+Face Care
+Lip Care
+Eye Care
+Aromatherapy
+Makeup
+Nails
+Face
+Lips
+Eyes
+Makeup Accessories
+Makeup Kits & Gift Sets
+Fragrances & Deos
+Gift Sets
+Women's Deodorants
+Men's Deodorants
+Perfume
+Eau De Cologne
+Body Sprays & Mists
+Eau De Parfum
+Eau De Toilette
+Attar
+Cleaning & Household
+Detergents & Dishwash
+Detergent Powder, Liquid
+Fabric Pre, Post Wash
+Dishwash Liquids & Pastes
+Dishwash Bars & Powders
+Detergent Bars
+Descaler
+Imported Home Care
+Machine Dishwasher
+All Purpose Cleaners
+Toilet Cleaners
+Kitchen, Glass & Drain
+Floor & Other Cleaners
+Disinfectant Spray & Cleaners
+Metal, Furniture Cleaner
+Imported Cleaners
+Disposables, Garbage Bag
+Kitchen Rolls
+Wet Wipe, Pocket Tissues
+Garbage Bags
+Toilet Paper
+Aluminium Foil, Clingwrap
+Paper Napkin, Tissue Box
+Fresheners & Repellents
+Insect Repellent
+Mosquito Repellent
+Air Freshener
+Mops, Brushes & Scrubs
+Utensil Scrub-Pad, Glove
+Brooms & Dust Pans
+Dust Cloth & Wipes
+Mops, Wipers
+Toilet & Other Brushes
+Car & Shoe Care
+Car Freshener
+Shoe Polish
+Car Polish & Cleaners
+Shoe Shiners & Brushes
+Pooja Needs
+Camphor & Wicks
+Lamp & Lamp Oil
+Candles & Match Box
+Agarbatti, Incense Sticks
+Other Pooja Needs
+Pooja Thali & Bells
+Stationery
+Scissor, Glue & Tape
+Art Supplies
+Exam Pads & Pencil Boxes
+Notebook & Journal
+Office Supplies
+Pencil, Eraser & Sharpener
+Pens & Markers
+Stationery Kits
+Bins & Bathroom Ware
+Hangers, Clips & Rope
+Buckets & Mugs
+Dustbins
+Laundry, Storage Baskets
+Soap Cases & Dispensers
+Bath Stool, Basin & Sets
+Other Plastic Ware
+Party & Festive Needs
+Disposable Cups & Plates
+Caps, Balloons & Candles
+Gift Wraps & Bags
+Decorations
+Seasonal Accessories
+Gifts
+Coins & Bars
+Automotive Accessories
+Helmets
+Books
+Children's Books
+Fiction
+Non-Fiction
+Sports & Fitness
+Exercise & Fitness
+Indoor Sports
+Outdoor Sports
+Swimming
+Weighing Machine
+Toys & Games
+Action Toys
+Baby & Toddler Toys
+Battery Operated Toys
+Board Games & Puzzles
+Building Blocks & Cubes
+Cards & Party Games
+Die Cast & Vehicles
+Dolls & Accessories
+Learning & Education
+Soft Toys
+Kitchen, Garden & Pets
+Pet Food & Accessories
+Pet Meals & Treats
+Health Supplements
+Pet Feeding Support
+Pet Cleaning & Grooming
+Pet Collars & Leashes
+Pet Toys
+Steel Utensils
+Steel Storage Containers
+Plates & Tumblers
+Copper Utensils
+Bowls & Vessels
+Steel Lunch Boxes
+Gardening
+Fertilizers & Pesticides
+Gardening Tools
+Pots, Planters & Trays
+Seeds & Sapling
+Live Plants
+Kitchen Accessories
+Lighters
+Strainer, Ladle, Spatula
+Choppers & Graters
+Kitchen Tools & Other Accessories
+Knives & Peelers
+Cookware & Non Stick
+Gas Stove
+Tawa & Sauce Pan
+Pressure Cookers
+Cookware Sets
+Kadai & Fry Pans
+Cook And Serve
+Microwavable Cookware
+Flask & Casserole
+Vacuum Flask
+Casserole
+Bakeware
+Baking Tools & Brushes
+Bakeware Accessories
+Bakeware Moulds, Cutters
+Crockery & Cutlery
+Glassware
+Cups, Mugs & Tumblers
+Plates & Bowls
+Dinner Sets
+Cutlery, Spoon & Fork
+Storage & Accessories
+Wall Hooks & Hangers
+Containers Sets
+Water & Fridge Bottles
+Racks & Holders
+Cloth Dryer & Iron Table
+Lunch Boxes & Bags
+Umbrellas & Rainwear
+Electricals
+LED Bulbs & Battens
+Barware
+Barware Sets
+Barware Tools
+Electronics & Devices
+Battery & Power Bank
+Home Furnishing
+Bath Linen
+Bedsheets
+Blankets & Comforters
+Curtains
+Furnishing Accessories
+Mats & Doormats
+Mattress & Protector
+Pillows & Cushions
+Table & Kitchen Linen
+Umbrella & Rainwear
+Umbrella
+Rainwear & Accessories
+Eggs, Meat & Fish
+Eggs
+Farm Eggs
+Country Eggs
+Protein Eggs
+Other Eggs
+Poultry
+Turkey
+Fresh Chicken
+Frozen Chicken
+Sausages, Bacon & Salami
+Chicken Sausages
+Pork & Ham
+Turkey & Duck
+Lamb
+Mutton & Lamb
+Fresh Mutton
+Frozen Mutton
+Marinades
+Marinated Meat
+Fish & Seafood
+Fresh Water Fish
+Dry Fish
+Frozen Fish & Seafood
+Marine Water Fish
+Canned Seafood
+Prawns & Shrimps
+Other Seafood
+Pork & Other Meats
+Fresh & Frozen Pork
+Gourmet & World Food
+Oils & Vinegar
+Extra Virgin Olive Oil
+Canola & Rapeseed Oil
+Pure, Pomace Olive Oil
+Balsamic & Cider Vinegar
+Organic & Cold Press Oil
+Regular & White Vinegar
+Flavoured & Other Oils
+Wine & Rice Vinegar
+Dairy & Cheese
+Flavoured & Greek Yogurt
+Tofu
+Milk & Soya Drinks
+Cream & Cheese Spreads
+International Cheese
+Gourmet Ice Cream
+Butter & Cream
+Snacks, Dry Fruits, Nuts
+Nachos & Chips
+Dry Fruits & Berries
+Gourmet Popcorn
+Healthy, Baked Snacks
+Roasted Seeds & Nuts
+Trail & Cocktail Mixes
+Pasta, Soup & Noodles
+Pastas & Spaghetti
+Imported Noodles
+Imported Soups
+Jasmine & Sushi Rice
+Cereals & Breakfast
+Muesli & Rice Cakes
+Imported Oats & Porridge
+Cereal & Granola Bars
+Gourmet Flakes
+Sauces, Spreads & Dips
+Chocolate, Peanut Spread
+Jams, Marmalade, Spreads
+Hummus, Cheese, Salsa Dip
+Mustard & Cheese Sauces
+Salad Dressings
+Thai & Asian Sauces
+Honey & Maple Syrup
+Chocolates & Biscuits
+International Chocolates
+Luxury Chocolates, Gifts
+Crackers & Digestive
+Marshmallow, Candy, Jelly
+Cookies, Biscotti, Wafer
+Cooking & Baking Needs
+Curry Paste, Coconut Milk
+Cooking Chocolate, Cocoa
+Exotic Sugar & Salt
+Quinoa & Grains
+Baking, Cake Decorations
+Flours & Pre-Mixes
+Baking Accessories
+Herbs, Seasonings & Rubs
+Drinks & Beverages
+Coffee & Pre-Mix
+Aerated, Still, Sparkling
+Cocktail Mixes
+Health Drinks
+Non-Alcoholic Beer, Wine
+Gourmet Juices & Drinks
+Gourmet Tea & Tea Bags
+Nutrition Drink & Mixes
+Tinned & Processed Food
+Olive, Jalapeno, Gherkin
+Beans & Pulses
+Fruits & Pulps
+Tomatoes & Vegetables
+Fish & Tuna
+Meats & Sausages
+Baby Care
+Diapers & Wipes
+Diapers
+Baby Wipes
+Nappies & Rash Cream
+Baby Bath & Hygiene
+Baby Bath
+Baby Oil & Shampoo
+Baby Buds
+Baby Creams & Lotions
+Baby Powder
+Baby Laundry
+Baby Oral Care
+Baby Health
+Baby Gift Sets
+Baby Food & Formula
+Infant Formula
+Baby Food
+Organic Baby Food
+Lactose Free Baby Food & Formula
+Mothers & Maternity
+Maternity Health Supplements
+Maternity Personal Care
+Feeding & Nursing
+Nursing Tools
+Sippers & Bottles
+Baby Dishes & Utensils
+Bibs & Napkins
+Baby Accessories
+Other Baby Accessories
+Combs, Brushes, Clippers
+Soothers & Teethers
+Baby Toys
+Baby Gear & Outdoor
+View All
+Some more suggestions
+VIEW ALL PRODUCTS
+COMMONLY SEARCHED
+common terms
+POPULAR BRANDS
+CATEGORIES
+My Basket
+x
+−
++
+Rs {[{cartItem.mrp}]}
+Saved Rs.{[{cartItem.saving}]}
+**Actual Delivery Charges computed at checkout
+Sub Total :
+Rs {[{vm.cart.cart_total}]}
+Delivery Charge :
+**
+View Basket & Checkout
+Shop by Category
+Fruits & Vegetables
+Fresh Vegetables
+Potato, Onion & Tomato
+Cucumber & Capsicum
+Leafy Vegetables
+Root Vegetables
+Beans, Brinjals & Okra
+Cabbage & Cauliflower
+Gourd, Pumpkin, Drumstick
+Specialty
+Local Vegetables
+Herbs & Seasonings
+Lemon, Ginger & Garlic
+Indian & Exotic Herbs
+Fresh Fruits
+Banana, Sapota & Papaya
+Kiwi, Melon, Citrus Fruit
+Apples & Pomegranate
+Seasonal Fruits
+Mangoes
+Fruit Baskets
+Organic Fruits & Vegetables
+Organic Vegetables
+Organic Fruits
+Cuts & Sprouts
+Cut Fruit, Tender Coconut
+Cut & Peeled Veggies
+Fresh Salads & Sprouts
+Recipe Packs
+Fresh Juices & Milkshakes
+Exotic Fruits & Veggies
+Exotic Vegetables
+Exotic Fruits
+Flower Bouquets, Bunches
+Other Flowers
+Roses
+Gifting Flower & Bouquets
+Pooja Flowers
+Pooja Leaves
+Foodgrains, Oil & Masala
+Atta, Flours & Sooji
+Atta Whole Wheat
+Sooji, Maida & Besan
+Rice & Other Flours
+Rice & Rice Products
+Raw Rice
+Poha, Sabudana & Murmura
+Basmati Rice
+Boiled & Steam Rice
+Dals & Pulses
+Toor, Channa & Moong Dal
+Cereals & Millets
+Urad & Other Dals
+Organic Staples
+Organic Dry Fruits
+Organic Dals & Pulses
+Organic Millet & Flours
+Organic Sugar, Jaggery
+Organic Masalas & Spices
+Organic Rice, Other Rice
+Organic Flours
+Organic Edible Oil, Ghee
+Edible Oils & Ghee
+Blended Cooking Oils
+Sunflower, Rice Bran Oil
+Soya & Mustard Oils
+Ghee & Vanaspati
+Gingelly Oil
+Groundnut Oil
+Cooking Coconut Oil
+Olive & Canola Oils
+Other Edible Oils
+Cold Pressed Oil
+Salt, Sugar & Jaggery
+Sugar & Jaggery
+Salts
+Sugarfree Sweeteners
+Masalas & Spices
+Whole Spices
+Powdered Spices
+Cooking Pastes
+Herbs & Seasoning
+Blended Masalas
+Dry Fruits
+Almonds
+Cashews
+Raisins
+Mukhwas
+Other Dry Fruits
+Dates, Figs & Raisins
+Dried Fruits & Berries
+Makhana
+Snacking Dry Fruits,Seeds
+Walnut & Pistachio
+Bakery, Cakes & Dairy
+Dairy
+Milk
+Curd
+Paneer, Tofu & Cream
+Butter & Margarine
+Condensed, Powdered Milk
+Cheese
+Buttermilk & Lassi
+Yogurt & Shrikhand
+Flavoured, Soya Milk
+Fresh Milk
+Breads & Buns
+Brown, Wheat & Multigrain
+Milk, White & Sandwich
+Buns, Pavs & Pizza Base
+Non Dairy
+Dairy Free (Vegan)
+Gourmet Breads
+Croissants, Bagels
+Panini, Focaccia & Pita
+Bagels & Baguette
+Gourmet Bread
+Cookies, Rusk & Khari
+Rusks
+Khari & Cream Rolls
+Premium Cookies
+Bakery Biscuits, Cookies
+Healthy Organic Cookies
+Ice Creams & Desserts
+Ice Creams
+Bakery Snacks
+Bread Sticks & Lavash
+Cheese & Garlic Bread
+Puffs, Patties, Sandwiches
+Breadcrumbs & Croutons
+Cakes & Pastries
+Tea Cakes & Slice Cakes
+Muffins & Cup Cakes
+Pastries & Brownies
+Birthday & Party Cakes
+Doughnuts & Mousses
+Plum Raisin Cakes
+Beverages
+Energy & Soft Drinks
+Soda & Cocktail Mix
+Cold Drinks
+Sports & Energy Drinks
+Non Alcoholic Drinks
+Glucose Powder, Tablets
+Icetea, Non Aerated Drink
+Water
+Packaged Water
+Spring Water
+Flavoured Water
+Ice Cubes
+Tea
+Leaf & Dust Tea
+Green Tea
+Exotic & Flavoured Tea
+Tea Bags
+Coffee
+Ground Coffee
+Instant Coffee
+Fruit Juices & Drinks
+Unsweetened, Cold Press
+Juices
+Syrups & Concentrates
+Nutrition Mix, Supplement
+Kids (5+Yrs)
+Children (2-5 Yrs)
+Men & Women
+Diabetic Drinks
+Snacks & Branded Foods
+Noodle, Pasta, Vermicelli
+Instant Noodles
+Hakka Noodles
+Cup Noodles
+Vermicelli
+Instant Pasta
+Pasta & Macaroni
+Breakfast Cereals
+Oats & Porridge
+Kids Cereal
+Muesli
+Flakes
+Granola & Cereal Bars
+Frozen Veggies & Snacks
+Frozen Vegetables
+Frozen Indian Breads
+Frozen Veg Snacks
+Frozen Non-Veg Snacks
+Biscuits & Cookies
+Salted Biscuits
+Marie, Health, Digestive
+Cream Biscuits & Wafers
+Glucose & Milk Biscuits
+Cookies
+Snacks & Namkeen
+Chips & Corn Snacks
+Namkeen & Savoury Snacks
+Spreads, Sauces, Ketchup
+Honey
+Mayonnaise
+Tomato Ketchup & Sauces
+Jam, Conserve, Marmalade
+Chilli & Soya Sauce
+Choco & Nut Spread
+Vinegar
+Dips & Dressings
+Ready To Cook & Eat
+Breakfast & Snack Mixes
+Soups
+Home Baking
+Papads, Ready To Fry
+Heat & Eat Ready Meals
+Dessert Mixes
+Canned Food
+Chocolates & Candies
+Chocolates
+Toffee, Candy & Lollypop
+Mints & Chewing Gum
+Gift Boxes
+Pickles & Chutney
+Chutney Powder
+Lime & Mango Pickle
+Other Veg Pickle
+Non Veg Pickle
+Indian Mithai
+Chikki & Gajjak
+Tinned, Packed Sweets
+Fresh Sweets
+Beauty & Hygiene
+Oral Care
+Toothpaste
+Mouthwash
+Toothbrush
+Floss & Tongue Cleaner
+Feminine Hygiene
+Sanitary Napkins
+Panty Liners
+Intimate Wash & Care
+Hair Removal
+Tampons & Menstrual Cups
+Period Panties & Liners
+Bath & Hand Wash
+Hand Wash & Sanitizers
+Bathing Bars & Soaps
+Shower Gel & Body Wash
+Talcum Powder
+Bathing Accessories
+Bath Salts & Oils
+Body Scrubs & Exfoliants
+Hair Care
+Hair Color
+Hair Oil & Serum
+Shampoo & Conditioner
+Hair & Scalp Treatment
+Hair Styling
+Dry Shampoo & Conditioner
+Tools & Accessories
+Health & Medicine
+Antiseptics & Bandages
+Cotton & Ear Buds
+Everyday Medicine
+Face Masks & Safety Gears
+Ayurveda
+Supplements & Proteins
+Adult Diapers
+Slimming Products
+Healthcare Devices
+Men's Grooming
+Shaving Care
+Face & Body
+Bath & Shower
+Talc
+Hair Care & Styling
+Moustache & Beard Care
+Combos & Gift Sets
+Deodorant
+Sexual Wellness
+Adult Games
+Condoms
+Kits & Contraceptive
+Lubricants
+Massagers
+Performance Enhancers
+Skin Care
+Body Care
+Face Care
+Lip Care
+Eye Care
+Aromatherapy
+Makeup
+Nails
+Face
+Lips
+Eyes
+Makeup Accessories
+Makeup Kits & Gift Sets
+Fragrances & Deos
+Gift Sets
+Women's Deodorants
+Men's Deodorants
+Perfume
+Eau De Cologne
+Body Sprays & Mists
+Eau De Parfum
+Eau De Toilette
+Attar
+Cleaning & Household
+Detergents & Dishwash
+Detergent Powder, Liquid
+Fabric Pre, Post Wash
+Dishwash Liquids & Pastes
+Dishwash Bars & Powders
+Detergent Bars
+Descaler
+Imported Home Care
+Machine Dishwasher
+All Purpose Cleaners
+Toilet Cleaners
+Kitchen, Glass & Drain
+Floor & Other Cleaners
+Disinfectant Spray & Cleaners
+Metal, Furniture Cleaner
+Imported Cleaners
+Disposables, Garbage Bag
+Kitchen Rolls
+Wet Wipe, Pocket Tissues
+Garbage Bags
+Toilet Paper
+Aluminium Foil, Clingwrap
+Paper Napkin, Tissue Box
+Fresheners & Repellents
+Insect Repellent
+Mosquito Repellent
+Air Freshener
+Mops, Brushes & Scrubs
+Utensil Scrub-Pad, Glove
+Brooms & Dust Pans
+Dust Cloth & Wipes
+Mops, Wipers
+Toilet & Other Brushes
+Car & Shoe Care
+Car Freshener
+Shoe Polish
+Car Polish & Cleaners
+Shoe Shiners & Brushes
+Pooja Needs
+Camphor & Wicks
+Lamp & Lamp Oil
+Candles & Match Box
+Agarbatti, Incense Sticks
+Other Pooja Needs
+Pooja Thali & Bells
+Stationery
+Scissor, Glue & Tape
+Art Supplies
+Exam Pads & Pencil Boxes
+Notebook & Journal
+Office Supplies
+Pencil, Eraser & Sharpener
+Pens & Markers
+Stationery Kits
+Bins & Bathroom Ware
+Hangers, Clips & Rope
+Buckets & Mugs
+Dustbins
+Laundry, Storage Baskets
+Soap Cases & Dispensers
+Bath Stool, Basin & Sets
+Other Plastic Ware
+Party & Festive Needs
+Disposable Cups & Plates
+Caps, Balloons & Candles
+Gift Wraps & Bags
+Decorations
+Seasonal Accessories
+Gifts
+Coins & Bars
+Automotive Accessories
+Helmets
+Books
+Children's Books
+Fiction
+Non-Fiction
+Sports & Fitness
+Exercise & Fitness
+Indoor Sports
+Outdoor Sports
+Swimming
+Weighing Machine
+Toys & Games
+Action Toys
+Baby & Toddler Toys
+Battery Operated Toys
+Board Games & Puzzles
+Building Blocks & Cubes
+Cards & Party Games
+Die Cast & Vehicles
+Dolls & Accessories
+Learning & Education
+Soft Toys
+Kitchen, Garden & Pets
+Pet Food & Accessories
+Pet Meals & Treats
+Health Supplements
+Pet Feeding Support
+Pet Cleaning & Grooming
+Pet Collars & Leashes
+Pet Toys
+Steel Utensils
+Steel Storage Containers
+Plates & Tumblers
+Copper Utensils
+Bowls & Vessels
+Steel Lunch Boxes
+Gardening
+Fertilizers & Pesticides
+Gardening Tools
+Pots, Planters & Trays
+Seeds & Sapling
+Live Plants
+Kitchen Accessories
+Lighters
+Strainer, Ladle, Spatula
+Choppers & Graters
+Kitchen Tools & Other Accessories
+Knives & Peelers
+Cookware & Non Stick
+Gas Stove
+Tawa & Sauce Pan
+Pressure Cookers
+Cookware Sets
+Kadai & Fry Pans
+Cook And Serve
+Microwavable Cookware
+Flask & Casserole
+Vacuum Flask
+Casserole
+Bakeware
+Baking Tools & Brushes
+Bakeware Accessories
+Bakeware Moulds, Cutters
+Crockery & Cutlery
+Glassware
+Cups, Mugs & Tumblers
+Plates & Bowls
+Dinner Sets
+Cutlery, Spoon & Fork
+Storage & Accessories
+Wall Hooks & Hangers
+Containers Sets
+Water & Fridge Bottles
+Racks & Holders
+Cloth Dryer & Iron Table
+Lunch Boxes & Bags
+Umbrellas & Rainwear
+Electricals
+LED Bulbs & Battens
+Barware
+Barware Sets
+Barware Tools
+Electronics & Devices
+Battery & Power Bank
+Home Furnishing
+Bath Linen
+Bedsheets
+Blankets & Comforters
+Curtains
+Furnishing Accessories
+Mats & Doormats
+Mattress & Protector
+Pillows & Cushions
+Table & Kitchen Linen
+Umbrella & Rainwear
+Umbrella
+Rainwear & Accessories
+Eggs, Meat & Fish
+Eggs
+Farm Eggs
+Country Eggs
+Protein Eggs
+Other Eggs
+Poultry
+Turkey
+Fresh Chicken
+Frozen Chicken
+Sausages, Bacon & Salami
+Chicken Sausages
+Pork & Ham
+Turkey & Duck
+Lamb
+Mutton & Lamb
+Fresh Mutton
+Frozen Mutton
+Marinades
+Marinated Meat
+Fish & Seafood
+Fresh Water Fish
+Dry Fish
+Frozen Fish & Seafood
+Marine Water Fish
+Canned Seafood
+Prawns & Shrimps
+Other Seafood
+Pork & Other Meats
+Fresh & Frozen Pork
+Gourmet & World Food
+Oils & Vinegar
+Extra Virgin Olive Oil
+Canola & Rapeseed Oil
+Pure, Pomace Olive Oil
+Balsamic & Cider Vinegar
+Organic & Cold Press Oil
+Regular & White Vinegar
+Flavoured & Other Oils
+Wine & Rice Vinegar
+Dairy & Cheese
+Flavoured & Greek Yogurt
+Tofu
+Milk & Soya Drinks
+Cream & Cheese Spreads
+International Cheese
+Gourmet Ice Cream
+Butter & Cream
+Snacks, Dry Fruits, Nuts
+Nachos & Chips
+Dry Fruits & Berries
+Gourmet Popcorn
+Healthy, Baked Snacks
+Roasted Seeds & Nuts
+Trail & Cocktail Mixes
+Pasta, Soup & Noodles
+Pastas & Spaghetti
+Imported Noodles
+Imported Soups
+Jasmine & Sushi Rice
+Cereals & Breakfast
+Muesli & Rice Cakes
+Imported Oats & Porridge
+Cereal & Granola Bars
+Gourmet Flakes
+Sauces, Spreads & Dips
+Chocolate, Peanut Spread
+Jams, Marmalade, Spreads
+Hummus, Cheese, Salsa Dip
+Mustard & Cheese Sauces
+Salad Dressings
+Thai & Asian Sauces
+Honey & Maple Syrup
+Chocolates & Biscuits
+International Chocolates
+Luxury Chocolates, Gifts
+Crackers & Digestive
+Marshmallow, Candy, Jelly
+Cookies, Biscotti, Wafer
+Cooking & Baking Needs
+Curry Paste, Coconut Milk
+Cooking Chocolate, Cocoa
+Exotic Sugar & Salt
+Quinoa & Grains
+Baking, Cake Decorations
+Flours & Pre-Mixes
+Baking Accessories
+Herbs, Seasonings & Rubs
+Drinks & Beverages
+Coffee & Pre-Mix
+Aerated, Still, Sparkling
+Cocktail Mixes
+Health Drinks
+Non-Alcoholic Beer, Wine
+Gourmet Juices & Drinks
+Gourmet Tea & Tea Bags
+Nutrition Drink & Mixes
+Tinned & Processed Food
+Olive, Jalapeno, Gherkin
+Beans & Pulses
+Fruits & Pulps
+Tomatoes & Vegetables
+Fish & Tuna
+Meats & Sausages
+Baby Care
+Diapers & Wipes
+Diapers
+Baby Wipes
+Nappies & Rash Cream
+Baby Bath & Hygiene
+Baby Bath
+Baby Oil & Shampoo
+Baby Buds
+Baby Creams & Lotions
+Baby Powder
+Baby Laundry
+Baby Oral Care
+Baby Health
+Baby Gift Sets
+Baby Food & Formula
+Infant Formula
+Baby Food
+Organic Baby Food
+Lactose Free Baby Food & Formula
+Mothers & Maternity
+Maternity Health Supplements
+Maternity Personal Care
+Feeding & Nursing
+Nursing Tools
+Sippers & Bottles
+Baby Dishes & Utensils
+Bibs & Napkins
+Baby Accessories
+Other Baby Accessories
+Combs, Brushes, Clippers
+Soothers & Teethers
+Baby Toys
+Baby Gear & Outdoor
+View All
+OFFERS
+OFFERS
+BB SPECIALTY
+{[{ ::vm.mainMenuEntryShop1['Banner Text'].caption1 }]}
+Redirecting to grocery shopping
+You will be taken to the bigbasket grocery shopping. Confirm to proceed
+Cancel
+Confirm
+Address change update
+Your area will be changed to {[{::vm.deliveryaddress.address.address_display_name}]}.
+The following items are unavailable as of now.
+ITEM DESCRIPTION
+ITEM AVAILABILITY
+Not available
+Product Prices, vouchers and promo are city specific and may change accordingly
+CONTINUE
+CANCEL
+Availablity check
+⚠
+You are Changing your city from
+to
+Product Prices, Vouchers and Promos are city specific and will change on city change.
+Item
+Reason
+Not available
+We recommend that you review the basket as availability varies according to the address selected
+CONTINUE
+Address change update
+Your area will be changed to .
+Product Prices, vouchers and promos may change
+accordingly.
+CONTINUE
+CONTINUE
+CANCEL
+Account Related
+Address, Email, Mobile number & more
+Can I add more than one delivery address to my account?
+Yes, you can have multiple addresses. However, each order can be delivered to only one address. For deliveries to different addresses, please place separate orders
+Can I have multiple accounts with the same mobile number and email ID?
+Each email address and phone number can be associated with only one bigbasket account.
+How do I contact customer support?
+Our customer support team is available daily from 6 AM to 10 PM. You can reach them at 1860 123 1000 or email customerservice@bigbasket.com
+Order & Delivery Related
+Delivery time, Order status, Order tracking & more
+When will I receive my order?
+We ensure that your orders are usually delivered via quick delivery within minutes. You can track your order’s progress live through our order assistant and stay updated.
+How can I check the estimated delivery time?
+You can see the estimated delivery time at multiple points in your journey:
+- On the home page, before placing your order
+- On the basket page, while checking out
+- On the order tracking screen, after placing your order
+This helps you stay updated at every step.
+Is there a minimum order value required for delivery?
+No, there is no minimum order value needed for delivery.
+Are there any order cancellation charges?
+No, there is no order cancellation charge.
+Can I change the delivery slot after placing my order?
+Yes, you can change the delivery slot for your order through the “My Orders” section of our app.
+What if a product is missing from my delivery?
+At the time of delivery, please check all products as in your invoice. If a product is missing, report it through the “My Orders” section of our app within 48 hours.
+Payment Related
+Payment modes, Handling charges, Delivery charges & more
+What are the available modes of payment?
+You can pay for your order on bigbasket.com using the following modes of payment: a. Pay on delivery (Cash/UPI)
+b. Credit/Debit cards
+c. UPI Apps
+d. Wallets
+e. Pluxee
+Is it safe to use my credit/debit card on bigbasket?
+Yes, it’s completely safe. bigbasket uses secure payment gateways, and as per RBI rules, all card payments have an additional authentication pass code verified by VISA.
+Where do I enter a coupon/voucher code?
+After selecting products for your order, you’ll proceed to the checkout/ basket screen. On the basket screen, there is a text box where you can enter a coupon/voucher code.
+What is bbWallet?
+bbWallet is a prepaid balance linked to your bigbasket account. Add money once and pay directly for your orders without any hassle.
+Where are refunds processed?
+Refunds are credited to your bbWallet by default. If you prefer, you can request to have the refund processed back to your original payment method.
+What are delivery and handling charges?
+Delivery and handling charges are levied for the safe and careful delivery of your orders.They may vary depending on your location and the basket value for operational and business reasons, such as distance, logistics, and service availability in specific areas. Packaging charges may be levied for Food & Beverage orders by our restaurant partners.
+What is the Tobacco Convenience Charge?
+Convenience charge is a flat charge added to orders containing tobacco products, which ensures safe and secure handling of tobacco products.
+Does bigbasket ask for sensitive information like bank details or PIN?
+No. bigbasket never asks for anything beyond your registered name, address, phone number, and/or email ID. If anyone claiming to be from bigbasket asks for bank details, PIN, or card information, please do not share it and report to us immediately.
+Return & Refunds
+Return & Exchange policy
+Which products can be returned?
+You can return products marked as returnable on the product details page. The page also mentions the return window and any conditions that apply.
+Products cannot be returned, if they are marked as non-returnable on the product details page
+How to return or exchange products?
+If a product is eligible, you can raise a return or exchange request within the return window from the 'Return/Exchange' section of the order.
+To raise a request:
+Go to ‘My Orders’ in the app.
+Select the relevant order and raise a return or exchange request.
+Upload a photo of the item.
+Once we review your request, we may offer a replacement or another suitable resolution. We may also arrange to collect the item.
+All requests are subject to verification and may not be accepted if the applicable conditions are not met.
+Gold & Silver Coins
+Authenticity certificates, payment options & more
+bigbasket has partnered with Tanishq to offer Gold and Silver Coins online. Each Coin comes with an original invoice and a Tanishq Certicard that includes the certificate of authenticity?
+Yes, you can have multiple addresses. However, each order can be delivered to only one address. For deliveries to different addresses, please place separate orders
+Are the Gold and Silver Coins certified or hallmarked for purity?
+Yes. All Tanishq Gold and Silver Coins sold on bigbasket are certified for purity:
+- 22K Gold Coins (0.5 g & 1 g): 91.6% purity
+- 24K Gold Coins (0.5 g & 1 g): 999 fine gold
+What payment methods are accepted for purchasing Gold and Silver Coins?
+You can buy Gold and Silver Coins using the following online payment methods:
+UPI, Credit & Debit card, Net banking, third-party wallets and NeuCoins.
+Note:
+EMI, bbWallet and Cash on Delivery (COD) are not available for Gold or Silver Coin purchases
+Pharmacy
+Virtual consultation process, Delivery times & more
+What is ‘Pharmacy’ on bigbasket?
+bigbasket has partnered with TATA 1mg to offer medicines and lab tests within the app.
+What is the estimated delivery time of my Pharmacy orders?
+All pharmacy orders are eligible for instant delivery, ensuring you get your medicines as quickly as possible
+How does a virtual consultation work?
+If you place an order without a valid prescription, a registered doctor or medical practitioner from the pharmacy service provider will call you for a virtual consultation and issue a prescription. There are no charges for a virtual consultation.
+What should I do if my product arrives damaged?
+Don’t worry if you receive a damaged or unsealed product; just return it to the delivery partner at the time of delivery.
+Electronics
+Open box delivery process, Installation, Returns & more
+Can I return the appliance I ordered?
+Appliances can be returned within 7 days of delivery. However, products that require demo and installation are eligible for return only if they are unboxed and validated by the brand/authorised service provider.
+What is open box delivery?
+For any high-value electronic products, our delivery partner will open the package in your presence so you can quickly check the product and its condition, and then accept the order if satisfied. This open box delivery does not include installation or demo.
+Why is an OTP needed for some deliveries?
+Certain electronic products may require OTP verification at the time of delivery to ensure the order is handed over safely to you.
+Are all electronic products returnable?
+No. Once the OTP is submitted at delivery, the product cannot be returned unless the issue is reported within 7 days and meets return eligibility.
+What is the installation process?
+Brand technicians will perform demo/installation as applicable. Timelines and charges (if any) are shown on the product page.
+bbCafe
+Preparation, Supply, Quality Assurance & more
+What food & beverages does bbCafe offer?
+bbCafe offers a variety of prepared, pre-packaged, and customised food & beverage products as listed on the app.
+Who prepares and supplies these food products?
+All food & beverages products are prepared and supplied by third-party Service Providers. bigbasket only delivers the products in the same condition and packaging as received from them.
+Does bigbasket check the quality or ingredients of the food?
+All details related to quality, ingredients, packaging, allergies, and pricing are provided by the F&B Service Provider. bigbasket does not make any guarantees or accept responsibility for these aspects.
+TataNeu Related
+NeuPass & NeuCoins
+How many NeuCoins can I earn while shopping directly at bigbasket?
+From 12 November 2026, orders placed directly on the bigbasket app or website earn NeuCoins only when the order value is above Rs 599. You earn 0.25% of eligible spends (1 NeuCoin for every Rs 400), capped at 50 NeuCoins per order.
+For example, an eligible order of Rs 2,500 earns about 6 NeuCoins, and the 50 NeuCoins cap is reached at an order value of about Rs 20,000. Orders of Rs 599 or below placed directly on bigbasket do not earn NeuCoins. To earn more, shop bigbasket through the Tata Neu app, where orders of any value earn at your applicable rate with a cap of 750 NeuCoins per order. NeuCard bank rewards remain unchanged: earn an additional 5% with Infinity or 2% with Plus on eligible payments, as per your card terms.
+Can I use my NeuCoins as soon as I earn them for at bigbasket?
+No, the NeuCoins can't be used immediately. While you earn NeuCoins at the time of delivery, they're unlocked for use them only 7 days later, i.e., when the return period for your order ends.
+Why did I get only 50 NeuCoins on my bigbasket order?
+If you placed your order directly on the bigbasket app or website, your NeuCoins earn is capped at 50 per order under the revised rules. Once you reach this cap, no further NeuCoins are earned under this component.
+To earn more on your next order, shop bigbasket through the Tata Neu app, or activate the bigbasket offer on Tata Neu and pay using your NeuCard, with a cap of 750 NeuCoins per order. NeuCard bank rewards remain unchanged: earn an additional 5% with Infinity or 2% with Plus on eligible payments, as per your card terms.
+Why did I get only 50 NeuCoins on my bigbasket order?
+If your order went through the NeuCard offer activation journey on Tata Neu, your NeuCoins earn continues with a cap of 750 NeuCoins per order. If you shop directly on bigbasket using your NeuCard without activating the offer, you will earn 0.25% NeuCoins only on orders above Rs 599, capped at 50 NeuCoins per order.
+NeuCard bank rewards remain unchanged: earn an additional 5% with Infinity or 2% With Plus on eligible payments, as per your card terms.
+How many NeuCoins can I earn while shopping at Bigbasket?
+How many NeuCoins you earn on bigbasket depends on where you place your order: - Through the Tata Neu app (bigbasket journey: earn up to 5 NeuCoins for every Rs 100 of eligible spend, as per your applicable earn rate, capped at 750 NeuCoins per order. Orders of any value, including Rs 599 or below, are eligible. - Through the NeuCard offer activation journey on Tata Neu: activate the bigbasket offer on Tata Neu, then place your order and pay using your NeuCard to earn 5% NeuCoins, capped at 750 NeuCoins per order. - Directly on the bigbasket app or website: from 12 november 2026, earn 0.25% (1 NeuCoin for every Rs 400 of eligible spend) only on orcers above Rs 599, capped at 50 NeuCoins per order. Orders of Rs 599 or below placed directly on bigbasket do not earn NeuCoins.
+NeuCard bank rewards remain unchanged: earn an additional 5% with Infinity or 2% with Plus on eligible payments, as per your card terms.
+Consumer Protection Policy
+Declaration of Compliance with Guidelines set by the Central Consumer Protection Authority
+Is Bigbasket in compliance with 'The Guidelines for Prevention and Regulation of Dark Patterns, 2023' issued by Central Consumer Protection Authority?
+Bigbasket is committed to keeping your shopping journey simple, clear, and hassle-free. Every screen and flow is thoughtfully designed to put you in control and to remain in adherence to 'The Guidelines for Prevention and Regulation of Dark Patterns, 2023' issued by Central Consumer Protection Authority. We, at bigbasket, also welcome suggestions from our users that can help us evolve and upgrade the shopping experience with bigbasket. You can write to us with your suggestions at: grievanceofficer@bigbasket.com.
+To learn more about Bigbasket's continuous efforts to ensure a smooth and transparent user experience, you can read the Declaration:
+[Declaration]
+submitted to the Department of Consumer Affairs, Government of India.
+bigbasket
+Help
+Download Our App
+Get Social With Us
+POPULAR CATEGORIES:
+,
+POPULAR BRANDS:
+,
+PAYMENT OPTIONS:
+CASH
+ON DELIVERY
+View Mobile
+Site
+| Copyright © 2025-2027 Supermarket Grocery Supplies Pvt Ltd
+Loading...
+Ok
+CANCEL
+Welcome

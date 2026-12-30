@@ -1,7 +1,7 @@
 # Live policy verification review (P2-13) — evidence & findings
 
 **Review date:** 2026-12-30 (UTC) · **Reviewer:** COVER maintainer (AI-assisted fetch + human review required)
-**Status:** *evidence captured; verified public pack for Amazon.in + Flipkart implemented 2026-12-30* (`fixtures/policy_pack/verified_public.yaml`, migration v3 `product_policy_tag`; Myntra pending rendered snapshot; seller/fulfilment caveat still documented-only). The synthetic demo pack (`fixtures/policy_pack/core.yaml`) is unchanged and remains **demo-only**.
+**Status:** *evidence captured; verified public pack now covers **Amazon.in (5 tags), Flipkart (8), BigBasket (2), Blinkit (4) = 19 tags** (`fixtures/policy_pack/verified_public.yaml`, migration v3 `product_policy_tag`; refreshed live fetch 2026-12-30).* Myntra is product-details-page driven (FAQ JSON embedded in scripts); many other platforms block scripted fetch / are JS-rendered (see probed list below). The synthetic demo pack (`fixtures/policy_pack/core.yaml`) is unchanged and remains **demo-only**.
 
 ## How this was collected
 
@@ -9,10 +9,13 @@
 
 | Snapshot | Merchant | URL | HTTP | Bytes | SHA-256 (prefix) | Text lines with policy keywords |
 |---|---|---|---:|---:|---|---:|
-| `amazon_in_returns_policy_202111910` | amazon_in | https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910 | 200 | 355,572 | `9ae36ac1f88bae0c…` | 136 |
-| `amazon_in_replacement_policy_202111750` | amazon_in | https://www.amazon.in/gp/help/customer/display.html?nodeId=202111750 | 200 | 327,145 | `eb3609e3faa1c075…` | 43 |
-| `flipkart_returns_policy` | flipkart | https://www.flipkart.com/pages/returnpolicy | 200 | 270,280 | see `manifest.json` | 80 |
-| `myntra_faqs` | myntra | https://www.myntra.com/faqs | 200 | 433,497 | see `manifest.json` | **0 — JS-rendered shell** |
+| `amazon_in_returns_policy_202111910` | amazon_in | https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910 | 200 | 353,386 | `d8c4b88811fb011a…` | 136 |
+| `amazon_in_replacement_policy_202111750` | amazon_in | https://www.amazon.in/gp/help/customer/display.html?nodeId=202111750 | 200 | 325,825 | `2f7be4ce9e3c2e23…` | 43 |
+| `flipkart_returns_policy` | flipkart | https://www.flipkart.com/pages/returnpolicy | 200 | 270,689 | `e67a13630c36c372…` | 80 |
+| `myntra_faqs` | myntra | https://www.myntra.com/faqs | 200 | 433,497 | `11cb5454ec5020a5…` | **0 visible — FAQ Q/A JSON embedded in scripts** |
+| `bigbasket_faq` | bigbasket | https://www.bigbasket.com/faq/ | 200 | 2,381,335 | `226f88f175068309…` | 19 |
+| `blinkit_faq` | blinkit | https://www.blinkit.com/faq | 200 | 100,517 | `dda2fb6b02357477…` | 13 |
+| `jiomart_return_policy` | jiomart | https://www.jiomart.com/return-policy | 200 | 749,772 | `28b6400e5c976218…` | 4 (headings only — client-rendered) |
 
 Files: `verification/snapshots/<slug>.html.gz` (raw), `<slug>.txt` (visible text), `manifest.json` (hashes/metadata).
 
@@ -44,9 +47,39 @@ Files: `verification/snapshots/<slug>.html.gz` (raw), `<slug>.txt` (visible text
 - The general table mixes many windows/actions across categories: 10 days Refund or Replacement (e.g., Home: Pet Supplies & Rest of Home), 7 days Replacement only, 7 days Service Center Replacement/Repair only, 2 Days Refund only, 7 days Refund only; some categories are No Returns; installation-dependent products are eligible only after installation by authorized personnel; only one replacement is typically provided.
 - The static page renders the category table as DOM tables; a clean category→window→action transcription still needs table-aware extraction + review.
 
-### Myntra — static page is a JS shell
+### BigBasket — product-page returnable flag + explicit appliance/electronics 7-day rules
 
-- `/faqs` returned 200 with 433 KB but **zero** policy-keyword lines in visible static text (client-rendered app). No Myntra rule is verified here. Needs a browser-rendered snapshot (manual save or headless browser with JS) before any rule can be marked verified.
+- *"You can return products marked as returnable on the product details page. The page also mentions the return window and any conditions that apply."* — FAQ (Return & Exchange policy).
+- *"Products cannot be returned, if they are marked as non-returnable on the product details page"* — FAQ.
+- *"Appliances can be returned within 7 days of delivery. However, products that require demo and installation are eligible for return only if they are unboxed and validated by the brand/authorised service provider."* — FAQ (Open box delivery / appliance return).
+- *"Once the OTP is submitted at delivery, the product cannot be returned unless the issue is reported within 7 days and meets return eligibility."* — FAQ (Are all electronic products returnable?).
+- Encoded tags: `bigbasket_appliance_7d`, `bigbasket_electronics_7d` (7 days, refund). Generic grocery returnability stays product-page driven (not encoded as a fixed window).
+
+### Blinkit — complaint/raise-issue windows by category (not change-of-mind returns)
+
+- FAQ (Cancellation and return → "What If I want to return something?"): *"The timeline to raise a complaint depends on the category in which the product falls into: Consumable Perishables – meats, seafood, frozen food and FnV, dairy category including milk, eggs and bread, etc. (72 hours); Consumable Non-perishables – groceries, etc. (72 hours); General Merchandise – Electronics, home furnishings, fashion, etc. (24 hours); Freebie missing issue (72 hours); Entire wrong order and MDND (24 hours); boAt products (24 hours); book products (24 hours); and Other issues – insect, fungus or foreign material, expired products, etc. (no restriction)."*
+- Encoded tags (treated as complaint-window deadlines with citations): `blinkit_consumable_3d`, `blinkit_general_1d`, `blinkit_freebie_missing_3d`, `blinkit_wrong_order_1d`. Blinkit also refunds full order/partial amounts on cancellation/return per FAQ — not a substitute for the complaint window.
+
+### Myntra — product-details-page driven (FAQ JSON embedded in page scripts)
+
+- Static visible text is a JS shell (0 keyword lines), but the FAQ question/answer JSON is embedded in `<script>` tags. Quote from the snapshot: *"You can return products purchased from Myntra within the specified return/exchange period (check product details page for the same), except for our non-returnable products and high-value products which can only be returned for limited number of days."* And: *"Non- returnable products/categories cannot be exchanged."*
+- No universal Myntra window is stated in the FAQ → no deadline rule is encoded yet. Needs product-page tag capture (window per product page) before rules can be verified.
+
+### Other platforms probed 2026-12-30 (not verified)
+
+| Platform | Probe result | Status |
+|---|---|---|
+| Ajio, Meesho, Nykaa, Croma, Reliance Digital | HTTP 403 Access Denied for scripted fetch | Needs browser-rendered session/manual capture |
+| Tata Cliq, Zepto | JS shell / 202 empty response | Needs browser rendering |
+| JioMart | `/return-policy` 200 but only headings in static HTML (client-rendered) | Needs rendered capture |
+| Vijay Sales | `/faqs` 200, 194 keyword lines; VS+ extended-warranty details present, no single universal return window extracted; `/return-policy` 404 | Needs table/FAQ deep-read + product-page tag plan |
+| Pai International | `/return-policy` JS-only (2 keywords) | Needs rendered capture |
+| Bajaj Electronics, DMart Ready, Decathlon | policy URL 404 / moved | Needs correct URL discovery |
+| Myntra | FAQ JSON embedded; product details page sets period | Product-page tag vocabulary needed |
+| Snapdeal | 404 / timeout | Retry later |
+| Brand stores (Apple, Samsung, Xiaomi, OnePlus, boAt…) | Not probed | Entitlements/claims manual for now |
+
+Myntra/Ajio/Meesho/Nykaa/JioMart/Zepto/Swiggy Instamart/Flipkart Minutes/Croma/Reliance Digital/Vijay Sales/Bajaj Electronics/Pai International are the Tier-2 priority list in `docs/MARKET_TELUGU.md`.
 
 ## What this means for COVER
 
@@ -59,18 +92,20 @@ Files: `verification/snapshots/<slug>.html.gz` (raw), `<slug>.txt` (visible text
 ## Verified pack build (implemented 2026-12-30 — P2-13a Part 1)
 
 - **Schema migration v3:** `line_items.product_policy_tag` and `policy_versions.product_policy_tag` (default `*`) added; resolver matches the tag as a dimension with its own specificity slot above category/promo/seller; missing tag with tag-specific rules present → `NEEDS_CONFIRMATION` (`product_policy_tag_unknown`), no matching tag → `UNRESOLVED` (`no_policy`, review item, no deadline). Monitor approvals and corrections preserve the tag dimension; `policy validate` checks it.
-- **`fixtures/policy_pack/verified_public.yaml`** (separate from the synthetic demo pack; `cover policy validate` → OK, 13 versions, 0 warnings; raw snapshots under `fixtures/policy_snapshots/verified/`):
+- **`fixtures/policy_pack/verified_public.yaml`** (separate from the synthetic demo pack; `cover policy validate` → OK, **19 versions**, 0 warnings; raw snapshots under `fixtures/policy_snapshots/verified/`):
   - Amazon.in (5 tags, return/replacement windows only — **no warranty durations asserted**): `amazon_replacement_7`, `amazon_replacement_10`, `amazon_returnable_10`, `amazon_returnable_30`, `amazon_exchange_10`.
   - Flipkart (8 tags): `flipkart_replacement_7`, `flipkart_replacement_10`, `flipkart_refund_replacement_10`, `flipkart_exchange_10`, `flipkart_refund_2`, `flipkart_refund_7`, `flipkart_refund_replacement_7`, `flipkart_service_centre_7`.
+  - BigBasket (2 tags): `bigbasket_appliance_7d`, `bigbasket_electronics_7d` (7 days, refund; installation/OTP conditions in citation).
+  - Blinkit (4 complaint-window tags): `blinkit_consumable_3d` (3 days), `blinkit_general_1d` (1 day), `blinkit_freebie_missing_3d` (3 days), `blinkit_wrong_order_1d` (1 day).
   - Each rule: `precedence: 95`, `effective_from: 2026-12-30`, `verified_on: 2026-12-30`, `ttl_days: 30`, verbatim citation from the snapshot, `start_anchor: delivery_date`, snapshot SHA-256 computed at import.
   - Non-returnable product-page tags are intentionally **not** encoded as deadlines (an explicit non-returnable/no-deadline state is still a schema follow-up).
-- **Setting the tag:** `cover product set-policy-tag --line-item ID --tag amazon_replacement_7 [--as-of DATE]` or `"product_policy_tag"` in purchase JSON. Changing a tag appends recomputed deadline versions (`supersedes_id`, audits `line_item.policy_tag.set` + `deadline.recomputed`, pending reminders cancelled, old versions kept, `no_policy` review resolved).
+- **Setting the tag:** `cover product set-policy-tag --line-item ID --tag amazon_replacement_7 [--as-of DATE]` or `"product_policy_tag"` in purchase JSON. Changing a tag appends recomputed deadline versions (`supersedes_id`, audits `line_item.policy_tag.set` + `deadline.recomputed`, pending reminders cancelled, old versions kept, `no_policy` review resolved). `cover tags [--merchant M] [--json]` lists all usable tags, rules and citations as a chooser for beta operators.
 - **Precedence proof:** with both packs loaded, a tagged line item resolves the verified tag rule (e.g. 30-day returnable) over the demo category rule; the demo pack alone still resolves when no tag is set (synthetic behaviour unchanged).
 - **Tests:** `tests/test_verified_pack.py` (7 tests) — pack validation/import, Amazon + Flipkart tag resolution and dates, missing/unknown tag abstention, verified-over-demo precedence, re-tag superseding history + reminder cancellation, CLI workflow.
 
 ## Still pending for P2-13 (residual, documented in `docs/TODO.md`)
 
-- **Myntra**: `/faqs` needs a browser-rendered snapshot before any rule can be verified (current static fetch has no policy text).
+- **Myntra**: product-details-page driven per embedded FAQ JSON; needs per-product window tag capture + rules. **Tier-2 platforms** (Ajio, Meesho, Nykaa, JioMart, Zepto, Instamart, Croma, Reliance Digital, Vijay Sales, Bajaj Electronics, Pai International, etc.) need browser-rendered snapshots/tag vocabularies — see the probe table above and `docs/MARKET_TELUGU.md`.
 - **Seller/fulfilment dimension** for Amazon/Flipkart replacement eligibility (same seller + exact item in stock; Fulfilled-by-Amazon/Prime/Seller-Fulfilled) — currently documented caveat, not a rule dimension.
 - **Explicit non-returnable state** and damaged/defective exception paths (e.g. Amazon's 5-day contact window for damaged non-returnable items).
 - **Freshness:** TTL is 30 days; re-run `python scripts/fetch_policy_evidence.py`, diff SHA-256, and add new versions rather than editing existing ones.

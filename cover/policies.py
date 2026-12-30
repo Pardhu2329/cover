@@ -316,6 +316,36 @@ def validate_policy_pack(yaml_path: str) -> dict[str, Any]:
     return {"ok": not errors, "errors": errors, "warnings": warnings, "versions": versions, "policies": keys}
 
 
+def tag_vocabulary(store: Store, merchant: str | None = None) -> list[dict[str, Any]]:
+    """Latest policy version per (merchant, product_policy_tag) — the tag chooser for users."""
+    rows = store.all("SELECT * FROM policy_versions WHERE product_policy_tag IS NOT NULL AND product_policy_tag != '*' ORDER BY merchant, product_policy_tag, effective_from, version")
+    latest: dict[tuple[str, str], dict[str, Any]] = {}
+    for r in rows:
+        key = (r["merchant"], r["product_policy_tag"])
+        cur = latest.get(key)
+        if cur is None or (r["effective_from"], int(r["version"])) > (cur["effective_from"], int(cur["version"])):
+            latest[key] = r
+    out = [
+        {
+            "merchant": r["merchant"],
+            "product_policy_tag": r["product_policy_tag"],
+            "policy_version_id": r["id"],
+            "return_days": r["return_days"],
+            "return_type": r["return_type"],
+            "replacement_days": r["replacement_days"],
+            "warranty_months": r["warranty_months"],
+            "start_anchor": r["start_anchor"],
+            "citation": r["citation"],
+            "source_url": r["source_url"],
+            "verified_on": r["verified_on"],
+        }
+        for r in sorted(latest.values(), key=lambda x: (x["merchant"], x["product_policy_tag"]))
+    ]
+    if merchant:
+        out = [x for x in out if x["merchant"] == merchant]
+    return out
+
+
 def get_policy_version(store: Store, version_id: str) -> dict[str, Any] | None:
     return store.one("SELECT * FROM policy_versions WHERE id=?", (version_id,))
 

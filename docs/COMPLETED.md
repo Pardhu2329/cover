@@ -34,7 +34,7 @@
 | P1-09 | Click CLI with 30+ commands (purchase, ingest, deadline, policy, entitlement, reminder, claim, reviews, audit, eval, demo, web, status) | `cover/cli.py`, `tests/test_cli.py` (8 tests) |
 | P1-10 | Acceptance demos with assertions: `cover demo kernel` (Q17) and `cover demo policy-change` (Q13) pass all checks; README quickstart | `cover/demo.py`, `tests/test_demos.py`, `cover demo kernel` output |
 
-**Phase 1 exit gate:** passed — 137 tests pass overall (91 at v0.1.0 + 45 additions across the hardening and later sections below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
+**Phase 1 exit gate:** passed — 138 tests pass overall (91 at v0.1.0 + 45 additions across the hardening and later sections below); invariants asserted (no deadline without provenance, policy upgrade does not mutate existing deadline rows, deterministic facts+policy ⇒ identical deadlines, correction preserves history).
 
 ---
 
@@ -141,7 +141,19 @@ Suite unchanged: **129 tests pass** (no code/behaviour changes in this session).
 | Docs/packaging | Bundled data re-synced (`cover/_data/fixtures` now 31 files incl. verified pack + nested snapshots; `pyproject.toml` package-data covers `policy_snapshots/verified/*`); README/STATUS/TODO/POLICY_VERIFICATION/BETA_PLAN updated. Residual P2-13: Myntra rendered snapshot, seller/fulfilment dimension, explicit non-returnable state, TTL refresh | `scripts/sync_bundled_data.py`, `tests/test_packaging.py` |
 | Uncovered-merchant UX | Dashboard empty state now distinguishes "orders exist but no deadlines yet — N items need review" (links to Review queue / Policy library, mentions `no_policy` abstention) from a truly empty DB; `docs/POLICY_VERIFICATION.md` documents behaviour for purchases outside Amazon.in/Flipkart and the risk of mixing the synthetic demo pack into a real DB | `cover/templates/dashboard.html`, `docs/POLICY_VERIFICATION.md`, `tests/test_web.py::test_dashboard_uncovered_merchant_points_to_review_queue` |
 
-Suite after session 5: **137 tests pass** across 17 test modules.
+Suite after session 5: **138 tests pass** across 17 test modules.
+
+---
+
+## 2026-12-30 — Session 6: Telugu market brief + beta launch kit + verified pack expansion (Tier-1)
+
+| ID | Item | Evidence |
+|---|---|---|
+| Market research | `docs/MARKET_TELUGU.md`: most-bought categories in Telangana/AP (smartphones 38–40% festive GMV; premium phones/TVs/wearables growth; Amazon Bazaar women's fashion 6×, home & kitchen 8×, electronic accessories 4×; sarees/kurtis/fashion jewellery/mobile covers top sellers; fashion +22–25% YoY; AP big-ticket home renovation 31%, phones/electronics 27%) and least-bought/low online penetration (furniture 0.18%, medical equipment 0.32%, recreational goods 0.52%, fresh vegetables mostly offline, high-value jewellery offline); platform/apps list with policy coverage status and Tier-1/Tier-2 priority; cited sources | `docs/MARKET_TELUGU.md` |
+| P2-13 expansion | Verified public pack extended with **BigBasket** (`bigbasket_appliance_7d`, `bigbasket_electronics_7d`) and **Blinkit** (`blinkit_consumable_3d`, `blinkit_general_1d`, `blinkit_freebie_missing_3d`, `blinkit_wrong_order_1d` complaint windows) → **19 tag rules across 4 merchants**, validate OK 0 warnings, new snapshots `verified/bigbasket_faq.html`, `verified/blinkit_faq.html`; evidence refreshed (`verification/snapshots/` now 7 sources incl. Myntra embedded FAQ JSON finding + JioMart headings-only + probe results for Ajio/Meesho/Nykaa/Croma/Reliance Digital/TataCliq/Zepto/VijaySales/Pai/Snapdeal); new `cover tags [--merchant] [--json]` tag chooser | `fixtures/policy_pack/verified_public.yaml`, `fixtures/policy_snapshots/verified/`, `cover/policies.py:tag_vocabulary`, `cover/cli.py`, `docs/POLICY_VERIFICATION.md`, `tests/test_verified_pack.py` (8 tests incl. BigBasket/Blinkit + uncovered Myntra abstention + tags CLI) |
+| Telugu beta kit | `docs/BETA_TELUGU_LAUNCH.md`: honest beta scope (operator-assisted concierge on verified-only DB), Telugu + English WhatsApp/Telegram invite copy, operator onboarding steps, product-page-to-tag cheat-sheet, bilingual feedback form, 2-week launch plan, go/no-go signals, public-launch gaps; shareable static page `docs/beta/index.html` (Telugu + English). **Not yet sent/launched** — needs the operator (P3-14) | `docs/BETA_TELUGU_LAUNCH.md`, `docs/beta/index.html`, `docs/TODO.md` (P3-14) |
+
+Suite after session 6: **138 tests pass** across 17 test modules. Bundled data re-synced (verified pack + snapshots for BigBasket/Blinkit).
 
 ---
 

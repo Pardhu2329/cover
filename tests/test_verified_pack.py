@@ -27,7 +27,7 @@ VERIFIED = FIXTURES / "policy_pack" / "verified_public.yaml"
 def vstore():
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 13
+    assert len(rows) == 19
     yield s
     s.close()
 
@@ -42,12 +42,12 @@ def add_order(store, *, tag=None, merchant="amazon_in", ordered="2027-01-05", de
 
 def test_verified_pack_validates_cleanly():
     r = validate_policy_pack(str(VERIFIED))
-    assert r["ok"] is True and r["policies"] == 13 and r["versions"] == 13
+    assert r["ok"] is True and r["policies"] == 19 and r["versions"] == 19
     assert r["errors"] == [] and r["warnings"] == []
     # imported policy versions carry the tag dimension and archived snapshot hashes
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 13
+    assert len(rows) == 19
     assert all(r["product_policy_tag"] != "*" for r in rows)
     assert all(r["snapshot_sha256"] for r in rows)
     # no warranty durations are asserted by these return-policy pages
@@ -115,10 +115,35 @@ def test_flipkart_product_policy_tags(vstore):
     assert "Service Center Replacement/Repair only" in json.loads(d3["rule_trace"])["citation"]
 
 
+def test_bigbasket_and_blinkit_product_policy_tags(vstore):
+    order, _ = add_order(vstore, merchant="bigbasket", tag="bigbasket_appliance_7d", ref="VP-BB1", name="LG 55 inch 4K Smart TV", category="appliances")
+    compute_deadlines_for_order(vstore, order["id"], as_of="2027-01-10")
+    d = vstore.current_deadlines(order_id=order["id"])[0]
+    assert d["due_date"] == "2027-01-14" and d["policy_version_id"] == "bigbasket:tag_bigbasket_appliance_7d@v1"
+    tr = json.loads(d["rule_trace"])
+    assert "within 7 days of delivery" in tr["citation"] and tr["source_url"] == "https://www.bigbasket.com/faq/"
+
+    order2, _ = add_order(vstore, merchant="blinkit", tag="blinkit_general_1d", ref="VP-BLK1", name="USB-C Cable", category="electronics_accessories")
+    compute_deadlines_for_order(vstore, order2["id"], as_of="2027-01-10")
+    d2 = vstore.current_deadlines(order_id=order2["id"])[0]
+    assert d2["due_date"] == "2027-01-08" and d2["policy_version_id"] == "blinkit:tag_blinkit_general_1d@v1"
+    assert "General Merchandise" in json.loads(d2["rule_trace"])["citation"]
+
+    order3, _ = add_order(vstore, merchant="blinkit", tag="blinkit_consumable_3d", ref="VP-BLK2", name="Milk 1L", category="grocery")
+    compute_deadlines_for_order(vstore, order3["id"], as_of="2027-01-10")
+    d3 = vstore.current_deadlines(order_id=order3["id"])[0]
+    assert d3["due_date"] == "2027-01-10" and "72 hours" in json.loads(d3["rule_trace"])["citation"]
+    # Myntra / JioMart / unknown merchants remain uncovered in the verified pack → abstain (no guessing)
+    order4, li4 = add_order(vstore, merchant="myntra", tag=None, ref="VP-MYN-NOTAG", name="Levis Men's Slim Fit Jeans", category="apparel")
+    res4 = compute_deadlines_for_order(vstore, order4["id"], as_of="2027-01-10")
+    assert res4["deadlines"] == [] and any(i["reason"] == "no_policy" for i in res4["issues"])
+    assert any(r["reason"] == "no_policy" and r["entity_id"] == li4["id"] for r in vstore.open_reviews("deadline"))
+
+
 def test_verified_tag_outranks_synthetic_demo_rules(store):
     """When both packs are loaded, a verified product-page tag rule (precedence 95) beats the demo category rule."""
     rows = import_policy_pack(store, str(VERIFIED))
-    assert len(rows) == 13
+    assert len(rows) == 19
     order, _ = add_order(store, tag="amazon_returnable_30", ref="VP-MIX")
     compute_deadlines_for_order(store, order["id"], as_of="2027-01-10")
     d = store.current_deadlines(order_id=order["id"])[0]
@@ -166,7 +191,7 @@ def test_verified_pack_cli_workflow(tmp_path):
     db = tmp_path / "verified.db"
     runner = CliRunner()
     r = runner.invoke(cli, ["--db", str(db), "init", "--pack", str(VERIFIED)], catch_exceptions=False)
-    assert r.exit_code == 0 and "Imported 13 policy versions" in r.output
+    assert r.exit_code == 0 and "Imported 19 policy versions" in r.output
     payload = {
         "merchant": "amazon_in",
         "order_ref": "VP-CLI-1",
@@ -204,3 +229,8 @@ def test_verified_pack_cli_workflow(tmp_path):
     )
     assert r.exit_code == 0, r.output
     assert "policy tag: amazon_exchange_10" in r.output and "2027-01-17" in r.output and "tag_amazon_exchange_10@v1" in r.output
+    # tag chooser lists usable product-page tags from the loaded verified pack
+    r = runner.invoke(cli, ["--db", str(db), "tags", "--merchant", "blinkit"], catch_exceptions=False)
+    assert r.exit_code == 0 and "blinkit_general_1d" in r.output and "24 hours" in r.output
+    r = runner.invoke(cli, ["--db", str(db), "tags", "--json"], catch_exceptions=False)
+    assert r.exit_code == 0 and len(json.loads(r.output)) == 19

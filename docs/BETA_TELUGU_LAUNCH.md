@@ -1,0 +1,133 @@
+# COVER Telugu Community Beta — launch kit
+
+**Version:** `v0.1.0` reference implementation (137 tests, verified public pack v1 for Amazon.in, Flipkart, BigBasket, Blinkit) · **Date:** 2026-12-30
+**Companion docs:** `docs/MARKET_TELUGU.md` (what Telugu shoppers buy + platform coverage), `docs/POLICY_VERIFICATION.md` (verified tags + citations), `docs/BETA_PLAN.md` (pilot metrics + holdout kit).
+
+---
+
+## 1. What COVER is (for the invite)
+
+**English:** COVER is a local-first shopping-entitlement reminder. Send us your order invoice/screenshot → we record the **return / replacement / complaint / warranty deadline** with the merchant's actual policy citation → you get a reminder before the window closes (and a ready claim evidence packet if a product fails). No guesses: if a merchant or product-page tag isn't verified, COVER says so instead of inventing a deadline.
+
+**తెలుగు:** COVER అనేది మీ ఆన్‌లైన్ షాపింగ్‌లో **రిటర్న్ / రీప్లేస్‌మెంట్ / కంప్లైంట్ / వారంటీ గడువులు**ను గుర్తు చేసే లోకల్ టూల్. మీరు ఆర్డర్ ఇన్‌వాయిస్ లేదా స్క్రీన్‌షాట్ పంపితే, మేర్చెంట్ పాలసీ ప్రకారం గడువును నమోదు చేసి, గడువు ముగిసేలోపు మీకు గుర్తు చేస్తాము. ఏ మెర్చెంట్‌కు పాలసీ నిర్ధారణ కాలేదో అక్కడ గడువును ఊహించము — స్పష్టంగా చెప్తాము.
+
+**What we will NEVER ask for:** bank OTPs, UPI PINs, card numbers/CVV, passwords, or full bank statements. Black out your name/address/phone if you like — merchant, dates, product and amounts are enough.
+
+---
+
+## 2. Beta scope (honest)
+
+| Working today for beta | Not yet available (do not promise) |
+|---|---|
+| Verified product-page tags for **Amazon.in (5), Flipkart (8), BigBasket (2), Blinkit (4)** = 19 tags | Myntra, Ajio, Meesho, Nykaa, JioMart, Zepto, Swiggy Instamart, Croma, Reliance Digital, Vijay Sales, Bajaj Electronics, Pai International, brand stores (policies pending — see `docs/MARKET_TELUGU.md`) |
+| Invoice/receipt ingestion: PDFs, `.eml`/`.mbox`, IMAP, manual entry; plan/warranty document drafts; catalogue normalization | Paper-bill OCR, WhatsApp receipt intake, automatic tag capture from product-page screenshots |
+| Rule-traced deadlines, review queue, manual override, reminders (`cover reminder ics`, Telegram/SMTP adapters, JSONL outbox) | Hosted public signup/login, live WhatsApp reminders, automatic SMTP/Telegram send without operator setup |
+| Local web UI + CLI, 137 automated tests, 5 scripted demos | Telugu UI labels (guides are bilingual; UI is English), official mobile app |
+
+**Beta mode:** **operator-assisted concierge beta** (recommended for the Telugu community) — users send receipts/screenshots on WhatsApp/Telegram; the operator runs COVER locally, sets product-page tags from the user's product-page screenshot, and sends reminders. Tech-savvy testers can also self-host (`pip install -e .` + `cover web`).
+
+---
+
+## 3. WhatsApp / Telegram invite message (copy-paste)
+
+**తెలుగు:**
+
+> నమస్కారం! 🙏
+> మీరు ఆన్‌లైన్‌లో కొన్న వస్తువుల రిటర్న్ / రీప్లేస్‌మెంట్ / వారంటీ గడువులు మిస్ అవుతున్నాయా?
+> **COVER బీటా** ట్రై చేయండి — మీ ఇన్‌వాయిస్/ఆర్డర్ స్క్రీన్‌షాట్ పంపండి. మేము మీ రిటర్న్/వారంటీ డెడ్‌లైన్‌లను నమోదు చేసి, గడువు ముందు గుర్తు చేస్తాము. అవసరమైతే క్లెయిమ్ ఎవిడెన్స్ ప్యాకెట్ కూడా సిద్ధం చేస్తాము.
+> ✅ Amazon, Flipkart, BigBasket, Blinkit ఆర్డర్‌లకు ప్రస్తుతం పనిచేస్తుంది.
+> 🔒 మీ OTP / పాస్‌వర్డ్ / కార్డ్ నంబర్లు ఎప్పుడూ అడగము. పేరు/అడ్రస్ తీసేయవచ్చు.
+> బీటాలో చేరాలంటే "JOIN" అని రిప్లై ఇవ్వండి.
+
+**English:**
+
+> Hi! Trying **COVER beta** — send us your online order invoice/screenshot and we'll track the return/replacement/warranty deadline and remind you before it closes (plus a ready claim packet if something fails).
+> ✅ Works now for Amazon.in, Flipkart, BigBasket, Blinkit product-page return tags.
+> 🔒 We never ask for OTPs/passwords/card numbers. You can black out name/address.
+> Reply "JOIN" to join the 2-week beta.
+
+---
+
+## 4. User onboarding steps (operator-side, ~3 minutes per user)
+
+1. **Consent:** user agrees to share invoice(s) for deadline tracking; explain local-first storage, deletion on request, no OTPs. Never request bank credentials.
+2. **Collect:** invoice PDF/photo/email + **product-page screenshot showing the return/replacement policy** (the slip/line e.g. "7 days replacement only" / "10 days returnable"). Ask for the product page tag — it's the authoritative policy per Amazon/Flipkart.
+3. **Create verified DB (one-time):**
+   ```bat
+   cover --db telugu_beta.db init --pack fixtures/policy_pack/verified_public.yaml
+   ```
+4. **Add order:** either ingest email/PDF (`cover ingest ...`) or create a purchase JSON (merchant, order ref, order date, delivery date, line item name/category/price/SKU) and set the product-page tag:
+   ```bat
+   cover --db telugu_beta.db tags --merchant amazon_in     # see valid tags + citations
+   cover --db telugu_beta.db purchase add --json order.json --as-of YYYY-MM-DD
+   cover --db telugu_beta.db product set-policy-tag --line-item LINE_ITEM_ID --tag amazon_replacement_7
+   cover --db telugu_beta.db deadline list
+   ```
+   Purchase JSON `items[]` accepts `"product_policy_tag"` directly (see `examples/verified_purchase.json`).
+5. **Unclear policy:** if the product page shows a tag not in `cover tags` (e.g., non-returnable, service-centre replacement variant, Myntra/Ajio/other merchant), **leave it unresolved** — it appears in `cover reviews` (`no_policy`). Tell the user it isn't covered yet; optionally record a **manual user-confirmed deadline** (`cover deadline override --line-item ID --kind RETURN --due YYYY-MM-DD --reason "confirmed from product page"`).
+6. **Reminders:** generate `.ics` (`cover reminder ics --out user_deadlines.ics`) to send to the user's phone calendar, or schedule + run the outbox; the reminder text includes the policy citation and verification note. Confirm the message before forwarding on WhatsApp.
+7. **Feedback:** after 1–2 weeks, log missed/prevented deadlines, manual corrections and confusion points in the pilot sheet (`docs/BETA_PLAN.md`).
+
+### Telugu tag cheat-sheet (what the product page usually says → tag)
+
+| Product-page line (Amazon.in / Flipkart) | Tag |
+|---|---|
+| Amazon: "7 days Replacement only" / "7/10 Days Replacement" | `amazon_replacement_7` or `amazon_replacement_10` |
+| Amazon: "10 days Returnable" / "10/30 Days Returnable" | `amazon_returnable_10` or `amazon_returnable_30` |
+| Amazon: "10 Day Free Returns & Exchange" | `amazon_exchange_10` |
+| Flipkart: "7 days Replacement only" | `flipkart_replacement_7` |
+| Flipkart: "10 days Replacement only" (large appliances/furniture) | `flipkart_replacement_10` |
+| Flipkart: "10 days Refund or Replacement" | `flipkart_refund_replacement_10` |
+| Flipkart: "10 days Refund, Replacement or Exchange" (fashion/lifestyle) | `flipkart_exchange_10` |
+| Flipkart: "2 Days Refund Only" (medicine/select grocery) | `flipkart_refund_2` |
+| Flipkart: "7 days Refund only" (grocery) | `flipkart_refund_7` |
+| Flipkart: "7 days Refund or replacement" (home) | `flipkart_refund_replacement_7` |
+| Flipkart: "7 Days Service Center Replacement/Repair only" (Apple/Samsung etc. phones) | `flipkart_service_centre_7` |
+| BigBasket appliance (7-day return, installation-linked) | `bigbasket_appliance_7d` |
+| BigBasket electronics (OTP delivered, issue within 7 days) | `bigbasket_electronics_7d` |
+| Blinkit consumables/groceries (raise complaint within 72h) | `blinkit_consumable_3d` |
+| Blinkit general merchandise (24h complaint window) | `blinkit_general_1d` |
+| Blinkit missing freebie (72h) | `blinkit_freebie_missing_3d` |
+| Blinkit entire wrong order (24h) | `blinkit_wrong_order_1d` |
+
+> **Note:** BigBasket/Blinkit citations are complaint/return eligibility windows from their FAQs (e.g., OTP-at-delivery and installation conditions apply). Non-returnable tags are intentionally not converted into deadlines. Always show the user the citation in the app.
+
+---
+
+## 5. Feedback form (Google Form / WhatsApp poll — bilingual)
+
+1. మీరు ఏ యాప్/వెబ్‌సైట్ నుండి ఎక్కువగా కొంటారు? (Amazon / Flipkart / Myntra / Ajio / Meesho / BigBasket / Blinkit / Croma / Reliance Digital / Vijay Sales / Bajaj Electronics / ఇతర) — *Which app/website do you buy from most?*
+2. COVER గుర్తుచేసిన డెడ్‌లైన్ మీకు ఉపయోగపడిందా? (అవును / కాదు / కొంతవరకు) — *Was a COVER reminder useful?*
+3. ఏ డెడ్‌లైన్ మిస్ అయ్యేది (ఉంటే) మరియు ఎంత డబ్బు ఆదా అయింది? — *Which deadline would you have missed and how much money was saved?*
+4. ఏ సమాచారం మాన్యువల్‌గా సరిచేయాల్సి వచ్చింది? (ప్రొడక్ట్ పేరు / కేటగిరీ / డెలివరీ తేదీ / పాలసీ ట్యాగ్ / ఇతర) — *What did we have to correct manually?*
+5. మీకు కావాల్సిన ఇతర మెర్చెంట్‌లు ఏమిటి? — *Which other merchants should COVER support?*
+6. తెలుగులో యాప్ UI కావాలా? (అవును / కాదు) — *Do you want the app UI in Telugu?*
+7. మీరు ఈ యాప్‌ను స్నేహితులకు సూచిస్తారా? (0–10) — *Would you recommend it? (0–10)*
+8. ఏమి మెరుగుపరచాలి? — *What should we improve?*
+
+Track per user: confirmed saves (₹) vs "would have missed" self-report (kept separate), false alarms/confusing flags, manual corrections, missed deadlines, and whether they want to continue after beta.
+
+---
+
+## 6. Two-week launch plan for the Telugu community
+
+| When | Action | Output |
+|---|---|---|
+| **Day 0–1** | Final checks (`cover demo all`, `cover eval`, verified DB), create WhatsApp/Telegram group "COVER Telugu Beta", pin bilingual invite + privacy note + feedback form, pick 5–8 initial users (family/friends/college group/apartment group; mix of Amazon/Flipkart/BigBasket/Blinkit shoppers). | Beta group + consent + 5–8 users |
+| **Day 2–4** | Onboard 1–2 orders per user (sarees/kurtis, phones, earbuds, kitchen appliances, grocery baskets). Set tags from product-page screenshots. Deliver `.ics` + WhatsApp reminder text. | 10–20 tracked items, first reminders |
+| **Day 5–7** | Mid-point check: collect corrections, check review-queue items (uncovered merchants like Myntra/Ajio are expected), answer confusion, send first feedback poll. | Issue list + interim feedback |
+| **Day 8–11** | Expand to 15–20 users if first wave is smooth; add one appliance/electronics purchase (Croma/Reliance Digital/Vijay Sales/Bajaj Electronics users → capture their product-page tags for Tier-2 policy work). | More users + Tier-2 evidence |
+| **Day 12–14** | Collect final feedback form, compute pilot metrics (missed-deadline saves, confirmed ₹ saved, corrections, NPS), write `docs/PILOT_REPORT.md`; decide go/no-go for next phase. | Pilot report + roadmap update |
+
+**Go/no-go signals for a public beta:** users open/track ≥ 3 orders each, at least 2 confirmed prevents, < 1 major confusion per user, clear demand for Tier-2 merchants (Myntra/Ajio/Nykaa/Croma/etc.), and willingness to use a hosted version.
+
+---
+
+## 7. What is still needed before a public (self-serve) launch
+
+1. **Tier-2 verified policies + tags** — Myntra, Ajio, Meesho, Nykaa/Tira/Purplle, JioMart, Zepto/Swiggy Instamart/Flipkart Minutes, Croma, Reliance Digital, Vijay Sales, Bajaj Electronics, Pai International, DMart Ready, brand stores (browser-rendered snapshots + product-page tag vocabulary + citations; see `docs/MARKET_TELUGU.md`).
+2. **Hosted mode** — authentication, TLS, Postgres, DPDP-compliant consent/deletion, backups; current web UI is local-only with no auth.
+3. **Frictionless intake** — WhatsApp/Telegram receipt ingestion + OCR for paper bills (Phase 4), plus product-page screenshot → tag suggestion with human confirmation.
+4. **Live notification channels** — real Telegram bot token + SMTP/email provider verification (adapters exist and are fake-tested; WhatsApp channel not built).
+5. **Telugu UI** — localise web UI labels and reminder text; current UI is English with bilingual docs.
+6. **Real accuracy evidence** — consented holdout corpus (even 20–50 invoices) + pilot metrics; then `cover eval` gates can move from `insufficient_sample` to real precision/silent-error numbers.

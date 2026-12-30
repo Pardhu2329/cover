@@ -8,7 +8,7 @@ COVER is a privacy-first, evidence-backed tracker for purchase entitlements: ret
 
 **Core design principle:** *no silent guessing*. Every deadline is a decision record — `value + rule + policy version + source snapshot + confidence + status`. Missing facts, conflicts, stale policies and low-confidence parses become explicit review items (abstention) instead of guessed dates.
 
-> **Honesty first.** This is a working reference implementation (`v0.1.0`, 137 passing tests, runnable demos). The **demo** policy pack and evaluation corpus are synthetic; a separate **verified public pack** (`fixtures/policy_pack/verified_public.yaml`) encodes Amazon.in & Flipkart product-page return tags from live snapshots fetched 2026-12-30 (Myntra pending a rendered snapshot, brand warranty durations are not asserted by those pages). Real-user pilot evidence and claim-approval impact are **not measured yet**. See [`STATUS.md`](STATUS.md), [`docs/POLICY_VERIFICATION.md`](docs/POLICY_VERIFICATION.md) and [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md).
+> **Honesty first.** This is a working reference implementation (`v0.1.0`, 138 passing tests, runnable demos). The **demo** policy pack and evaluation corpus are synthetic; a separate **verified public pack** (`fixtures/policy_pack/verified_public.yaml`) encodes **19 product-page tags across Amazon.in, Flipkart, BigBasket and Blinkit** from live snapshots fetched 2026-12-30 (Tier-2 merchants like Myntra/Ajio/Meesho/Nykaa/Croma/Reliance Digital are pending; brand warranty durations are not asserted by return-policy pages). Real-user pilot evidence and claim-approval impact are **not measured yet**. See [`STATUS.md`](STATUS.md), [`docs/POLICY_VERIFICATION.md`](docs/POLICY_VERIFICATION.md) and [`docs/DESIGN_QA.md`](docs/DESIGN_QA.md).
 
 ---
 
@@ -103,8 +103,9 @@ Not implemented (design/backlog — see [`STATUS.md`](STATUS.md) and [`docs/TODO
 
 | Evidence | Result |
 |---|---|
-| Test suite (`python -m pytest -q`) | **137 passed** across 17 test modules (policy resolver, deadlines, corrections, entitlements, catalog, ingestion, IMAP, monitor, evaluation, reminders, claims, plan parser, verified pack, CLI, demos, web, packaging) |
-| Verified pack | `fixtures/policy_pack/verified_public.yaml`: 13 tag-keyed rules (5 Amazon.in + 8 Flipkart) validated clean, snapshots under `fixtures/policy_snapshots/verified/`; `tests/test_verified_pack.py` (7 tests) covers tag resolution, missing-tag abstention, precedence over demo rules, re-tagging/history and CLI |
+| Test suite (`python -m pytest -q`) | **138 passed** across 17 test modules (policy resolver, deadlines, corrections, entitlements, catalog, ingestion, IMAP, monitor, evaluation, reminders, claims, plan parser, verified pack, CLI, demos, web, packaging) |
+| Verified pack | `fixtures/policy_pack/verified_public.yaml`: **19 tag-keyed rules** (5 Amazon.in + 8 Flipkart + 2 BigBasket + 4 Blinkit complaint-window tags) validated clean, snapshots under `fixtures/policy_snapshots/verified/`; `cover tags [--merchant]` lists usable tags/rules/citations; `tests/test_verified_pack.py` (8 tests) covers tag resolution, missing/unknown tag abstention, precedence over demo rules, re-tagging/history and CLI |
+| Telugu beta kit | `docs/MARKET_TELUGU.md` (TS/AP most & least bought categories with sources, platform coverage matrix), `docs/BETA_TELUGU_LAUNCH.md` (bilingual invite, operator onboarding, tag cheat-sheet, feedback form, 2-week plan), shareable `docs/beta/index.html` |
 | Demos (`cover demo all`) | Kernel Q17, policy-change Q13, crash matrix Q14, claim workflow Q15: **all checks PASS** |
 | Hardening additions | Email-attachment/PDF byte archive + claim packet append, line-items vs invoice-total arithmetic check, RFC 5545 ICS export (alarms + folding), SMTP sender adapter with deterministic Message-ID (fake-SMTP unit test), Telegram sender adapter (fake-HTTP unit test), offline `.mbox` mailbox ingestion, IMAP ingestion (fake-server tests), auto-supersede of provisional estimated deadlines when a confirmed delivery arrives, policy watchlist runner (pending-event dedupe + fetch-failure reviews), seeded two-worker claim race, product catalogue normalization + remembered corrections, automatic plan-entitlement detection, heuristic plan T&C parser with mandatory human confirmation, policy-pack validator + contribution guide, `product_policy_tag` dimension + verified Amazon.in/Flipkart public policy pack, calibration artifact export, self-contained wheel + sdist build (fresh-venv smoke from outside the repo), demo GIF + screenshots |
 | Evaluation report ([`reports/eval_report.md`](reports/eval_report.md)) | Synthetic corpus, 8 docs: **4 auto-correct, 4 correctly flagged, 1 unexpected flag: 0, silent wrong: 0**; expected deadline checks: 9 total → 8 auto-correct, 1 flagged (Myntra general rule), 0 silent wrong. All auto-accept gates: `insufficient_sample` (minimum n = 300/200 per segment) — the harness measures honestly and does **not** claim real-world accuracy from synthetic data. |
@@ -178,6 +179,7 @@ cover catalog add --name "..." --category laptops --sku ... --model ...
 cover product normalize --name "SONY wh1000xm5 headset" --sku b09xs7jwhh
 cover product correct --line-item <id> --category laptops --product-name "..." [--as-of YYYY-MM-DD]
 cover product set-policy-tag --line-item <id> --tag amazon_replacement_7 [--as-of YYYY-MM-DD]
+cover tags [--merchant amazon_in|flipkart|bigbasket|blinkit] [--json]   # list verified product-page tags + citations
 cover product corrections
 
 # verified public pack (Amazon.in + Flipkart product-page tags; separate from synthetic demo pack)
@@ -255,6 +257,8 @@ The adversarial questions (30 + 20) and answers live in [`docs/DESIGN_QA.md`](do
 - [`docs/POLICY_PACKS.md`](docs/POLICY_PACKS.md) — policy-pack schema, evidence rules, contribution workflow & `cover policy validate` checks
 - [`docs/POLICY_VERIFICATION.md`](docs/POLICY_VERIFICATION.md) — live review of Amazon.in / Flipkart / Myntra policy pages (2026-12-30) + what a verified pack needs
 - [`docs/BETA_PLAN.md`](docs/BETA_PLAN.md) — beta checklist, pilot/holdout kit, deferred Phase 4 queue, Go-allowance guardrails
+- [`docs/MARKET_TELUGU.md`](docs/MARKET_TELUGU.md) — Telangana & Andhra Pradesh buying patterns, platforms/apps list, policy coverage status
+- [`docs/BETA_TELUGU_LAUNCH.md`](docs/BETA_TELUGU_LAUNCH.md) — Telugu community beta kit (invite copy, onboarding, tag cheat-sheet, feedback form, 2-week plan) + [`docs/beta/index.html`](docs/beta/index.html) shareable page
 
 ## License
 

@@ -35,6 +35,7 @@ from .policies import (
     get_policy_version,
     import_policy_pack,
     list_policy_versions,
+    tag_vocabulary,
     validate_policy_pack,
 )
 from .reminders import (
@@ -1148,6 +1149,31 @@ def product_corrections(ctx: click.Context) -> None:
 # ---------------------------------------------------------------------------
 # eval / demo / web
 # ---------------------------------------------------------------------------
+@cli.command("tags")
+@click.option("--merchant", default=None, help="Filter by merchant, e.g. amazon_in / flipkart / bigbasket / blinkit")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def tags_cmd(ctx: click.Context, merchant: str | None, as_json: bool) -> None:
+    """List product-page policy tags usable with `cover product set-policy-tag` (from imported packs)."""
+    store = _get_store(ctx)
+    rows = tag_vocabulary(store, merchant)
+    if as_json:
+        _out_json(rows)
+    else:
+        if not rows:
+            click.echo("no tagged policies loaded (import fixtures/policy_pack/verified_public.yaml)")
+        current_merchant = None
+        for r in rows:
+            if r["merchant"] != current_merchant:
+                current_merchant = r["merchant"]
+                click.echo(f"[{current_merchant}]")
+            rule = f"{r['return_days']}d {r['return_type'] or ''}".strip() if r["return_days"] is not None else "no return rule"
+            click.echo(f"  {r['product_policy_tag']:<32} {rule:<24} {r['policy_version_id']}")
+            click.echo(f"      \"{r['citation'][:150]}\"")
+        click.echo(f"{len(rows)} tags across {len({r['merchant'] for r in rows})} merchant(s) — set one with: cover product set-policy-tag --line-item ID --tag TAG")
+    store.close()
+
+
 @cli.command("eval")
 @click.option("--corpus", default=None, help="Labelled corpus directory (default: bundled demo eval corpus)")
 @click.option("--out", "out_dir", default="reports", show_default=True)

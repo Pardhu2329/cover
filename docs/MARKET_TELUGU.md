@@ -1,0 +1,92 @@
+# Telugu states market brief — Telangana & Andhra Pradesh (for COVER beta)
+
+**Prepared:** 2026-12-30 · **Purpose:** choose which products, apps and policy coverage matter most for a Telugu-community beta of COVER.
+**Method:** desk research on public news/industry reports (links below), plus live policy-page checks recorded in `docs/POLICY_VERIFICATION.md`. Numbers are from the cited sources; treat them as directional, not a substitute for your own pilot survey.
+
+---
+
+## 1. What people buy most online (Telangana + Andhra Pradesh)
+
+| Category | Evidence (Telugu-state specific) | COVER implication |
+|---|---|---|
+| **Smartphones** | Largest festive GMV contributor (38–40% of GMV, ~₹9,100–9,600 crore) across e-commerce; Telangana sees double-digit smartphone growth with premiumisation (>₹20,000 devices, premium home entertainment +45%, wearables mid-premium ₹4,000–7,000 +60%). | Highest-priority category: 7/10-day replacement vs service-centre replacement tags matter most. |
+| **Consumer electronics & accessories** | Smart TVs, wearables, audio; Amazon Bazaar electronic accessories 4× YoY in Telangana/AP; mobile covers among top sellers. | Earbuds/speakers/smartwatches/mobile covers: Amazon/Flipkart tag rules + warranty entitlements. |
+| **Fashion (women's & men's)** | Amazon Bazaar Telangana/AP: women's fashion 6× YoY, Home & Kitchen 8× YoY; top sellers include **sarees, kurtis, fashion jewellery**; festive: men's watches 12×, women's fashion 8× (kurtis/sarees), men's ethnic wear 2×; fashion GMV +22–25% YoY. | 10-day exchange / 10–30-day returnable tags; Myntra/Ajio/Meesho coverage is the biggest gap. |
+| **Home & kitchen** | Amazon Bazaar Home & Kitchen 8× YoY; top sellers: home décor, utility kitchen items; home renovation among AP big-ticket plans (31%). | Mixers, cookware, storage, décor — tag + warranty reminders. |
+| **Large appliances / white goods** | Andhra urban households: ~1 in 4 plan >₹20,000 festive spend; big-ticket focus: home renovation 31%, smartphones/electronics 27%, white goods & appliances. | ACs, refrigerators, washing machines, TVs: installation-linked returns + extended-warranty entitlements (Croma/Reliance Digital/Vijay Sales/Bajaj Electronics gap). |
+| **Grocery & quick commerce** | Quick commerce (Blinkit/Zepto/Instamart/Flipkart Minutes) expanding beyond groceries into fashion/electronics/beauty; BigBasket/DMart Ready in Telugu cities. | Short complaint windows (24–72h) are easy to miss — COVER's reminder value is high; groceries mostly non-returnable except issues. |
+| **Beauty & personal care** | Festive beauty demand growing; quick commerce widening into beauty. | Often non-returnable if opened; Nykaa/Purplle/Tira coverage gap. |
+
+**Most-bought summary for beta testers:** smartphones → earbuds/smartwatches → sarees/kurtis/fashion jewellery → kitchen/home items → AC/fridge/TV (festive) → groceries/quick-commerce baskets.
+
+## 2. What is bought least online (low online penetration)
+
+| Category | Evidence | Why it matters for COVER |
+|---|---|---|
+| **Furniture** | NDTV Profit: furniture online penetration ~0.18%; large/infrequent purchases still offline (The Hindu BusinessLine). | Low deadline volume; item-level delivery/installation dates often manual. |
+| **High-value jewellery** | FICCI: jewellery is a huge offline market polarising toward lighter karats/digital gold; NDTV Profit lists high-value durable categories with very low online shares. | Brand store policies + hallmark/return rules differ; not a beta priority. |
+| **Medical equipment** | NDTV Profit: ~0.32% online penetration. | Niche; warranty/entitlement tracking can help but low frequency. |
+| **Recreational/sports goods** | NDTV Profit: ~0.52% online penetration (though Decathlon has niche online presence). | Low priority for first beta. |
+| **Fresh vegetables/produce** | NDTV Profit: "clothes go digital, vegetables don't" — fresh produce remains largely offline (quick-commerce is changing city pockets). | Groceries bought online are mostly staples/packaged/quick-commerce baskets with short complaint windows. |
+| **Beauty & home/living (historically)** | Kearney: lower e-commerce penetration in beauty and home & living; quick commerce is now lifting these. | Growing, not least anymore — watch quick-commerce + Nykaa/Tira. |
+
+**Takeaway:** beta messaging should lead with **smartphones, electronics/accessories, fashion (sarees/kurtis/jewellery), home & kitchen, appliances and quick-commerce groceries** — the categories where return/warranty reminders actually save money. Furniture/jewellery/medical are low-frequency online categories — leave them out of first-wave onboarding.
+
+---
+
+## 3. Apps & websites Telugu shoppers use — policy coverage status
+
+| Platform | Type | Used for | Verified policy coverage today |
+|---|---|---|---|
+| **Amazon.in** | Marketplace | Everything (phones, electronics, fashion, home) | ✅ **Verified** — 5 product-page tags (`amazon_replacement_7/10`, `amazon_returnable_10/30`, `amazon_exchange_10`) |
+| **Flipkart** | Marketplace | Phones, electronics, fashion, home | ✅ **Verified** — 8 product-page tags (replacement 7/10, refund/replacement 10, exchange 10, refund 2/7, refund+replacement 7, service-centre 7) |
+| **BigBasket** | Grocery/appliances | Groceries, appliances, electronics | ✅ **Verified** — 2 tags (`bigbasket_appliance_7d`, `bigbasket_electronics_7d`) |
+| **Blinkit** | Quick commerce | Groceries, general merchandise | ✅ **Verified** — 4 complaint-window tags (`blinkit_consumable_3d`, `blinkit_general_1d`, `blinkit_freebie_missing_3d`, `blinkit_wrong_order_1d`) |
+| **Myntra** | Fashion | Sarees, kurtis, footwear, jewellery | ⏳ FAQ (embedded JSON) says return/exchange period is shown on the **product details page**; non-returnable/high-value exceptions. No tag rules yet |
+| **Ajio** | Fashion | Apparel, footwear | ❌ Site blocked scripted fetch (403) — needs browser-rendered snapshot |
+| **Meesho** | Value marketplace | Fashion, home, kitchen | ❌ 403 blocked — needs browser-rendered snapshot |
+| **Nykaa / Tira / Purplle** | Beauty | Beauty & personal care | ❌ 403/JS — needs rendered snapshot |
+| **Tata Cliq** | Fashion/lifestyle | Apparel, electronics | ❌ JS shell — needs rendered snapshot |
+| **JioMart** | Grocery/marketplace | Groceries, home | ❌ Return page client-rendered; headings only in static HTML |
+| **Zepto** | Quick commerce | Groceries, general | ❌ JS challenge/empty response |
+| **Swiggy Instamart / Flipkart Minutes** | Quick commerce | Groceries, general | ❌ Not yet checked |
+| **Croma** | Electronics | Phones, TVs, appliances | ❌ 403 blocked |
+| **Reliance Digital** | Electronics | Phones, TVs, appliances | ❌ 403 blocked |
+| **Vijay Sales** | Electronics (west/central India; online) | Appliances, electronics | ⏳ FAQ fetched; no single universal return window extracted; VS+ extended warranty details available |
+| **Bajaj Electronics** | Telugu-states electronics chain | Phones, appliances (Telangana/AP) | ❌ Policy page URL 404 — needs correct page discovery |
+| **Pai International** | Telugu/Karnataka electronics chain | Mobiles, ACs, laptops | ❌ Return page JS-only (2 keywords) |
+| **DMart Ready** | Grocery | Daily essentials | ❌ Policy URL 404 — needs discovery |
+| **Snapdeal** | Value marketplace | Fashion, home | ❌ Timeout/404 |
+| **Decathlon / IKEA** | Sports / furniture | Sports goods, home | ❌ Policy URL moved (404) — low beta priority |
+| **Brand stores** (Apple, Samsung, Xiaomi, OnePlus, boAt…) | D2C | Phones, wearables | ❌ Not covered — entitlements can track brand warranty manually for now |
+
+**Tag chooser inside the app:** `cover tags` (or `cover tags --merchant flipkart`) lists every verified product-page tag, its return rule and citation; `cover product set-policy-tag --line-item ID --tag TAG` applies it. Run inside a verified-only DB so uncovered merchants **abstain** into the review queue instead of guessing.
+
+---
+
+## 4. What the Telugu beta needs to run at full power
+
+1. **Tier-1 verified coverage (done):** Amazon.in, Flipkart, BigBasket, Blinkit → 19 tags covering smartphones, electronics, fashion on marketplaces, appliances/electronics on BigBasket, and quick-commerce complaint windows.
+2. **Tier-2 platform policies (next, needs browser-rendered snapshots or manual capture):** Myntra (fashion), Ajio, Meesho (value fashion/home), Nykaa (beauty), JioMart, Zepto/Swiggy Instamart/Flipkart Minutes (quick commerce), Croma / Reliance Digital / Vijay Sales / Bajaj Electronics / Pai International (electronics & appliances — key for Telugu shoppers). Because most state "product page prevails", each needs a product-page tag vocabulary + archived snapshots.
+3. **Product-page tag capture for non-technical users:** today the user/operator picks a tag from the product page. For community scale we need a simple capture flow (checkout/product-page screenshot upload → operator/LLM tag suggestion → confirm) and a Telugu tag cheat-sheet (in `docs/BETA_TELUGU_LAUNCH.md`).
+4. **Telugu onboarding & support:** bilingual guide + WhatsApp invite copy (created), future Telugu UI labels (web UI is English today).
+5. **Community intake channel:** most Telugu users share receipts on WhatsApp, not email. Beta can run **operator-assisted** (users send invoice PDFs/photos/screenshots; operator ingests via `cover ingest` / manual entry); for self-serve we still need WhatsApp/Telegram receipt intake or OCR for paper bills (Phase 4).
+6. **Notifications the community actually reads:** Telegram adapter + ICS export work today; a real bot token + email/WhatsApp channel and live SMTP verification are still needed for automatic reminders. Operator-assisted beta can send WhatsApp/Telegram reminders manually from COVER's generated message text.
+7. **Hosted/shared access:** the local web UI has no auth. For a public beta you need hosted mode (auth, TLS, Postgres, DPDP-safe consent, deletion) or run operator-assisted local sessions — hosted mode remains Phase 4.
+8. **Pilot measurement kit:** consent text, feedback form, confirmed-savings tracking, and a later consented real holdout corpus so `cover eval` gates can move off synthetic data (`docs/BETA_PLAN.md`).
+9. **Trust/privacy for the community:** never ask for bank OTPs/passwords/card numbers; anonymise/black out personal details before sharing invoices; local-first storage; users can delete data anytime.
+
+## Sources
+
+- Telangana Today — [Amazon Bazaar sees rapid growth in Telangana, Andhra Pradesh](https://telanganatoday.com/amazon-bazaar-sees-rapid-growth-in-telangana-andhra-pradesh) (women's fashion 6×, home & kitchen 8×, electronic accessories 4×; top sellers sarees/kurtis/jewellery/kitchen/mobile covers).
+- The Hindu — [Telangana records double-digit growth in smartphone sales; premiumisation ahead of AGIF 2025](https://thehindu.com/news/national/telangana/premium-tech-demand-surges-in-telangana-ahead-of-amazons-festive-sale-double-digit-growth-in-smartphone-sales/article70035161.ece) (premium phones, smart TVs +45%, wearables).
+- Andhra Vani — [E-commerce platforms see massive gains in festive sales](https://andhravani.com/article/e-commerce-platforms-see-massive-gains-in-festive-sales-740146f0) (smartphones 38–40% GMV).
+- Times of India (Vijayawada) — [1 in 4 Andhra urban households to spend over ₹20,000 this festive season](https://timesofindia.indiatimes.com/city/vijayawada/1-in-4-andhra-urban-households-to-spend-over-rs-20000-this-festive-season/articleshow/123751459.cms) (home renovation 31%, smartphones/electronics 27%, white goods).
+- Telangana Today — [Festive sales: e-commerce platforms clock ₹24,000 crore in two days](https://telanganatoday.com/festive-sales-e-commerce-platforms-clock-rs-24000-crore-in-two-days) (fashion GMV +22–25% YoY).
+- PNI News — [Telangana celebrates Amazon Great Indian Festival 2025](https://pninews.com/amp/telangana-celebrates-amazon-great-indian-festival-2025-with-stronger-demand-faster-deliveries-and-smarter-savings) (men's watches 12×, women's fashion 8×, men's ethnic 2×).
+- NDTV Profit — [Online India, Offline Mandi: Shopping For Clothes Go Digital, Vegetables Don't](https://ndtvprofit.com/business/online-india-offline-mandi-shopping-for-clothes-go-digital-vegetables-dont-12263544) (furniture 0.18%, medical equipment 0.32%, recreational goods 0.52% online).
+- The Hindu BusinessLine — [How India's online shopping habits have shifted](https://thehindubusinessline.com/opinion/how-indias-online-shopping-habits-have-shifted/article69820199.ece) (large/infrequent purchases remain offline).
+- Kearney — [Value e-commerce: the next big leap in India's retail market](https://kearney.com/industry/consumer-retail/article/value-ecommerce-the-next-big-leap-in-india-retail-market) (low online penetration in beauty and home & living).
+- FICCI — jewellery market report (high-value/offline polarisation).
+- Platform landscape: IBEF [E-commerce industry in India](https://www.ibef.org/industry/ecommerce), USDA GAIN [India's E-commerce and Quick Commerce Market 2025](https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=India%27s%20E-commerce%20and%20Quick%20Commerce%20Market_Mumbai_India_IN2025-0043), Bank of Scotland [E-commerce in India](https://bankofscotlandtrade.co.uk/en/market-potential/india/ecommerce).
+- Regional electronics chains: Economic Times topic mention of Bajaj Electronics and Pai International across Andhra Pradesh/Telangana.
