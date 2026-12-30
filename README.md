@@ -198,7 +198,7 @@ cover claim list | claim outcome <claim-id> --outcome submitted|approved|refused
 
 cover reviews | resolve-review <review-id> | audit [--entity id]
 cover eval --corpus fixtures/eval_corpus --out reports --as-of 2026-12-30
-cover demo all --out demo_output
+cover demo kernel | policy-change | crash | claim | plan | all --out demo_output
 cover web [--host 127.0.0.1 --port 8765]
 cover status
 ```
