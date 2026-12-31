@@ -38,6 +38,24 @@ policies:
 5. **Dimensions matter.** Category/product, seller type, fulfilment, region, promo, channel and product-page tag all change return windows; a general rule is only a fallback (`precedence: 20`).
 6. **Freshness.** Re-verify pages before `verified_on + ttl_days`. Stale versions abstain into `UNRESOLVED` / review instead of producing deadlines.
 
+## Community submission / review portal (P4-09)
+
+Submit a validated pack for human review:
+
+```bash
+cover policy validate my_pack.yaml
+cover policy submit my_pack.yaml --submitted-by "Your Name" --note "source + caveats"
+cover policy submissions --state pending_review
+# human reviewer only (never auto-approved):
+cover --db verified.db policy review-submission SUBMISSION_ID --approve --import-to-db --reviewer "Reviewer" --note "checked"
+# or reject:
+cover policy review-submission SUBMISSION_ID --reject --reviewer "Reviewer" --note "missing source"
+```
+
+- Submissions are stored under `policy_submissions/` (gitignored): the validated YAML is copied with its referenced snapshots into an isolated submission folder, with metadata `state=pending_review`. Copying rewrites snapshot paths inside the stored copy so validation/import remain self-contained.
+- Invalid packs (missing snapshot/hash mismatch/duplicate/etc.) are rejected immediately with validator errors.
+- Web UI `/contribute` lists pending submissions and lets a local operator approve & import (audited) or reject; nothing is auto-approved. It is a local review workflow (no hosted accounts/CMS).
+
 ## Workflow
 
 ```bash

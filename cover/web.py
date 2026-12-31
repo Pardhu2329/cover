@@ -30,6 +30,7 @@ from .merchants import (
 )
 from .monitor.semantic import MonitorError, list_policy_events, review_policy_event
 from .policies import is_stale, list_policy_versions, tag_vocabulary, verified_merchant_rules
+from .policy_portal import PolicySubmissionError, default_submissions_dir, list_submissions, review_submission
 from .store import Store
 from .util import loads, pretty_json
 
@@ -207,6 +208,12 @@ def render_audit(store: Store, limit: int = 200) -> str:
     return tpl.render(**_base_ctx(store, "audit"), events=events)
 
 
+def render_contribute(store: Store, *, submissions_dir: str | None = None, notice: str | None = None) -> str:
+    submissions = list_submissions(submissions_dir or default_submissions_dir())
+    tpl = _env.get_template("contribute.html")
+    return tpl.render(**_base_ctx(store, "contribute"), submissions=submissions, notice=notice)
+
+
 class CoverRequestHandler(BaseHTTPRequestHandler):
     server_version = "COVER/0.1"
     protocol_version = "HTTP/1.1"
@@ -250,6 +257,9 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 self._send_html(render_policies(store))
             elif path == "/audit":
                 self._send_html(render_audit(store))
+            elif path == "/contribute":
+                notice = (qs.get("notice") or [None])[0]
+                self._send_html(render_contribute(store, submissions_dir=getattr(self.server, "submissions_dir", None), notice=notice))
             elif path == "/merchants":
                 self._send_html(
                     render_merchants(
@@ -353,6 +363,24 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 store.resolve_review(rid, note)
                 store.audit("web-ui", "review.resolved", "review_item", rid, {"note": note})
                 return self._redirect("/reviews")
+            m = re.fullmatch(r"/contribute/([^/]+)/(approve|reject)", path)
+            if m:
+                sid, action = unquote(m.group(1)), m.group(2)
+                reviewer = (form.get("reviewer") or ["web-reviewer"])[0] or "web-reviewer"
+                note = (form.get("note") or [None])[0] or None
+                try:
+                    review_submission(
+                        sid,
+                        approve=(action == "approve"),
+                        reviewer=reviewer,
+                        note=note,
+                        submissions_dir=getattr(self.server, "submissions_dir", None),
+                        store=store if action == "approve" else None,
+                        actor="web-ui",
+                    )
+                except PolicySubmissionError as exc:
+                    return self._send_text(f"submission review rejected: {exc}", 400)
+                return self._redirect(f"/contribute?notice={action}d")
             m = re.fullmatch(r"/policy/events/([^/]+)/(approve|reject)", path)
             if m:
                 eid, action = unquote(m.group(1)), m.group(2)
@@ -373,13 +401,14 @@ class CoverHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, server_address: tuple[str, int], db_path: str):
+    def __init__(self, server_address: tuple[str, int], db_path: str, submissions_dir: str | None = None):
         self.db_path = db_path
+        self.submissions_dir = submissions_dir or default_submissions_dir()
         super().__init__(server_address, CoverRequestHandler)
 
 
-def make_server(db_path: str, host: str = "127.0.0.1", port: int = 0) -> CoverHTTPServer:
-    return CoverHTTPServer((host, port), db_path)
+def make_server(db_path: str, host: str = "127.0.0.1", port: int = 0, submissions_dir: str | None = None) -> CoverHTTPServer:
+    return CoverHTTPServer((host, port), db_path, submissions_dir=submissions_dir)
 
 
 def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765) -> None:

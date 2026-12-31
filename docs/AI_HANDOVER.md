@@ -48,7 +48,7 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 ## 3. Current state (what is done)
 
 **Repo state at this handover:** branch `main`, all work through Session 16 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
-**Verification:** **171 tests pass** across 22 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
+**Verification:** **176 tests pass** across 23 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
 
 ### 3.1 Verified public policy pack (real evidence, verified_on 2026-12-30/31, TTL 30 days)
 
@@ -110,7 +110,7 @@ python -m pytest tests/test_packaging.py -q
 ```
 
 Checklist:
-- [ ] All tests pass (currently **171**); update counts if you added tests.
+- [ ] All tests pass (currently **176**); update counts if you added tests.
 - [ ] `cover policy validate` → **OK: 34 versions across 34 policies, 0 warnings** (your change may raise counts; update).
 - [ ] Bundled data synced; packaging test passes.
 - [ ] All 5 demos still pass.
@@ -160,12 +160,12 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 - `docs/` — `EXPLAINER.md`, `AI_HANDOVER.md`, `DEPLOYMENT.md`, `SECURITY.md`, `HUMAN_STEPS.md`, `STATUS.md` (root), `TODO.md`, `COMPLETED.md`, `POLICY_VERIFICATION.md`, `POLICY_PACKS.md`, `MARKET_TELUGU.md`, `BETA_TELUGU_LAUNCH.md`, `BETA_PLAN.md`, `DESIGN_QA.md`, `ROADMAP.md`, `beta/index.html`, `screenshots/`.
 - `fixtures/policy_pack/watchlist.verified.yaml` — real static verified watchlist (22 rules; citation mode); `watchlist.example.yaml` remains the synthetic example.
 - `scripts/redaction.py` — auto-redacts embedded keys/tokens in captured HTML; used by capture/fetch scripts; `tests/test_no_secrets.py` scans repo for secrets (2 tests).
-- Tests: `tests/` 20 files, 171 tests. Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
+- Tests: `tests/` 20 files, 176 tests. Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
 - Scripts: `build_fixtures.py`, `fetch_policy_evidence.py`, `capture_policy_dom.py`, `make_demo_gif.py`, `sync_bundled_data.py`.
 - Workflows: `.github/workflows/ci.yml` (tests/demos/eval), `.github/workflows/policy-watch.yml` (real verified watchlist, citation mode, durable cached DB/snapshots + artifact).
 
 ### 5.3 Where the numbers must be updated
-Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `171 tests` (or `171 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
+Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `176 tests` (or `176 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
 
 | File | What mentions current state |
 |---|---|
@@ -205,7 +205,7 @@ Search for these strings after any change: `34 rules`, `34 cited`, `27 product-p
 | P2 (creds) | **P3-12 / P4-03 / P4-04** | Live **SMTP** (T-3/T-1 sent ledger, 2026-12-31), **Telegram** (T-3 delivered, 2026-12-31) and **IMAP fetch** (5 emails; non-invoice flagged `needs_review`, 2026-12-31) **verified**; WhatsApp not built; Gmail OAuth not built; bounce handling untested | Done except WhatsApp/OAuth/bounce | SMTP/IMAP/Telegram adapters live-smoke done |
 | P3 (human) | **P3-06 / P3-08 / P3-09** | Real pilot metrics, retrospective, claim-workflow outcome study | Human pilot | Don't claim until data exists |
 | P3 (ops) | **P3-10** | **Docker build smoke DONE (2026-12-31)** — image `cover:v0.1.0`, container `intelligent_shaw` serves web HTTP 200, tags + validate pass inside; remaining only optional PyPI publish | Done / optional PyPI | Wheel/sdist built + fresh-venv smoke passed |
-| P4 (now in progress) | **P4-01..11** | **P4-04 WhatsApp adapter, P4-07 serial lookup adapters, P4-11 Docker PDF sandbox DONE**; OCR; LLM fallback; Gmail OAuth; hosted mode (auth/TLS/Postgres); sync; deep T&C; community portal; browser extension | User requested Phase 4 complete 2026-12-31; external-credential items need accounts | See 7.11 and `STATUS.md` |
+| P4 (now in progress) | **P4-01..11** | **P4-04 WhatsApp adapter, P4-07 serial lookup adapters, P4-09 community policy portal, P4-11 Docker PDF sandbox DONE**; OCR; LLM fallback; Gmail OAuth; hosted mode (auth/TLS/Postgres); sync; deep T&C; browser extension | User requested Phase 4 complete 2026-12-31; external-credential items need accounts | See 7.11 and `STATUS.md` |
 
 Also unclaimed small UX task from earlier planning: product-page screenshot → tag suggestion/capture UI; Telugu UI labels (UI English today); bilingual reminder templates.
 

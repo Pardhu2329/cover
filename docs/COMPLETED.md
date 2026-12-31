@@ -370,6 +370,18 @@ Suite after session 23: **171 tests pass** across 22 test modules.
 
 ---
 
+## 2026-12-31 — Session 24: Phase 4 — P4-09 community policy-pack portal
+
+| ID | Item | Evidence |
+|---|---|---|
+| Policy submission/review portal (P4-09) | New `cover/policy_portal.py`: `submit_pack` validates via `validate_policy_pack`, rejects invalid packs with errors/warnings, copies YAML + referenced snapshots into isolated `policy_submissions/<id>/` (snapshots paths rewritten, re-validated; gitignored), writes meta `state=pending_review`; `list_submissions`/`get_submission` (safe id validation); `review_submission` requires reviewer, rejects re-review of already-reviewed, on approve optionally imports validated pack into Store + audits `policy.submission.imported`/`reviewed`, on reject no import. CLI under `policy`: `submit`, `submissions [--state]`, `review-submission ID --approve/--reject [--reviewer] [--note] [--import-to-db]`. Web UI `/contribute` (nav link, `contribute.html`): lists submissions and approve (imports into current DB + audits) / reject forms; `make_server(..., submissions_dir=...)`; `.gitignore` adds `policy_submissions/`. Never auto-approved. | `cover/policy_portal.py`, `cover/cli.py`, `cover/web.py`, `cover/templates/{base,contribute}.html`, `.gitignore`, `tests/test_policy_portal.py` (5 tests incl. CLI + real HTTP) |
+| Docs + sync | README, STATUS, TODO, EXPLAINER, DEPLOYMENT, AI_HANDOVER, POLICY_PACKS, ROADMAP updated; test count **176** across **23 test modules**. | docs |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 176 tests pass, validate OK 34 versions 0 warnings, demos pass. | git log |
+
+Suite after session 24: **176 tests pass** across 23 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

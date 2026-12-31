@@ -46,6 +46,13 @@ from .policies import (
     tag_vocabulary,
     validate_policy_pack,
 )
+from .policy_portal import (
+    PolicySubmissionError,
+    default_submissions_dir,
+    list_submissions,
+    review_submission,
+    submit_pack,
+)
 from .reminders import (
     JsonlFileSink,
     SmtpSender,
@@ -56,6 +63,7 @@ from .reminders import (
     process_due,
     schedule_reminders,
 )
+from .serial_lookup import verify_line_item_serial
 from .store import Store
 from .util import pretty_json
 
@@ -490,6 +498,71 @@ def policy_validate(ctx: click.Context, yaml_path: str) -> None:
     else:
         click.echo(f"INVALID: {len(res['errors'])} error(s); {res['versions']} valid versions parsed")
         ctx.exit(1)
+
+
+@policy.command("submit")
+@click.argument("yaml_path", type=click.Path(exists=True, dir_okay=False))
+@click.option("--submitted-by", default=None)
+@click.option("--note", default=None)
+@click.option("--json", "as_json", is_flag=True)
+def policy_submit(yaml_path: str, submitted_by: str | None, note: str | None, as_json: bool) -> None:
+    """Validate a policy pack and submit it to the community review queue (pending human review)."""
+    try:
+        meta = submit_pack(yaml_path, submitted_by=submitted_by, note=note)
+    except PolicySubmissionError as exc:
+        for e in exc.errors:
+            click.echo(f"ERROR: {e}")
+        for w in exc.warnings:
+            click.echo(f"WARN: {w}")
+        raise click.ClickException(str(exc)) from exc
+    if as_json:
+        click.echo(json.dumps(meta, ensure_ascii=False, indent=2))
+    else:
+        click.echo(f"submitted {meta['id']}: {meta['versions']} versions across {meta['policies']} policies (state={meta['state']})")
+
+
+@policy.command("submissions")
+@click.option("--state", default=None, help="pending_review | approved | rejected")
+@click.option("--json", "as_json", is_flag=True)
+def policy_submissions(state: str | None, as_json: bool) -> None:
+    """List community policy-pack submissions awaiting/after review."""
+    rows = list_submissions(state=state)
+    if as_json:
+        click.echo(json.dumps(rows, ensure_ascii=False, indent=2))
+        return
+    if not rows:
+        click.echo("no policy submissions")
+        return
+    for m in rows:
+        click.echo(f"{m['id']}  {m['state']:<15} {m.get('submitted_by') or '-':<16} {m['versions']} versions  {m.get('submitted_at', '')}")
+
+
+@policy.command("review-submission")
+@click.argument("submission_id")
+@click.option("--approve", "approve", flag_value=True, default=None)
+@click.option("--reject", "approve", flag_value=False)
+@click.option("--reviewer", default="cli-reviewer")
+@click.option("--note", default=None)
+@click.option("--import-to-db", is_flag=True, help="On approval, import the validated pack into the selected DB")
+@click.pass_context
+def policy_review_submission(ctx: click.Context, submission_id: str, approve: bool | None, reviewer: str, note: str | None, import_to_db: bool) -> None:
+    """Approve or reject a pending policy-pack submission (never auto-approved)."""
+    if approve is None:
+        raise click.UsageError("choose --approve or --reject")
+    if approve is False and import_to_db:
+        raise click.UsageError("--import-to-db only applies with --approve")
+    store = _get_store(ctx) if import_to_db else None
+    try:
+        meta = review_submission(submission_id, approve=approve, reviewer=reviewer, note=note, store=store)
+    except PolicySubmissionError as exc:
+        if store:
+            store.close()
+        for e in exc.errors:
+            click.echo(f"ERROR: {e}")
+        raise click.ClickException(str(exc)) from exc
+    if store:
+        store.close()
+    click.echo(f"submission {meta['id']} {meta['state']} by {meta['reviewer']}" + (f"; imported {meta['imported_versions']} version(s)" if meta.get("imported_versions") is not None else ""))
 
 
 @policy.command("list")
@@ -1190,8 +1263,6 @@ def product_set_fulfilment(ctx: click.Context, line_item_id: str, fulfilment: st
 @click.pass_context
 def product_verify_serial(ctx: click.Context, line_item_id: str, serial: str, provider: str, model: str | None, as_json: bool) -> None:
     """Attach a serial/IMEI and run best-effort lookup (checksum offline or configured HTTP)."""
-    from .serial_lookup import verify_line_item_serial
-
     store = _get_store(ctx)
     try:
         res = verify_line_item_serial(store, line_item_id, serial, provider=provider, model=model, actor="cli")

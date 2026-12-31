@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}COVER — Contribute policy packs{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Community policy review</p>
+    <h1>Contribute a policy pack</h1>
+    <p class="lede">Submit a validated YAML policy pack for human review. Nothing is auto-approved or imported until a reviewer approves it. Every rule must quote a verbatim citation from an archived snapshot with a verified date and TTL.</p>
+  </div>
+</header>
+
+{% if notice %}
+<div class="panel" style="border-left:4px solid var(--brand); margin-bottom:14px;">
+  <p style="margin:0;"><strong>{{ notice }}</strong></p>
+</div>
+{% endif %}
+
+<div class="grid">
+  <section class="panel">
+    <h2 style="margin-top:0;">Submit from CLI</h2>
+    <p>Use the existing pack format and validator (<code class="inline">docs/POLICY_PACKS.md</code>):</p>
+    <pre class="mono" style="white-space:pre-wrap; background:var(--surface-2); padding:12px; border-radius:10px;">cover policy validate your_pack.yaml
+cover policy submit your_pack.yaml --submitted-by "Your Name" --note "source + caveats"</pre>
+    <p class="small muted">A submission copies the YAML and referenced snapshots into <code class="inline">policy_submissions/</code> (local, gitignored) with state <code class="inline">pending_review</code>.</p>
+  </section>
+  <section class="panel">
+    <h2 style="margin-top:0;">Review rules</h2>
+    <ul>
+      <li>Only public pages reachable without login/captcha; quote verbatim; archive snapshot; compute SHA-256.</li>
+      <li>Never edit existing versions; add a new version with a new effective date.</li>
+      <li>No invented windows, anchors, warranty durations or tags.</li>
+      <li>Approval imports the validated pack into this database and records an audit event.</li>
+    </ul>
+  </section>
+</div>
+
+<section class="panel" style="margin-top:14px;">
+  <h2 style="margin-top:0;">Submissions</h2>
+  {% if submissions %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>State</th><th>Submitted by</th><th>Pack</th><th>Submitted</th><th>Review</th></tr></thead>
+      <tbody>
+      {% for s in submissions %}
+        <tr>
+          <td class="mono small">{{ s.id }}</td>
+          <td><span class="audit-action {% if s.state == 'approved' %}good{% elif s.state == 'rejected' %}bad{% else %}flag{% endif %}">{{ s.state }}</span></td>
+          <td>{{ s.submitted_by }}<div class="small muted">{{ s.note or '' }}</div></td>
+          <td class="small">{{ s.versions }} versions / {{ s.policies }} policies{% if s.warnings %}<div class="small muted">{{ s.warnings|length }} warning(s)</div>{% endif %}</td>
+          <td class="small muted">{{ s.submitted_at }}</td>
+          <td>
+            {% if s.state == 'pending_review' %}
+            <form class="inline" method="post" action="/contribute/{{ s.id }}/approve">
+              <input type="text" name="reviewer" value="web-reviewer" aria-label="Reviewer" style="width:120px;">
+              <input type="text" name="note" placeholder="review note" aria-label="Review note" style="width:150px;">
+              <button class="btn ok small" type="submit">Approve &amp; import</button>
+            </form>
+            <form class="inline" method="post" action="/contribute/{{ s.id }}/reject" style="margin-top:6px;">
+              <input type="hidden" name="reviewer" value="web-reviewer">
+              <button class="btn danger small" type="submit">Reject</button>
+            </form>
+            {% else %}
+            <span class="small muted">{{ s.reviewer or '-' }}{% if s.review_note %}: {{ s.review_note }}{% endif %}</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>No policy submissions yet</h3>
+    <p>Run <code class="inline">cover policy submit your_pack.yaml</code> to add one to the review queue.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -20,6 +20,7 @@ outbox.jsonl
 cover_deadlines.ics
 user_name.ics
 *.ics
+policy_submissions/
 documents/
 .cover_snapshots/
 document_archive/
