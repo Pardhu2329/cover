@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 198 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 205 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -111,14 +111,16 @@ docker run --rm cover:v0.1.0 --help
 docker volume create cover-data
 docker run --rm -v cover-data:/data cover:v0.1.0 init --pack fixtures/policy_pack/verified_public.yaml
 docker run --rm -v cover-data:/data cover:v0.1.0 tags --merchant amazon_in
-docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0.0.1:8765:8765 cover:v0.1.0 web --host 0.0.0.0 --port 8765
+docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0.0.1:8765:8765 cover:v0.1.0 web --host 0.0.0.0 --port 8765 --allow-insecure-bind
 ```
+
+Note: `--allow-insecure-bind` is required for non-loopback local binding (the local UI has no auth); keep the host publish on `127.0.0.1` only and never expose it publicly.
 
 - [x] Docker image build + web/CLI smoke verified (keep `127.0.0.1` binding; the container serves on `0.0.0.0` internally only).
 - [ ] Optional PyPI: `python -m build`, `twine check dist/*`, `twine upload dist/*` (needs PyPI token; never commit token).
 
 ## 6. Live notification / intake channel smoke tests (P3-12 / P4-03 / P4-04)
-**ALL THREE LIVE-VERIFIED 2026-12-31**: Telegram reminder delivered; SMTP send ledger shows T-3 (attempts=1) and T-1 (attempts=2, succeeded on retry) as `sent` via Gmail STARTTLS/App Password; IMAP authenticated and fetched 5 messages (matched 58) — all 5 were non-invoice emails and correctly flagged `needs_review`. Remaining optional: invoice-specific IMAP search, bounce handling, WhatsApp/OAuth. Use test accounts; never commit tokens/passwords.
+**ALL THREE LIVE-VERIFIED 2026-12-31**: Telegram reminder delivered; SMTP send ledger shows T-3 (attempts=1) and T-1 (attempts=2, succeeded on retry) as `sent` via Gmail STARTTLS/App Password; IMAP authenticated and fetched 5 messages (matched 58) — all 5 were non-invoice emails and correctly flagged `needs_review`. Remaining optional: invoice-specific IMAP search, bounce handling, Gmail API OAuth live consent (`cover gmail-auth`, code exists, needs Google Cloud credentials), forwarding-address ingestion, WhatsApp live send (adapter exists, needs Meta credentials) and WhatsApp receipt-intake bot. Use test accounts; never commit tokens/passwords.
 
 **Telegram (verified)**
 1. In Telegram, message **@BotFather** → `/newbot` → follow prompts → copy the bot token.
@@ -177,8 +179,8 @@ Public self-serve **production deployment** (domain/TLS operations, shared Postg
   ```bat
   cover --db unused.db web --hosted --host 127.0.0.1 --port 8765 --auth-db cover_auth.db --users-dir cover_users
   ```
-  Open `http://127.0.0.1:8765` → create account → per-user DB auto-initialized with 34 verified rules under `<users-dir>/<user-id>/cover.db` (+ `documents/`). Put behind TLS reverse proxy (`--secure-cookies`) or pass `--tls-cert cert.pem --tls-key key.pem`; disable signup with `--no-registration` and create users via `cover auth create-user --email you@example.com --password ...`. Delete an account and its data (not other users/backups) with `cover auth delete-user you@example.com --users-dir cover_users --delete-db`. Shared Postgres is not built (per-user SQLite storage); back up auth DB + users dir. Never expose local non-hosted mode.
-- **Option C (public hosted):** hosted code exists (auth/sessions/per-user SQLite/TLS, `--hosted`); production still needs you to provide a hosting provider/domain + accounts (e.g. Render/Railway/Fly.io/Hetzner/VPS + storage/backups + optionally managed Postgres for scale) and operator hardening (automated backups/restore test, DPDP export/delete UI, monitoring, rate limits, workers) before public signup. Rough sequence: decide hosting/budget → create accounts/domain → set secrets in provider dashboard (never git) → AI deploys/hardens per `docs/DEPLOYMENT.md` §3 Mode C and §7 → staging smoke tests → pilot users → public.
+  Open `http://127.0.0.1:8765` → create account → per-user DB auto-initialized with 34 verified rules under `<users-dir>/<user-id>/cover.db` (+ private `documents/` and `policy_submissions/`). Put behind TLS reverse proxy (`--secure-cookies`) or pass `--tls-cert cert.pem --tls-key key.pem`; disable signup with `--no-registration` and create users via `cover auth create-user --email you@example.com --password ...`. Delete an account and its data (not other users/backups) with `cover auth delete-user you@example.com --users-dir cover_users --delete-db`. Shared Postgres is not built (per-user SQLite storage); back up auth DB + users dir. Never expose local non-hosted mode (non-loopback bind is refused unless `--allow-insecure-bind` for isolated container use). Hosted security controls/limits are in `docs/SECURITY.md` and `docs/EXPLAINER.md`.
+- **Option C (public hosted):** hosted code exists (auth/sessions/per-user SQLite/TLS + security hardening 2026-12-31, see `docs/SECURITY.md`); production still needs you to provide a hosting provider/domain + accounts (e.g. Render/Railway/Fly.io/Hetzner/VPS + storage/backups + optionally managed Postgres for scale) and operator hardening (TLS/reverse proxy, encrypted backups/restore test, DPDP export/delete UI, monitoring, edge rate limits/WAF, RBAC/MFA/password reset, workers, independent security review) before public signup. Rough sequence: decide hosting/budget → create accounts/domain → set secrets in provider dashboard (never git) → AI deploys/hardens per `docs/DEPLOYMENT.md` §3 Mode C and §7 → staging smoke tests → pilot users → public.
 - **WhatsApp notification channel (P4-04):** adapter implemented — requires Meta Business account + WhatsApp Business Cloud API phone number/access token approval for live send; tell the AI if you want to configure live credentials. Receipt-intake bot not built.
 - **OCR for paper bills (P4-01)** and **LLM fallback (P4-02/08)** adapters are implemented and opt-in; live use requires installing an OCR engine extra (`pip install ".[ocr]"`/`"[ocr-paddle]"` + Tesseract) or configuring your own OpenAI-compatible endpoint/key (`COVER_LLM_API_URL`/`COVER_LLM_MODEL`), plus privacy review. Defaults remain deterministic/no-LLM/no-engine.
 
@@ -204,4 +206,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **198 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **205 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

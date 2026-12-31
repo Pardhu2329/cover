@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from .util import new_id, utcnow
 
@@ -85,18 +86,28 @@ def clean_name(name: str | None) -> str:
 
 
 def clean_website(website: str | None) -> str | None:
-    """Normalise a user-entered website (adds https:// when missing; rejects other schemes)."""
-    raw = (website or "").strip()
+    """Normalise a user-entered website; only safe http(s) URLs survive."""
+    raw = " ".join(str(website or "").split())
     if not raw:
         return None
     if raw.lower().startswith(("http://", "https://")):
-        return raw[:300]
-    if raw.startswith("//"):
-        return "https:" + raw[:300]
-    if re.match(r"^[a-z][a-z0-9+.-]*:", raw, re.I):
-        # e.g. javascript: or ftp: — drop rather than render a dangerous link
+        candidate = raw[:300]
+    elif raw.startswith("//"):
+        candidate = "https:" + raw[:300]
+    elif re.match(r"^[a-z][a-z0-9+.-]*:", raw, re.I):
+        # e.g. javascript:, data:, file:, ftp: — drop rather than render a dangerous link
         return None
-    return "https://" + raw[:300]
+    else:
+        candidate = "https://" + raw[:300]
+    try:
+        parsed = urlsplit(candidate)
+    except ValueError:
+        return None
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return None
+    if any(ord(ch) < 32 or ch in "\"'<>\\" for ch in candidate):
+        return None
+    return candidate
 
 
 def ensure_registry(store: Any) -> None:

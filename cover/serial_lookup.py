@@ -13,10 +13,11 @@ from __future__ import annotations
 import os
 import re
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from .orders import attach_serial
 from .store import Store
-from .util import utcnow
+from .util import is_loopback_host, utcnow
 
 SERIAL_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-]{3,63}$")
 
@@ -84,7 +85,17 @@ def validate_serial(serial: str) -> dict[str, Any]:
 def _http_post_default(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: int) -> Any:
     import requests
 
-    return requests.post(url, json=payload, headers=headers, timeout=timeout)
+    return requests.post(url, json=payload, headers=headers, timeout=timeout, allow_redirects=False)
+
+
+def _safe_lookup_url(url: str) -> bool:
+    try:
+        parsed = urlsplit(str(url or "").strip())
+    except ValueError:
+        return False
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return False
+    return parsed.scheme == "https" or is_loopback_host(parsed.hostname)
 
 
 class ChecksumLookupAdapter:
@@ -135,6 +146,8 @@ class HttpLookupAdapter:
         base = {"provider": self.name, "serial": normalize_serial(serial), "model": None, "checked_at": utcnow()}
         if not self.url:
             return {**base, "status": "unavailable", "reason": "serial lookup URL not configured (set COVER_SERIAL_LOOKUP_URL)"}
+        if not _safe_lookup_url(self.url):
+            return {**base, "status": "unavailable", "reason": "serial lookup URL must use HTTPS unless it is a loopback/local endpoint"}
         payload = {"serial": base["serial"], "model": model}
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         if self.token:

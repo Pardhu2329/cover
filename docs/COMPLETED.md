@@ -467,6 +467,21 @@ Suite after session 31: **198 tests pass** across 29 test modules.
 
 ---
 
+## 2026-12-31 — Session 32: Security audit — tenant isolation, auth/HTTP hardening, file/network privacy
+
+| ID | Item | Evidence |
+|---|---|---|
+| Tenant isolation & actor integrity | Hosted `/contribute` now uses each user's own `<users-dir>/<user-id>/policy_submissions/` instead of shared server `submissions_dir`; reviewer identity in hosted mode is forced to the authenticated email (form spoof ignored); audit actor for requests/overrides/review actions uses authenticated email; deadline override form line item/kind must match deadline row; cross-user deadline/submission IDs return 404/400; `Store.archive_document` validates 64-hex SHA + extension allowlist, uses `O_EXCL` 0600, rejects symlink/path traversal; per-user + policy-submission id isolation tests. | `cover/web.py`, `cover/store.py`, `cover/policy_portal.py`, `tests/test_security.py` |
+| Auth hardening | PBKDF2-HMAC-SHA256 iterations 210k→600k; dummy-hash verification for unknown emails (timing enumeration mitigation); email length/control-char validation; `verify_password` length guard; `AttemptThrottle` login limits (10 failures/IP+email/5 min, 50/IP/5 min → 429 + Retry-After) and registration limit (30/IP/hour); login deletes prior session token before issuing new one; clear-cookie Expires; cookie HttpOnly/SameSite=Lax/Secure. | `cover/auth.py`, `cover/web.py` |
+| HTTP/CSRF/XSS hardening | Security headers on every response: CSP `default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`, X-Frame-Options DENY, nosniff, Referrer-Policy no-referrer, Permissions-Policy, COOP/CORP same-origin, Cache-Control no-store, HSTS when TLS/secure cookies; Server header no Python version; `Sec-Fetch-Site` cross-site rejection + Origin/Referer check; 1 MB POST cap → 413 + Connection: close; 30s socket timeout; hosted internal errors return generic `internal error`; policy `source_url` non-http(s) now validation error; merchant website sanitizer validates http(s) and rejects dangerous schemes/quotes/control chars. | `cover/web.py`, `cover/policies.py`, `cover/merchants.py`, `tests/test_security.py`, `tests/test_monitor.py` |
+| Local/file/network privacy | Local no-auth web refuses non-loopback bind in `make_server` and CLI unless explicit `--allow-insecure-bind` (Docker docs updated); `harden_private_dir`/`harden_private_file` 0700/0600 best-effort POSIX applied to Store DB/WAL/SHM/documents archive, AuthStore DB, hosted user dirs, Gmail token (atomic exclusive write), sync bundles/event logs/leases, reminder JSONL sink, claim packet/email/manifest/appeal, `.ics`, policy submissions; remote LLM/serial endpoints require HTTPS unless loopback; default HTTP helpers disable redirects. | `cover/util.py`, `cover/store.py`, `cover/auth.py`, `cover/ingestion/gmail_api.py`, `cover/sync.py`, `cover/reminders.py`, `cover/claims.py`, `cover/cli.py`, `cover/llm_fallback.py`, `cover/serial_lookup.py` |
+| Security tests | New `tests/test_security.py` (7 tests): per-user policy submissions + authenticated reviewer + DB isolation; cross-user deadline/override denial + audit actor; security headers/cookie flags/Sec-Fetch/oversized body; login throttle + hosted 500 hiding; local bind guard/archive validation/file perms; URL/policy source validation; HTTPS-or-loopback remote endpoints. Updated LLM/serial/monitor tests for new behavior. Total **205 tests across 30 modules**; validate OK 34 versions; demos pass. | `tests/test_security.py`, `tests/test_llm_fallback.py`, `tests/test_monitor.py` |
+| Docs + wrap | `docs/SECURITY.md` rewritten with implemented controls + remaining production hardening; EXPLAINER/README/STATUS/TODO/AI_HANDOVER/DEPLOYMENT/HUMAN_STEPS updated (test counts 205/30, bind flag, tenant isolation/security Q&A); committed & pushed to `main`. | docs, git log |
+
+Suite after session 32: **205 tests pass** across 30 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

@@ -165,7 +165,7 @@ def test_pipeline_llm_fallback_creates_review_and_recomputes(monkeypatch):
         delivered_at="2026-12-07",
         total_cents=2499000,
     )
-    monkeypatch.setattr(requests, "post", lambda url, headers=None, json=None, timeout=None: FakeResp(200, __import__("json").dumps(fake_payload)))
+    monkeypatch.setattr(requests, "post", lambda url, headers=None, json=None, timeout=None, allow_redirects=True: FakeResp(200, __import__("json").dumps(fake_payload)))
 
     doc = pymupdf.open()
     page = doc.new_page()

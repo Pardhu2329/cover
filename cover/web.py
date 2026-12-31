@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from .auth import SESSION_TTL_SECONDS, AuthError, AuthStore, hosted_user_db_path
+from .auth import SESSION_TTL_SECONDS, AttemptThrottle, AuthError, AuthStore, hosted_user_db_path, normalize_email
 from .corrections import override_deadline
 from .paths import verified_pack_path
 from .policies import import_policy_pack
@@ -37,10 +37,28 @@ from .monitor.semantic import MonitorError, list_policy_events, review_policy_ev
 from .policies import is_stale, list_policy_versions, tag_vocabulary, verified_merchant_rules
 from .policy_portal import PolicySubmissionError, default_submissions_dir, list_submissions, review_submission
 from .store import Store
-from .util import loads, pretty_json
+from .util import harden_private_dir, is_loopback_host, loads, pretty_json
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 _env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), autoescape=select_autoescape(["html", "xml"]))
+
+MAX_POST_BYTES = 1_000_000
+LOGIN_MAX_FAILURES = 10
+LOGIN_WINDOW_SECONDS = 300
+LOGIN_IP_MAX_FAILURES = 50
+REGISTER_MAX_ATTEMPTS = 30
+REGISTER_WINDOW_SECONDS = 3600
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+}
 
 
 def _today(as_of: Any = None) -> date:
@@ -229,22 +247,38 @@ def render_contribute(store: Store, *, submissions_dir: str | None = None, notic
 
 
 class CoverRequestHandler(BaseHTTPRequestHandler):
-    server_version = "COVER/0.1"
+    server_version = "COVER"
     protocol_version = "HTTP/1.1"
+    timeout = 30
+
+    def version_string(self) -> str:  # do not advertise Python version
+        return "COVER"
 
     def log_message(self, fmt: str, *args: Any) -> None:  # quiet by default
         return
 
-    def _send_html(self, html: str, status: int = 200) -> None:
+    def end_headers(self) -> None:
+        headers = dict(SECURITY_HEADERS)
+        if getattr(self.server, "secure_cookies", False) or getattr(self.server, "tls_context", None) is not None:
+            headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        headers.update(getattr(self, "_response_headers", None) or {})
+        for name, value in headers.items():
+            self.send_header(name, value)
+        self._response_headers = {}
+        super().end_headers()
+
+    def _send_html(self, html: str, status: int = 200, headers: dict[str, str] | None = None) -> None:
         data = html.encode("utf-8")
+        self._response_headers = dict(headers or {})
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
-    def _send_text(self, text: str, status: int = 200) -> None:
+    def _send_text(self, text: str, status: int = 200, headers: dict[str, str] | None = None) -> None:
         data = text.encode("utf-8")
+        self._response_headers = dict(headers or {})
         self.send_response(status)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
@@ -252,10 +286,27 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _redirect(self, location: str) -> None:
+        self._response_headers = {}
         self.send_response(303)
         self.send_header("Location", location)
         self.send_header("Content-Length", "0")
         self.end_headers()
+
+    def _redirect_with_cookie(self, location: str, token: str | None = None, *, clear: bool = False) -> None:
+        self._response_headers = {}
+        self.send_response(303)
+        self.send_header("Location", location)
+        if token is not None or clear:
+            self.send_header("Set-Cookie", self._cookie_header(token or "", clear=clear))
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _internal_error(self, exc: Exception) -> None:
+        if getattr(self.server, "hosted", False):
+            # Do not leak exception messages, paths or SQL details to hosted users.
+            self._send_text("internal error", 500)
+        else:
+            self._send_text(f"internal error: {type(exc).__name__}: {exc}", 500)
 
     # -- hosted auth helpers (P4-05) ---------------------------------------
     def _cookies(self) -> SimpleCookie:
@@ -290,25 +341,50 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
             parts.append("Secure")
         return "; ".join(parts)
 
-    def _redirect_with_cookie(self, location: str, token: str | None = None, *, clear: bool = False) -> None:
-        self.send_response(303)
-        self.send_header("Location", location)
-        if token is not None or clear:
-            self.send_header("Set-Cookie", self._cookie_header(token or "", clear=clear))
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+    def _cookie_header(self, token: str, *, clear: bool = False) -> str:
+        parts = [f"cover_session={'' if clear else token}", "Path=/", "HttpOnly", "SameSite=Lax"]
+        parts.append("Max-Age=0" if clear else f"Max-Age={SESSION_TTL_SECONDS}")
+        if clear:
+            parts.append("Expires=Thu, 01 Jan 1970 00:00:00 GMT")
+        if getattr(self.server, "secure_cookies", False):
+            parts.append("Secure")
+        return "; ".join(parts)
 
     def _same_origin_ok(self) -> bool:
         if not getattr(self.server, "hosted", False):
             return True
+        fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if fetch_site and fetch_site not in ("same-origin", "none"):
+            return False
         origin = self.headers.get("Origin") or self.headers.get("Referer") or ""
         if not origin:
-            return True  # non-browser clients; CSRF protection for browsers relies on Origin + SameSite cookie
+            # Non-browser clients (tests/curl) omit Origin. Browser CSRF is still
+            # blocked by SameSite=Lax cookies + the Sec-Fetch-Site check above.
+            return True
         host = (self.headers.get("Host") or "").strip().lower()
+        if not host:
+            return False
         try:
-            return urlparse(origin).netloc.strip().lower() == host
+            parsed = urlparse(origin)
+            return parsed.scheme in ("http", "https") and parsed.netloc.strip().lower() == host
         except Exception:  # noqa: BLE001
             return False
+
+    def _actor(self, store: Store) -> str:
+        user = getattr(store, "_current_user", None)
+        return str((user or {}).get("email") or "web-ui")
+
+    def _client_ip(self) -> str:
+        try:
+            return str(self.client_address[0])
+        except Exception:  # noqa: BLE001
+            return "unknown"
+
+    def _submissions_dir(self, store: Store) -> str:
+        """Hosted accounts only see their own policy-submission queue."""
+        if getattr(self.server, "hosted", False):
+            return str(Path(store.path).parent / "policy_submissions")
+        return getattr(self.server, "submissions_dir", None) or default_submissions_dir()
 
     def _store_for_request(self) -> Store | None:
         if not getattr(self.server, "hosted", False):
@@ -317,7 +393,7 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
         if not user:
             return None
         db_path = hosted_user_db_path(self.server.users_dir, user["id"])
-        db_path.parent.mkdir(parents=True, exist_ok=True)
+        harden_private_dir(db_path.parent)
         s = Store(str(db_path))
         if (s.scalar("SELECT COUNT(*) FROM policy_versions") or 0) == 0:
             try:
@@ -355,7 +431,10 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 return self._send_html(render_register())
             if not self._hosted_user():
                 return self._redirect("/login")
-        store = self._store_for_request()
+        try:
+            store = self._store_for_request()
+        except Exception as exc:  # noqa: BLE001
+            return self._internal_error(exc)
         if store is None:
             return self._redirect("/login")
         try:
@@ -369,7 +448,7 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 self._send_html(render_audit(store))
             elif path == "/contribute":
                 notice = (qs.get("notice") or [None])[0]
-                self._send_html(render_contribute(store, submissions_dir=getattr(self.server, "submissions_dir", None), notice=notice))
+                self._send_html(render_contribute(store, submissions_dir=self._submissions_dir(store), notice=notice))
             elif path == "/merchants":
                 self._send_html(
                     render_merchants(
@@ -412,16 +491,22 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                     404,
                 )
         except Exception as exc:  # noqa: BLE001
-            self._send_text(f"internal error: {type(exc).__name__}: {exc}", 500)
+            self._internal_error(exc)
         finally:
             store.close()
 
     def do_POST(self) -> None:  # noqa: N802
+        self._response_headers = {}
         try:
             length = int(self.headers.get("Content-Length") or "0")
         except ValueError:
-            length = 0
-        raw = self.rfile.read(min(length, 1_000_000)).decode("utf-8", errors="replace") if length else ""
+            return self._send_text("invalid content length", 400)
+        if length < 0:
+            return self._send_text("invalid content length", 400)
+        if length > MAX_POST_BYTES:
+            self.close_connection = True
+            return self._send_text("request body too large", 413, headers={"Connection": "close"})
+        raw = self.rfile.read(length).decode("utf-8", errors="replace") if length else ""
         form = parse_qs(raw)
         path = urlparse(self.path).path.rstrip("/")
         hosted = bool(getattr(self.server, "hosted", False))
@@ -433,26 +518,54 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 if path == "/login":
                     email = (form.get("email") or [""])[0]
                     password = (form.get("password") or [""])[0]
+                    client_ip = self._client_ip()
+                    email_key = f"{client_ip}|{normalize_email(email)[:254]}"
+                    ip_key = f"login-ip|{client_ip}"
+                    retry = max(
+                        self.server.login_throttle.retry_after(email_key),
+                        self.server.login_ip_throttle.retry_after(ip_key),
+                    )
+                    if retry:
+                        return self._send_text(
+                            "Too many sign-in attempts. Try again later.",
+                            429,
+                            headers={"Retry-After": str(retry)},
+                        )
                     user = auth.authenticate(email, password)
                     if not user:
+                        self.server.login_throttle.record_failure(email_key)
+                        self.server.login_ip_throttle.record_failure(ip_key)
                         return self._send_html(
-                            render_login(error="Invalid email or password", email=email, allow_registration=bool(self.server.allow_registration)),
+                            render_login(error="Invalid email or password", email=email[:254], allow_registration=bool(self.server.allow_registration)),
                             401,
                         )
+                    self.server.login_throttle.reset(email_key)
+                    old_token = self._session_token()
+                    if old_token:
+                        auth.delete_session(old_token)
                     token = auth.create_session(user["id"])
                     return self._redirect_with_cookie("/", token)
                 if path == "/register":
                     if not self.server.allow_registration:
                         return self._send_text("registration is disabled on this server", 403)
+                    reg_key = f"register-ip|{self._client_ip()}"
+                    retry = self.server.register_throttle.retry_after(reg_key)
+                    if retry:
+                        return self._send_text(
+                            "Too many registration attempts. Try again later.",
+                            429,
+                            headers={"Retry-After": str(retry)},
+                        )
+                    self.server.register_throttle.record_failure(reg_key)
                     email = (form.get("email") or [""])[0]
                     password = (form.get("password") or [""])[0]
                     confirm = (form.get("password_confirm") or [""])[0]
                     if password != confirm:
-                        return self._send_html(render_register(error="Passwords do not match", email=email), 400)
+                        return self._send_html(render_register(error="Passwords do not match", email=email[:254]), 400)
                     try:
                         user = auth.create_user(email, password)
                     except AuthError as exc:
-                        return self._send_html(render_register(error=str(exc), email=email), 400)
+                        return self._send_html(render_register(error=str(exc), email=email[:254]), 400)
                     token = auth.create_session(user["id"])
                     return self._redirect_with_cookie("/", token)
                 if path == "/logout":
@@ -462,16 +575,20 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                     return self._redirect("/login")
             finally:
                 auth.close()
-        store = self._store_for_request()
+        try:
+            store = self._store_for_request()
+        except Exception as exc:  # noqa: BLE001
+            return self._internal_error(exc)
         if store is None:
             return self._redirect("/login")
         try:
+            actor = self._actor(store)
             if path == "/merchants/request":
                 name = (form.get("name") or [""])[0]
                 website = (form.get("website") or [""])[0]
                 note = (form.get("note") or [""])[0]
                 try:
-                    res = request_merchant(store, name, display_name=name, website=website, note=note, actor="web-ui")
+                    res = request_merchant(store, name, display_name=name, website=website, note=note, actor=actor)
                 except ValueError as exc:
                     return self._send_text(f"request rejected: {exc}", 400)
                 if res["already_verified"]:
@@ -480,7 +597,7 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 rid = res["request"]["id"]
                 return self._redirect(f"/requests/{rid}")
             if path == "/requests/notify/dismiss":
-                mark_all_requests_seen(store, actor="web-ui")
+                mark_all_requests_seen(store, actor=actor)
                 return self._redirect("/")
             m = re.fullmatch(r"/requests/([^/]+)/dismiss", path)
             if m:
@@ -488,7 +605,7 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 req = get_request(store, rid)
                 if not req:
                     return self._send_text("request not found", 404)
-                mark_request_seen(store, rid, actor="web-ui")
+                mark_request_seen(store, rid, actor=actor)
                 return self._redirect(f"/requests/{rid}")
             m = re.fullmatch(r"/deadlines/([^/]+)/override", path)
             if m:
@@ -501,8 +618,10 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 due = (form.get("due_date") or [""])[0]
                 reason = (form.get("reason") or [""])[0]
                 evidence = (form.get("evidence") or [None])[0] or None
+                if line_item_id != row["line_item_id"] or kind.upper() != str(row["kind"]).upper():
+                    return self._send_text("override rejected: line item/kind mismatch", 400)
                 try:
-                    new_row = override_deadline(store, line_item_id, kind, due, reason, evidence=evidence, actor="web-ui")
+                    new_row = override_deadline(store, line_item_id, kind, due, reason, evidence=evidence, actor=actor)
                 except ValueError as exc:
                     return self._send_text(f"override rejected: {exc}", 400)
                 return self._redirect(f"/deadlines/{did}")
@@ -511,12 +630,12 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                 rid = unquote(m.group(1))
                 note = (form.get("note") or ["resolved via web UI"])[0]
                 store.resolve_review(rid, note)
-                store.audit("web-ui", "review.resolved", "review_item", rid, {"note": note})
+                store.audit(actor, "review.resolved", "review_item", rid, {"note": note})
                 return self._redirect("/reviews")
             m = re.fullmatch(r"/contribute/([^/]+)/(approve|reject)", path)
             if m:
                 sid, action = unquote(m.group(1)), m.group(2)
-                reviewer = (form.get("reviewer") or ["web-reviewer"])[0] or "web-reviewer"
+                reviewer = actor if hosted else ((form.get("reviewer") or ["web-reviewer"])[0] or "web-reviewer")
                 note = (form.get("note") or [None])[0] or None
                 try:
                     review_submission(
@@ -524,9 +643,9 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
                         approve=(action == "approve"),
                         reviewer=reviewer,
                         note=note,
-                        submissions_dir=getattr(self.server, "submissions_dir", None),
+                        submissions_dir=self._submissions_dir(store),
                         store=store if action == "approve" else None,
-                        actor="web-ui",
+                        actor=actor,
                     )
                 except PolicySubmissionError as exc:
                     return self._send_text(f"submission review rejected: {exc}", 400)
@@ -535,14 +654,15 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
             if m:
                 eid, action = unquote(m.group(1)), m.group(2)
                 eff = (form.get("effective_from") or [None])[0] or None
+                reviewer = actor if hosted else "web-ui"
                 try:
-                    review_policy_event(store, eid, approve=(action == "approve"), effective_from=eff, reviewer="web-ui")
+                    review_policy_event(store, eid, approve=(action == "approve"), effective_from=eff, reviewer=reviewer)
                 except MonitorError as exc:
                     return self._send_text(f"policy review rejected: {exc}", 400)
                 return self._redirect("/reviews")
             self._send_text("not found", 404)
         except Exception as exc:  # noqa: BLE001
-            self._send_text(f"internal error: {type(exc).__name__}: {exc}", 500)
+            self._internal_error(exc)
         finally:
             store.close()
 
@@ -573,6 +693,11 @@ class CoverHTTPServer(ThreadingHTTPServer):
         self.allow_registration = bool(allow_registration)
         self.tls_context = tls_context
         self.secure_cookies = bool(secure_cookies or tls_context is not None)
+        self.login_throttle = AttemptThrottle(LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS)
+        self.login_ip_throttle = AttemptThrottle(LOGIN_IP_MAX_FAILURES, LOGIN_WINDOW_SECONDS)
+        self.register_throttle = AttemptThrottle(REGISTER_MAX_ATTEMPTS, REGISTER_WINDOW_SECONDS)
+        if self.hosted:
+            harden_private_dir(self.users_dir)
         super().__init__(server_address, CoverRequestHandler)
 
     def get_request(self):  # type: ignore[override]
@@ -602,9 +727,15 @@ def make_server(
     secure_cookies: bool = False,
     tls_cert: str | None = None,
     tls_key: str | None = None,
+    allow_insecure_bind: bool = False,
 ) -> CoverHTTPServer:
     if not hosted and not db_path:
         db_path = "cover.db"
+    if not hosted and not allow_insecure_bind and not is_loopback_host(host):
+        raise ValueError(
+            "refusing to expose the no-auth local web UI on a non-loopback host; "
+            "use hosted mode with auth/TLS, or explicitly opt in with --allow-insecure-bind"
+        )
     tls_context: ssl.SSLContext | None = None
     if tls_cert or tls_key:
         if not tls_cert or not tls_key:
@@ -637,6 +768,7 @@ def serve(
     secure_cookies: bool = False,
     tls_cert: str | None = None,
     tls_key: str | None = None,
+    allow_insecure_bind: bool = False,
 ) -> None:
     srv = make_server(
         db_path,
@@ -649,6 +781,7 @@ def serve(
         secure_cookies=secure_cookies,
         tls_cert=tls_cert,
         tls_key=tls_key,
+        allow_insecure_bind=allow_insecure_bind,
     )
     try:
         srv.serve_forever()

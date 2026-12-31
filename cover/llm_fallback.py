@@ -22,8 +22,10 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from .ingestion.parsers import SUPPORTED_MERCHANTS
+from .util import is_loopback_host
 
 INVOICE_MODEL_CONFIDENCE = 0.55
 PLAN_MODEL_CONFIDENCE = 0.55
@@ -43,6 +45,16 @@ class LLMConfig:
     api_key: str | None = None
     timeout: int = 30
 
+    def __post_init__(self) -> None:
+        try:
+            parsed = urlsplit(str(self.api_url or "").strip())
+        except ValueError as exc:
+            raise LLMFallbackError("COVER_LLM_API_URL is not a valid URL") from exc
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise LLMFallbackError("COVER_LLM_API_URL must be an http(s) URL")
+        if parsed.scheme != "https" and not is_loopback_host(parsed.hostname):
+            raise LLMFallbackError("COVER_LLM_API_URL must use HTTPS unless it is a loopback/local endpoint")
+
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "LLMConfig":
         env = env if env is not None else os.environ
@@ -60,7 +72,7 @@ class LLMConfig:
 def _default_post(url: str, headers: dict[str, str], body: dict[str, Any], timeout: int) -> Any:
     import requests
 
-    return requests.post(url, headers=headers, json=body, timeout=timeout)
+    return requests.post(url, headers=headers, json=body, timeout=timeout, allow_redirects=False)
 
 
 def _call_llm_json(system: str, untrusted_text: str, config: LLMConfig, post: Callable[..., Any] | None = None) -> dict[str, Any]:

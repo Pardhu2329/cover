@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import calendar
 import hashlib
+import ipaddress
 import json
 import os
 import uuid
@@ -83,6 +84,37 @@ def sha256_file(path: str | os.PathLike[str]) -> str:
 def ensure_dir(path: str | os.PathLike[str]) -> str:
     os.makedirs(path, exist_ok=True)
     return str(path)
+
+
+def harden_private_dir(path: str | os.PathLike[str]) -> str:
+    """Create/keep a directory private to the current OS account (best effort on POSIX)."""
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    if os.name != "nt":
+        try:
+            os.chmod(path, 0o700)
+        except OSError:
+            pass
+    return str(path)
+
+
+def is_loopback_host(host: str | None) -> bool:
+    h = str(host or "").strip().strip("[]").lower()
+    if h == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(h).is_loopback
+    except ValueError:
+        return False
+
+
+def harden_private_file(path: str | os.PathLike[str]) -> None:
+    """Restrict a sensitive file to the current OS account (best effort on POSIX)."""
+    if os.name != "nt":
+        try:
+            if os.path.exists(path):
+                os.chmod(path, 0o600)
+        except OSError:
+            pass
 
 
 def truncate(text: str | None, limit: int = 160) -> str:

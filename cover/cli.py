@@ -68,7 +68,7 @@ from .serial_lookup import verify_line_item_serial
 from .auth import AuthError, AuthStore, hosted_user_dir
 from .store import Store
 from .sync import SyncError, export_sync_bundle, import_sync_bundle, read_sync_bundle, sync_lease, write_sync_bundle
-from .util import pretty_json
+from .util import harden_private_file, pretty_json
 
 try:  # Windows consoles may default to cp1252; COVER prints arrows/dashes.
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
@@ -1066,6 +1066,7 @@ def reminder_ics(ctx, out_path):
     text = build_ics(store)
     with open(out_path, "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
+    harden_private_file(out_path)
     n_events = text.count("BEGIN:VEVENT")
     click.echo(f"wrote {n_events} deadline events to {os.path.abspath(out_path)}")
     store.close()
@@ -1560,13 +1561,19 @@ def demo_cmd(which: str, out_dir: str) -> None:
 @click.option("--tls-cert", default=None, envvar="COVER_TLS_CERT", type=click.Path(exists=True, dir_okay=False), help="TLS certificate PEM for HTTPS")
 @click.option("--tls-key", default=None, envvar="COVER_TLS_KEY", type=click.Path(exists=True, dir_okay=False), help="TLS private key PEM for HTTPS")
 @click.option("--secure-cookies", is_flag=True, help="Set Secure cookie flag (when TLS terminates at a reverse proxy)")
+@click.option("--allow-insecure-bind", is_flag=True, help="Explicitly allow the no-auth local UI to bind a non-loopback address (e.g. inside a container); never expose publicly")
 @click.pass_context
-def web_cmd(ctx: click.Context, host: str, port: int, hosted: bool, auth_db: str | None, users_dir: str | None, no_registration: bool, tls_cert: str | None, tls_key: str | None, secure_cookies: bool) -> None:
+def web_cmd(ctx: click.Context, host: str, port: int, hosted: bool, auth_db: str | None, users_dir: str | None, no_registration: bool, tls_cert: str | None, tls_key: str | None, secure_cookies: bool, allow_insecure_bind: bool) -> None:
     """Serve the web UI (local single-user, or multi-user hosted mode with auth/TLS)."""
-    from .web import serve
+    from .web import is_loopback_host, serve
 
     db_path = os.path.abspath(ctx.obj["db"])
     scheme = "https" if (tls_cert and tls_key) else "http"
+    if not hosted and not is_loopback_host(host) and not allow_insecure_bind:
+        raise click.ClickException(
+            "Refusing to bind the no-auth local web UI to a non-loopback host. "
+            "Use --hosted (auth/TLS) or explicitly pass --allow-insecure-bind only for isolated container use."
+        )
     if hosted:
         auth_path = os.path.abspath(auth_db) if auth_db else os.path.abspath("cover_auth.db")
         udir = os.path.abspath(users_dir) if users_dir else os.path.abspath("cover_users")
@@ -1587,7 +1594,14 @@ def web_cmd(ctx: click.Context, host: str, port: int, hosted: bool, auth_db: str
         )
     else:
         click.echo(f"COVER web UI on {scheme}://{host}:{port} (db: {db_path}) - Ctrl+C to stop")
-        serve(db_path, host=host, port=port, tls_cert=tls_cert, tls_key=tls_key)
+        serve(
+            db_path,
+            host=host,
+            port=port,
+            tls_cert=tls_cert,
+            tls_key=tls_key,
+            allow_insecure_bind=allow_insecure_bind,
+        )
 
 
 @cli.group()

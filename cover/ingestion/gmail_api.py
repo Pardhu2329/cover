@@ -28,6 +28,8 @@ from pathlib import Path
 from threading import Thread
 from typing import Any, Callable
 
+from ..util import harden_private_file
+
 AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
 GMAIL_API_BASE = "https://gmail.googleapis.com/gmail/v1/users/me"
@@ -62,18 +64,25 @@ def load_token_file(path: str | None = None) -> dict[str, Any]:
 
 
 def save_token_file(data: dict[str, Any], path: str | None = None) -> str:
+    """Atomically write OAuth tokens with owner-only permissions (best effort POSIX)."""
     p = Path(path or default_token_file())
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+    tmp = p.with_name(f".{p.name}.{secrets.token_hex(8)}.tmp")
+    payload = json.dumps(data, indent=2, sort_keys=True)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+            fh.flush()
+            os.fsync(fh.fileno())
         os.replace(tmp, p)
-    except OSError:
-        p.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+    except Exception:
         try:
             tmp.unlink()
         except OSError:
             pass
+        raise
+    harden_private_file(p)
     return str(p)
 
 
@@ -96,13 +105,13 @@ def build_auth_url(client_id: str, redirect_uri: str, state: str, *, scope: str 
 def _default_post(url: str, data: dict[str, Any] | None = None, headers: dict[str, str] | None = None, timeout: int = 20) -> Any:
     import requests
 
-    return requests.post(url, data=data, headers=headers, timeout=timeout)
+    return requests.post(url, data=data, headers=headers, timeout=timeout, allow_redirects=False)
 
 
 def _default_get(url: str, headers: dict[str, str] | None = None, params: dict[str, Any] | None = None, timeout: int = 20) -> Any:
     import requests
 
-    return requests.get(url, headers=headers, params=params, timeout=timeout)
+    return requests.get(url, headers=headers, params=params, timeout=timeout, allow_redirects=False)
 
 
 def exchange_code_for_tokens(

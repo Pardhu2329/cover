@@ -322,7 +322,7 @@ def validate_policy_pack(yaml_path: str) -> dict[str, Any]:
                 errors.append(f"{row_id}: duplicate policy key + version inside this pack")
             seen.add(pair)
             if not str(norm["source_url"]).startswith(("http://", "https://")):
-                warnings.append(f"{row_id}: source_url is not http(s): {norm['source_url']}")
+                errors.append(f"{row_id}: source_url must be http(s): {norm['source_url']}")
             citation_text = str(norm["citation"]).strip()
             # Explicit non-returnable product-page descriptors are legitimately short
             # (e.g. Flipkart's observed "No returns"); other rules should quote a clause.

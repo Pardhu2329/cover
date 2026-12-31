@@ -22,7 +22,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any, Callable
 
 from .store import Store
-from .util import new_id, utcnow
+from .util import harden_private_file, new_id, utcnow
 
 REMINDER_OFFSETS: dict[str, int] = {"T-3": 3, "T-1": 1, "DUE": 0}
 DEFAULT_REMINDER_CHANNEL = "email"
@@ -515,8 +515,10 @@ class JsonlFileSink:
             "body": payload["body"],
             "sent_at": utcnow(),
         }
-        with open(self.path, "a", encoding="utf-8") as fh:
+        fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(record, sort_keys=True) + "\n")
+        harden_private_file(self.path)
         return mid
 
 

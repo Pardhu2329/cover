@@ -300,7 +300,7 @@ def test_policy_pack_validation_catches_bad_contributions(tmp_path):
     assert "citation is required" in joined
     assert "snapshot_path does not exist" in joined
     assert "missing merchant" in joined
-    assert any("not http(s)" in w for w in res["warnings"])
+    assert any("source_url must be http(s)" in e for e in res["errors"])
     assert any("zero-length rule" in w for w in res["warnings"])
 
     runner = CliRunner()

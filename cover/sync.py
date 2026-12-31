@@ -28,7 +28,7 @@ from .deadlines import add_delivery_event, compute_deadlines_for_order
 from .entitlements import add_entitlement
 from .orders import add_line_item, get_or_create_order
 from .store import Store
-from .util import canonical_json, sha256_bytes, utcnow
+from .util import canonical_json, harden_private_file, sha256_bytes, utcnow
 
 SYNC_SCHEMA = "cover.sync/v1"
 
@@ -92,8 +92,10 @@ def _append_sync_log(store: Store, event: dict[str, Any]) -> None:
     if path is None:
         store._sync_memory_log = list(getattr(store, "_sync_memory_log", [])) + [event]  # type: ignore[attr-defined]
         return
-    with open(path, "a", encoding="utf-8") as fh:
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(fd, "a", encoding="utf-8") as fh:
         fh.write(canonical_json(event) + "\n")
+    harden_private_file(path)
 
 
 def _order_payload(order: dict[str, Any]) -> dict[str, Any]:
@@ -419,6 +421,7 @@ def write_sync_bundle(bundle: dict[str, Any], path: str) -> str:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(bundle, indent=2, sort_keys=True), encoding="utf-8")
+    harden_private_file(p)
     return str(p)
 
 
@@ -453,9 +456,10 @@ def acquire_sync_lease(store: Store, owner: str, ttl_seconds: int = 300) -> dict
         return lease
     lease = {"owner": owner, "expires_at": now + max(1, int(ttl_seconds))}
     try:
-        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             json.dump(lease, fh)
+        harden_private_file(path)
         return lease
     except FileExistsError:
         try:
@@ -464,7 +468,10 @@ def acquire_sync_lease(store: Store, owner: str, ttl_seconds: int = 300) -> dict
             cur = {}
         if cur.get("owner") != owner and float(cur.get("expires_at") or 0) > now:
             raise SyncLeaseError(f"sync lease held by {cur.get('owner')} until {int(float(cur.get('expires_at') or 0))}")
-        Path(path).write_text(json.dumps(lease), encoding="utf-8")
+        fd = os.open(path, os.O_WRONLY | os.O_TRUNC)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(lease, fh)
+        harden_private_file(path)
         return lease
 
 

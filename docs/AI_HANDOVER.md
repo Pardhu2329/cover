@@ -47,8 +47,8 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 
 ## 3. Current state (what is done)
 
-**Repo state at this handover:** branch `main`, all work through Session 31 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
-**Verification:** **198 tests pass** across 29 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
+**Repo state at this handover:** branch `main`, all work through Session 32 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
+**Verification:** **205 tests pass** across 30 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
 
 ### 3.1 Verified public policy pack (real evidence, verified_on 2026-12-30/31, TTL 30 days)
 
@@ -93,7 +93,8 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 - Scheduled verified watchlist workflow is in the repo but has not been enabled/run on GitHub yet; rendered/JS pages are not auto-watched (manual recapture cadence); no built-in daemon.
 - No verified rule uses the new seller/fulfilment dimension yet (schema/model/tests ready; needs evidence-backed quotes).
 - Phase 4 code items implemented 2026-12-31: OCR, LLM fallback, Gmail API OAuth/ingest, WhatsApp Cloud API notification adapter, hosted multi-user auth/sessions/per-user isolated SQLite/TLS, multi-device file-bundle sync, serial/IMEI validation + HTTP lookup adapter, community policy portal, browser capture extension, Docker locked-down PDF sandbox (live Meta/Google/provider/LLM/OCR credentials/engines pending; shared Postgres adapter not built; PyPI publish optional).
-- Local web UI has no auth and binds 127.0.0.1 (never expose local mode publicly); hosted mode (`cover web --hosted`) adds auth/sessions/TLS/per-user isolated directories (`<users-dir>/<user-id>/{cover.db,documents/}`).
+- Security hardening 2026-12-31: per-user policy-submission isolation + authenticated actor attribution, PBKDF2 600k + dummy-hash timing defense, login/registration throttles, strict CSP/security headers/generic hosted 500s/1 MB POST cap, local non-loopback bind refusal, owner-only POSIX file perms (0600/0700) for DB/WAL/docs/auth DB/Gmail token/sync/claims/ICS/outbox/submissions, archive hash/ext/symlink validation, `http(s)` policy/merchant URL validation, HTTPS-or-loopback + no-redirect remote LLM/serial endpoints. Details/tests/remaining production limits in `docs/SECURITY.md` and `tests/test_security.py` (7 tests).
+- Local web UI has no auth and binds 127.0.0.1 (never expose local mode publicly); hosted mode (`cover web --hosted`) adds auth/sessions/TLS/per-user isolated directories (`<users-dir>/<user-id>/{cover.db,documents/,policy_submissions/}`) plus security hardening (`docs/SECURITY.md`).
 
 ---
 
@@ -110,7 +111,7 @@ python -m pytest tests/test_packaging.py -q
 ```
 
 Checklist:
-- [ ] All tests pass (currently **198**); update counts if you added tests.
+- [ ] All tests pass (currently **205**); update counts if you added tests.
 - [ ] `cover policy validate` → **OK: 34 versions across 34 policies, 0 warnings** (your change may raise counts; update).
 - [ ] Bundled data synced; packaging test passes.
 - [ ] All 5 demos still pass.
@@ -137,7 +138,7 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 | `cover/llm_fallback.py` | Optional OpenAI-compatible LLM fallback for invoice fields (P4-02) + plan T&C terms (P4-08): strict JSON validation, prompt-injection-resistant untrusted-data prompt, no tools, date/bounds/arithmetic/quote-substring cross-checks, deterministic values never overwritten, 0.55 confidence cap, always human-reviewed; plan docs stay draft |
 | `cover/ingestion/ocr.py` + `_ocr_worker.py` | Sandboxed receipt-image OCR (P4-01; PNG/JPEG/WEBP validation, isolated subprocess timeout/stripped env, optional PaddleOCR/Tesseract engines, injectable engine for tests) |
 | `cover/ingestion/gmail_api.py` | Gmail API OAuth loopback + refresh-token read-only client + `ingest_gmail` (raw messages through .eml pipeline; token file gitignored) |
-| `cover/auth.py` | Hosted auth store: PBKDF2 password hashing, hashed session tokens/expiry, user CRUD (separate SQLite auth DB), isolated per-user path helpers (`hosted_user_dir`/`hosted_user_db_path` → `<users-dir>/<user-id>/cover.db` + `documents/`) |
+| `cover/auth.py` | Hosted auth store: PBKDF2-SHA256 600k password hashing, dummy-hash timing defense, hashed session tokens/expiry, user CRUD (separate SQLite auth DB), `AttemptThrottle`, isolated per-user path helpers (`hosted_user_dir`/`hosted_user_db_path` → `<users-dir>/<user-id>/cover.db` + private `documents/`/`policy_submissions/`) |
 | `cover/sync.py` | Append-only fact sync bundles (export/import, idempotence/tamper checks), deterministic deadline recompute, override propagation, single-sender TTL lease |
 | `cover/policy_portal.py` | Policy-pack submission validation/copy, pending-review queue, human approve/reject + optional import/audit |
 | `extension/` | Manifest V3 Chrome/Edge policy-page capture extension (local JSON download; no network calls) |
@@ -167,12 +168,12 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 - `docs/` — `EXPLAINER.md`, `AI_HANDOVER.md`, `DEPLOYMENT.md`, `SECURITY.md`, `HUMAN_STEPS.md`, `STATUS.md` (root), `TODO.md`, `COMPLETED.md`, `POLICY_VERIFICATION.md`, `POLICY_PACKS.md`, `MARKET_TELUGU.md`, `BETA_TELUGU_LAUNCH.md`, `BETA_PLAN.md`, `DESIGN_QA.md`, `ROADMAP.md`, `beta/index.html`, `screenshots/`.
 - `fixtures/policy_pack/watchlist.verified.yaml` — real static verified watchlist (22 rules; citation mode); `watchlist.example.yaml` remains the synthetic example.
 - `scripts/redaction.py` — auto-redacts embedded keys/tokens in captured HTML; used by capture/fetch scripts; `tests/test_no_secrets.py` scans repo for secrets (2 tests).
-- Tests: `tests/` 29 files, 198 tests (including `tests/test_hosted.py` 4 tests and `tests/test_sync.py` 4 tests). Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
+- Tests: `tests/` 30 files, 205 tests (including `tests/test_hosted.py` 4 tests, `tests/test_security.py` 7 tests and `tests/test_sync.py` 4 tests). Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
 - Scripts: `build_fixtures.py`, `fetch_policy_evidence.py`, `capture_policy_dom.py`, `make_demo_gif.py`, `sync_bundled_data.py`.
 - Workflows: `.github/workflows/ci.yml` (tests/demos/eval), `.github/workflows/policy-watch.yml` (real verified watchlist, citation mode, durable cached DB/snapshots + artifact).
 
 ### 5.3 Where the numbers must be updated
-Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `198 tests` (or `198 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
+Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `205 tests` (or `205 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
 
 | File | What mentions current state |
 |---|---|
@@ -212,7 +213,7 @@ Search for these strings after any change: `34 rules`, `34 cited`, `27 product-p
 | P2 (creds) | **P3-12 / P4-03 / P4-04** | Live **SMTP** (T-3/T-1 sent ledger, 2026-12-31), **Telegram** (T-3 delivered, 2026-12-31) and **IMAP fetch** (5 emails; non-invoice flagged `needs_review`, 2026-12-31) **verified**; **WhatsApp Cloud API sender adapter** and **Gmail API OAuth/ingest** code implemented + fake-HTTP tested (`WhatsAppSender`, `cover gmail-auth`/`ingest-gmail`); live WhatsApp needs Meta credentials, live Gmail OAuth needs Google Cloud client ID/secret; bounce handling untested | Done except live WhatsApp/Gmail OAuth/bounce | SMTP/IMAP/Telegram adapters live-smoke done; WhatsApp/Gmail fake-tested |
 | P3 (human) | **P3-06 / P3-08 / P3-09** | Real pilot metrics, retrospective, claim-workflow outcome study | Human pilot | Don't claim until data exists |
 | P3 (ops) | **P3-10** | **Docker build smoke DONE (2026-12-31)** — image `cover:v0.1.0`, container `intelligent_shaw` serves web HTTP 200, tags + validate pass inside; remaining only optional PyPI publish | Done / optional PyPI | Wheel/sdist built + fresh-venv smoke passed |
-| P4 (code complete 2026-12-31; live/ops residuals) | **P4-01..11** | **ALL P4 code items implemented 2026-12-31: P4-01 OCR adapter, P4-02/08 LLM fallback, P4-03 Gmail OAuth/ingest, P4-04 WhatsApp adapter, P4-05 hosted auth/per-user isolated SQLite+documents/TLS, P4-06 file-bundle sync, P4-07 serial lookup adapters, P4-09 community portal, P4-10 browser extension, P4-11 Docker PDF sandbox** | Live Meta/Google/provider/LLM/OCR credentials/engines and shared Postgres adapter remain external/future | See 7.11 and `STATUS.md` |
+| P4 (code complete 2026-12-31; live/ops residuals) | **P4-01..11 + security** | **ALL P4 code items implemented 2026-12-31: P4-01 OCR adapter, P4-02/08 LLM fallback, P4-03 Gmail OAuth/ingest, P4-04 WhatsApp adapter, P4-05 hosted auth/per-user isolated SQLite+documents+submissions/TLS, P4-06 file-bundle sync, P4-07 serial lookup adapters, P4-09 community portal, P4-10 browser extension, P4-11 Docker PDF sandbox**; security hardening (tenant isolation, auth throttles, CSP/headers, file perms, URL/HTTPS checks) | Live Meta/Google/provider/LLM/OCR credentials/engines, shared Postgres adapter and production hardening (RBAC/MFA/backups/DPDP UI/monitoring/pen test) remain external/future | See 7.11, 7.12 and `STATUS.md` |
 
 Also unclaimed small UX task from earlier planning: product-page screenshot → tag suggestion/capture UI; Telugu UI labels (UI English today); bilingual reminder templates.
 
@@ -347,6 +348,14 @@ Order in `docs/BETA_PLAN.md` / `TODO.md`:
 4. **Live channel tests** (SMTP/Telegram/IMAP) — user credentials.
 5. **P4-05 hosted mode** — auth, TLS, **per-user isolated SQLite DB + per-user `documents/`** implemented 2026-12-31 (`cover web --hosted` + `/login`/`/register`/`/logout`, `cover auth` admin CLI, optional `--tls-cert/--tls-key` or reverse-proxy `--secure-cookies`, same-origin POST check); each account lives in `<users-dir>/<user-id>/cover.db` + `documents/` and `auth delete-user <email> --delete-db` removes only that user's directory; local mode remains no-auth on loopback. Shared Postgres adapter behind `Store`/repository layer, DPDP export/delete UI and hosted backups/production deploy remain future.
 6. **P4-06 sync** (append-only events, deterministic recompute, single-sender lease) **DONE 2026-12-31** as file-bundle sync (`cover sync export/import`; content-addressed idempotent events + lease; no cloud relay/server), **P4-04 WhatsApp notification adapter DONE (live needs Meta credentials; receipt-intake bot not built)**, **P4-07 serial/IMEI lookup DONE**, **P4-09 community portal DONE**, **P4-10 browser extension DONE**, **P4-11 Docker PDF sandbox DONE**, **P4-03 Gmail OAuth/ingest DONE (live Google creds needed)**.
+
+### 7.12 Security / tenant-isolation hardening (2026-12-31)
+
+- **Tenant isolation is non-negotiable:** every hosted route must open only the session user's `<users-dir>/<user-id>/cover.db`; per-user `documents/` and `policy_submissions/` live under that directory; never read `submissions_dir` shared in hosted mode. `cover/auth.py:hosted_user_dir` validates user IDs; `cover/web.py:_store_for_request`, `_submissions_dir`, `_actor`.
+- **Auth:** PBKDF2-SHA256 600k iterations + per-user salt; unknown-email dummy hash; opaque 32-byte session tokens stored as SHA-256 hashes with expiry; login rotates session; `AttemptThrottle` login/registration limits; `--no-registration`; cookies HttpOnly/SameSite=Lax/Secure.
+- **HTTP:** `cover/web.py` security headers/CSP (`end_headers`), no Python version, Origin/Referer + `Sec-Fetch-Site` check, 1 MB body cap/413, 30s timeout, generic hosted 500s. Templates autoescape and contain no JavaScript.
+- **Files/network:** `cover/util.py:harden_private_dir/harden_private_file` (0600/0700 best effort POSIX); applied to Store DB/WAL/documents/archive, AuthStore DB, hosted user dirs, Gmail token, sync bundles/logs/leases, reminder JSONL sink, claims outputs, `.ics`, policy submissions. `Store.archive_document` validates hash/ext/exclusive create/symlink. Remote LLM/serial endpoints require HTTPS unless loopback and default HTTP helpers disable redirects. Local no-auth web refuses non-loopback binds unless `--allow-insecure-bind`.
+- **Tests:** `tests/test_security.py` (7 tests) + `tests/test_hosted.py` (4). Full-hosted production hardening (OS ACLs/disk encryption, RBAC/MFA/password reset, encrypted backups/restore drills, DPDP UI, edge rate limits/WAF, monitoring, dependency scan, independent pen test) is tracked in `docs/SECURITY.md` and `docs/TODO.md`; do not claim production-grade hosted security without them.
 
 ---
 

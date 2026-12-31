@@ -12,11 +12,12 @@ Design notes
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 from contextlib import contextmanager
 from typing import Any, Iterable
 
-from .util import canonical_json, new_id, utcnow
+from .util import canonical_json, harden_private_dir, harden_private_file, new_id, utcnow
 
 SCHEMA_V1 = r"""
 CREATE TABLE orders (
@@ -354,6 +355,13 @@ class Store:
             except sqlite3.DatabaseError:
                 pass
         self.migrate()
+        self._harden_db_files()
+
+    def _harden_db_files(self) -> None:
+        if self.path == ":memory:":
+            return
+        for suffix in ("", "-wal", "-shm"):
+            harden_private_file(self.path + suffix)
 
     # -- migrations ---------------------------------------------------------
     def migrate(self) -> list[int]:
@@ -418,23 +426,45 @@ class Store:
 
     def close(self) -> None:
         try:
+            self.conn.execute("PRAGMA wal_checkpoint(PASSIVE)")
+        except sqlite3.Error:
+            pass
+        try:
             self.conn.close()
         except sqlite3.Error:
             pass
+        self._harden_db_files()
 
     def archive_document(self, data: bytes, sha256: str, ext: str = ".pdf") -> str | None:
         """Persist original document bytes next to a file-backed DB (deduped by hash).
 
         Returns the archived path, or None for in-memory databases. Content is
         stored byte-for-byte so claim packets can append originals unchanged.
+        Hash/extension are validated so callers cannot write outside the archive.
         """
         if not self.document_dir:
             return None
-        os.makedirs(self.document_dir, exist_ok=True)
-        path = os.path.join(self.document_dir, f"{sha256}{ext}")
+        if not isinstance(sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", sha256):
+            raise ValueError("invalid document sha256")
+        ext = str(ext or "").lower()
+        if ext not in {".pdf", ".eml", ".png", ".jpg", ".jpeg", ".webp"}:
+            raise ValueError("unsupported document extension")
+        harden_private_dir(self.document_dir)
+        root = os.path.realpath(self.document_dir)
+        path = os.path.join(root, f"{sha256}{ext}")
+        if not os.path.abspath(path).startswith(root + os.sep):
+            raise ValueError("invalid archived document path")
+        if os.path.islink(path):
+            raise ValueError("unsafe archived document path (symlink)")
         if not os.path.exists(path):
-            with open(path, "wb") as fh:
-                fh.write(data)
+            try:
+                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            except FileExistsError:
+                pass
+            else:
+                with os.fdopen(fd, "wb") as fh:
+                    fh.write(data)
+        harden_private_file(path)
         return os.path.abspath(path)
 
     # -- audit / review -----------------------------------------------------

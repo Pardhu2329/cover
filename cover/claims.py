@@ -19,7 +19,7 @@ import pymupdf
 
 from .entitlements import evaluate_entitlements
 from .store import Store
-from .util import ensure_dir, new_id, sha256_file, utcnow
+from .util import ensure_dir, harden_private_file, new_id, sha256_file, utcnow
 
 _TRANSLATION = {
     "₹": "Rs.",
@@ -231,11 +231,13 @@ def create_claim(
 
     packet.set_metadata({"title": f"COVER Claim Packet {claim_id}", "author": "COVER", "subject": f"Claim for {li.get('raw_name')}"})
     packet.save(packet_path, deflate=True, garbage=3)
+    harden_private_file(packet_path)
     cover_pages = packet.page_count - appended_pages
     packet.close()
 
     with open(email_path, "w", encoding="utf-8") as fh:
         fh.write(f"Subject: {email_subject}\n\n{email_body}\n")
+    harden_private_file(email_path)
 
     manifest = {
         "claim_id": claim_id,
@@ -267,6 +269,7 @@ def create_claim(
     }
     with open(manifest_path, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2)
+    harden_private_file(manifest_path)
 
     now = utcnow()
     store.execute(
@@ -376,6 +379,7 @@ def record_claim_outcome(
         appeal_path = os.path.abspath(os.path.join(base_dir, f"appeal_{claim_id}.txt"))
         with open(appeal_path, "w", encoding="utf-8") as fh:
             fh.write(_appeal_text(claim, reason))
+        harden_private_file(appeal_path)
         store.audit(actor, "claim.appeal.drafted", "claim", claim_id, {"appeal_path": appeal_path, "reason": reason})
     store.execute(
         "UPDATE claims SET state=?, refusal_reason=?, appeal_path=?, updated_at=? WHERE id=?",

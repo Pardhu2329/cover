@@ -20,7 +20,7 @@ from typing import Any
 import yaml
 
 from .policies import import_policy_pack, validate_policy_pack
-from .util import new_id, utcnow
+from .util import harden_private_dir, new_id, utcnow
 
 SUBMISSION_ID_RE = re.compile(r"^sub_[a-f0-9]{12}$")
 MAX_PACK_BYTES = 2 * 1024 * 1024
@@ -74,10 +74,13 @@ def submit_pack(
         raise PolicySubmissionError(f"could not parse YAML: {type(exc).__name__}") from exc
 
     root = Path(submissions_dir or default_submissions_dir())
+    harden_private_dir(root)
     submission_id = new_id("sub")
     dest = root / submission_id
     snap_dir = dest / "snapshots"
     snap_dir.mkdir(parents=True, exist_ok=False)
+    harden_private_dir(dest)
+    harden_private_dir(snap_dir)
     try:
         snap_idx = 0
         for group in doc.get("policies") or []:
@@ -181,7 +184,10 @@ def review_submission(
         raise PolicySubmissionError(f"submission is already {meta.get('state')}")
     if not str(reviewer or "").strip():
         raise PolicySubmissionError("reviewer is required")
-    pack_path = dest / str(meta.get("pack_file") or "pack.yaml")
+    pack_file = str(meta.get("pack_file") or "pack.yaml")
+    if pack_file != "pack.yaml":
+        raise PolicySubmissionError("invalid pack path in submission metadata")
+    pack_path = dest / "pack.yaml"
     imported_versions = None
     if approve:
         validation = validate_policy_pack(str(pack_path))

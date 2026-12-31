@@ -1,7 +1,7 @@
 # Beta launch plan, pilot/holdout kit, and Phase 4 status
 
 **Whole-project completion & deployment:** see [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) (gates A–E, ordered stages, operator-assisted beta / self-host / hosted production deployment, CI/CD & rollback).
-**Status agreed 2026-12-30, updated 2026-12-31:** the reference implementation (`v0.1.0`, 198 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. All **Phase 4 code items (P4-01..P4-11)** were implemented and tested on 2026-12-31 at the user's request; live external credentials/engines, a WhatsApp receipt-intake bot, shared Postgres scale adapter and production hosting/DPDP operations remain open as listed below.
+**Status agreed 2026-12-30, updated 2026-12-31:** the reference implementation (`v0.1.0`, 205 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. All **Phase 4 code items (P4-01..P4-11)** were implemented and tested on 2026-12-31 at the user's request; live external credentials/engines, a WhatsApp receipt-intake bot, shared Postgres scale adapter and production hosting/DPDP operations remain open as listed below.
 
 ## What "beta" still needs (in order)
 
@@ -29,7 +29,7 @@ Target: consented, anonymised invoices kept **out of parser tuning**; gate minim
 2. **LLM fallback extraction (P4-02/P4-08)** — implemented as opt-in `--llm-fallback` with strict JSON schema, prompt-injection defenses, deterministic cross-checks, confidence cap and mandatory review; live provider credentials/endpoint are not configured.
 3. **OCR for paper bills (P4-01)** — sandboxed adapter + `cover ingest receipt.png` implemented; optional PaddleOCR or Tesseract engine extra must be installed, and no engine is live-verified in this repo.
 4. **Live channels** — SMTP, Telegram and IMAP live-verified 2026-12-31; Gmail API OAuth/ingest (P4-03) and WhatsApp Cloud API sender (P4-04) code implemented + fake-tested; live Google Cloud/Meta credentials pending. WhatsApp receipt-intake bot and bounce handling remain unbuilt.
-5. **Hosted mode (P4-05)** — auth/sessions/per-user isolated `<users-dir>/<user-id>/{cover.db,documents/}`/TLS implemented (`cover web --hosted`, `cover auth` CLI); shared Postgres scale adapter, automated backups/restore test, DPDP consent/export/delete UI and production monitoring remain future/operator work.
+5. **Hosted mode (P4-05)** - auth/sessions/per-user isolated `<users-dir>/<user-id>/{cover.db,documents/,policy_submissions/}`/TLS + security hardening implemented (`cover web --hosted`, `cover auth` CLI, `docs/SECURITY.md`); shared Postgres scale adapter, automated backups/restore test, DPDP consent/export/delete UI, RBAC/MFA, edge rate limits/monitoring and independent security review remain future/operator work.
 6. **Remaining external/live + code-complete items** — serial provider live credentials (P4-07), live LLM/Gmail OAuth/OCR credentials/engines, shared Postgres scale adapter, production hosted deployment; file-bundle sync (P4-06), community portal (P4-09), browser capture extension (P4-10), Docker PDF sandbox (P4-11) are code implemented 2026-12-31 and tested.
 
 ## Billing guardrails for the next session
