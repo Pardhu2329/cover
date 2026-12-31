@@ -89,7 +89,7 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 
 - No real receipts/holdout corpus (`P2-11`); evaluation is synthetic; accuracy/dollar-savings/claim-approval impact unmeasured (`P2-14`, `P3-06`, `P3-08`, `P3-09`).
 - Telugu community beta not started (`P3-14`): kit ready; needs a human operator to share/onboard (`docs/HUMAN_STEPS.md`).
-- Live SMTP/IMAP delivery not exercised (fake-tested only; need app password); **Telegram live send verified 2026-12-31**; WhatsApp channel not built.
+- Live SMTP/Telegram/IMAP delivery: **SMTP send, Telegram delivery and IMAP fetch all live-verified 2026-12-31**; bounce handling and invoice-specific IMAP search confirmation remain untested; WhatsApp channel not built.
 - Scheduled verified watchlist workflow is in the repo but has not been enabled/run on GitHub yet; rendered/JS pages are not auto-watched (manual recapture cadence); no built-in daemon.
 - No verified rule uses the new seller/fulfilment dimension yet (schema/model/tests ready; needs evidence-backed quotes).
 - Phase 4 not built: OCR, LLM fallback extraction, Gmail API OAuth, WhatsApp, hosted multi-user/auth/Postgres/TLS, multi-device sync, serial lookup, browser extension, OS-level sandbox; PyPI publish optional.
@@ -201,7 +201,7 @@ Search for these strings after any change: `34 rules`, `34 cited`, `27 product-p
 | P2 (AI/ops) | **P2-12** | **Real verified policy watcher** — DONE in code: `watchlist.verified.yaml` (22 static cite-backed rules), citation-mode monitor checks, `.github/workflows/policy-watch.yml` daily with durable cached DB/snapshots/artifact. Remaining human: enable/run workflow on GitHub; rendered product pages need manual recapture cadence | AI done + human enable/ops | `docs/HUMAN_STEPS.md` §4 |
 | P2 (time) | **TTL refresh** | Verified snapshots `verified_on` 2026-12-30/31, `ttl_days 30` → earliest stale **2027-01-29** (new rules 2027-01-30). Re-fetch/re-capture, diff hashes; if text material changed add **new version** (not edit); update docs | AI, live web | See 7.6; `cover policy watch` handles static citation presence, JS pages need rendered capture |
 | P2 (data) | **P2-14** | Usable calibration artifact from real holdout → auto-accept routing | Needs P2-11 | Currently synthetic preview unusable by design |
-| P2 (creds) | **P3-12 / P4-03 / P4-04** | Live SMTP/IMAP smoke tests; live Telegram Bot API send **verified 2026-12-31** (T-3 delivered); WhatsApp not built | Needs user App Password (SMTP/IMAP); Telegram done | Adapters fake-tested; Telegram live done, SMTP/IMAP pending |
+| P2 (creds) | **P3-12 / P4-03 / P4-04** | Live **SMTP** (T-3/T-1 sent ledger, 2026-12-31), **Telegram** (T-3 delivered, 2026-12-31) and **IMAP fetch** (5 emails; non-invoice flagged `needs_review`, 2026-12-31) **verified**; WhatsApp not built; Gmail OAuth not built; bounce handling untested | Done except WhatsApp/OAuth/bounce | SMTP/IMAP/Telegram adapters live-smoke done |
 | P3 (human) | **P3-06 / P3-08 / P3-09** | Real pilot metrics, retrospective, claim-workflow outcome study | Human pilot | Don't claim until data exists |
 | P3 (ops) | **P3-10** | **Docker build smoke DONE (2026-12-31)** — image `cover:v0.1.0`, container `intelligent_shaw` serves web HTTP 200, tags + validate pass inside; remaining only optional PyPI publish | Done / optional PyPI | Wheel/sdist built + fresh-venv smoke passed |
 | P4 (deferred) | **P4-01..11** | OCR; LLM fallback; Gmail OAuth; WhatsApp; hosted mode (auth/TLS/Postgres); sync; serial lookup; deep T&C; community portal; browser extension; OS sandbox | Only after Go reset/top-up or user says go; pilot gates | See 7.11 and `STATUS.md` |
@@ -317,9 +317,9 @@ All pages are public; use static fetch when it works, rendered capture when not.
 ### 7.9 Live channel smoke tests (P3-12 / P4-03 / P4-04)
 
 - `.ics` export is offline; `cover reminder run` supports JSONL, SMTP (`--smtp-host ... --smtp-user ... --smtp-password` etc. — check `cover reminder run --help`), Telegram (`--telegram-token-env VAR --telegram-chat-id ID`).
-- Live SMTP: user's provider creds via env; verify STARTTLS/login, Message-ID determinism, bounce handling; never commit creds.
-- Telegram: BotFather token + chat ID via env; verify real send; note Telegram has no idempotency key (retry duplicate risk).
-- IMAP: `cover ingest-imap --host imap.gmail.com --user ... --search "SINCE 01-Dec-2026"` with `COVER_IMAP_PASSWORD` env (Gmail app password). Live tests not in repo.
+- Live SMTP **verified 2026-12-31** with Gmail App Password/STARTTLS: ledger `sent` for T-3 (attempts=1) and T-1 (attempts=2, succeeded on retry); never commit creds. Bounce handling not exercised.
+- Telegram **verified 2026-12-31**; BotFather token + chat ID via env; real T-3 delivered. Note Telegram has no idempotency key (retry duplicate risk).
+- IMAP **verified 2026-12-31**: authenticated and fetched 5 messages (matched 58 for `SINCE 01-Dec-2026`); all 5 were ordinary inbox emails and correctly flagged `needs_review`. For invoice extraction test use `--search "FROM amazon.in"` or `"SUBJECT invoice"`; OAuth/forwarding still not built.
 
 ### 7.10 P3-14 Telugu beta run (human + AI support)
 

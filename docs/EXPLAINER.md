@@ -54,7 +54,7 @@ The **Telugu-community beta** (Telangana & Andhra Pradesh) — operator-assisted
 | Verified public policy pack (`fixtures/policy_pack/verified_public.yaml`) | **34 cited rules = 27 product-page tags + 7 merchant-wide rules** across **12 verified merchants**; 15 Tier-2 apps pending in the directory; 22 archived snapshots in `verification/snapshots/manifest.json`; fixtures in `fixtures/policy_snapshots/verified/` |
 | Demo pack (`fixtures/policy_pack/core.yaml`) | **Synthetic** — only for deterministic tests/eval/demos; never mix into a real DB |
 | Real receipts / real-user pilot / claim-impact study | **Not collected yet** (user has no receipts; beta not run yet) |
-| Live SMTP / Telegram / IMAP / WhatsApp / OCR / hosted login | **Not exercised / not built** (adapters exist for SMTP/Telegram/IMAP and are fake-tested; OCR/WhatsApp/hosted are deferred Phase 4) |
+| Live SMTP / Telegram / IMAP / WhatsApp / OCR / hosted login | **SMTP, Telegram and IMAP live-verified 2026-12-31** (Telegram T-3 delivered; SMTP T-3/T-1 `sent`; IMAP 5 messages fetched, non-invoice emails flagged); WhatsApp/OCR/hosted not built (deferred Phase 4) |
 
 ---
 
@@ -284,7 +284,7 @@ This is the question people ask most. Three interpretations answered:
 | Tests / demos | **Real passing tests** — 162 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
 | Real customer receipts / holdout | **None yet** | User has no receipts; pilot/holdout kit in `docs/BETA_PLAN.md`; deferred |
 | Real-user pilot / saved money / claim impact | **Unmeasured** | No claims of improvement; Q29 hypothesis untested |
-| SMTP / Telegram / IMAP live sends | **Telegram live-verified 2026-12-31** (real reminder delivered); **SMTP/IMAP fake-tested only** (live tests pending App Password) | `SmtpSender`, `TelegramSender`, `ingest_imap`; Telegram live smoke done, SMTP/IMAP credentials pending (P3-12, P4-03) |
+| SMTP / Telegram / IMAP live sends | **All three live-verified 2026-12-31**: Telegram reminder delivered; SMTP send ledger shows T-3/T-1 `sent`; IMAP fetch authenticated and fetched 5 emails (non-invoice → `needs_review`). Bounce handling / OAuth not exercised | `SmtpSender`, `TelegramSender`, `ingest_imap`; live smoke done; WhatsApp not built |
 | OCR / WhatsApp / LLM extraction / hosted mode / sync / serial lookup / browser extension | **Proposed only (Phase 4)** | Listed in `docs/TODO.md` / `STATUS.md`; do not present as implemented |
 | Docker image / PyPI | **Docker done** (image `cover:v0.1.0`, container `intelligent_shaw` web HTTP 200, CLI tags/validate verified 2026-12-31); **PyPI not done** (optional) | Sdist/wheel built, fresh-venv smoke passed |
 
@@ -340,7 +340,7 @@ This is the question people ask most. Three interpretations answered:
 - **"Why is the waitlist page refreshing every 30s?"** → So it flips to green automatically when the operator imports the verified policy; no manual reload needed.
 - **"Why does the pop-up appear on every page?"** → A user may be anywhere in the app when coverage is added; the modal guarantees they see it once until dismissed.
 - **"Why is there no auth on the web UI?"** → It binds `127.0.0.1` and is a local reference UI; exposing it to a network without auth would be unsafe. Hosted mode is Phase 4.
-- **"Why no live SMTP/Telegram/IMAP?"** → No real credentials are committed in the repo; adapters are tested with injected fakes. Telegram live send is now verified (2026-12-31); SMTP/IMAP live smoke tests still need your App Password (pending).
+- **"Why no live SMTP/Telegram/IMAP?"** → No real credentials are committed in the repo; adapters are also tested with injected fakes. **All three were live-verified on 2026-12-31**: Telegram delivery, SMTP send ledger (T-3/T-1 sent), IMAP auth/fetch; only bounce handling, OAuth/forwarding and WhatsApp remain unbuilt/untested.
 - **"Why no Docker earlier?"** → Docker daemon wasn't running on the original build machine; it is now built and smoke-verified (`cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200, tags/validate pass inside), alongside wheel/sdist + fresh-venv smoke. Only optional PyPI publish remains (P3-10).
 - **"Why no OCR for paper bills?"** → Deferred P4-01; beta uses PDF/email/manual JSON and screenshots; safe OCR is a larger work item.
 - **"Why no WhatsApp bot?"** → Requires Meta Business API/consent and ops; beta is operator-assisted; Telegram adapter exists; WhatsApp deferred P4-04.

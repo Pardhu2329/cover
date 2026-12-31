@@ -36,7 +36,7 @@
 - **Web UI:** dashboard, review queue, deadline detail + override, policy library, audit, `/merchants` directory, `/requests`, dedicated wait pages (orange/red → green), added-merchant pop-up.
 - **Beta kit:** market brief, bilingual launch kit, shareable `docs/beta/index.html`, pilot/holdout kit, explainer, AI handover, rendered-capture helper, **`docs/HUMAN_STEPS.md`** human-only checklist.
 
-**Not done:** real receipts/pilot, claim impact, live channels, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, scheduled workflow enablement on GitHub, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**). **Docker build smoke done 2026-12-31** (image `cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200).
+**Not done:** real receipts/pilot, claim impact, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, scheduled workflow enablement on GitHub, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**). **Docker build smoke done 2026-12-31** (image `cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200). **Live SMTP, Telegram and IMAP fetch verified 2026-12-31** (SMTP sent ledger T-3/T-1; Telegram T-3 delivered; IMAP fetched 5 non-invoice messages flagged `needs_review`).
 
 ---
 
@@ -69,7 +69,7 @@ Sizes are relative ("S" = hours, "M" = days, "L" = multiple days/weeks); no cale
 ### Stage 3 — Self-serve readiness (Phase 4, L; default deferred until Go reset Jan 1, 2027 or top-up — do after Stage 2/3 gates)
 1. **Hosted platform (P4-05):** auth + sessions, TLS termination, Postgres adapter behind `Store`/repository layer, object storage/files for documents, multi-user isolation, rate limits, CSRF/CSP, secrets, backups with restore test, deletion/export API for DPDP-style consent; move web off local-only stdlib server or put authenticated proxy in front.
 2. **Intake (P4-04/P4-03/P4-01):** WhatsApp/Telegram receipt submission (Meta Business API or bot), Gmail OAuth/forwarding address, sandboxed OCR for paper bills; all extraction confidence-flagged, wrong/unsure → review.
-3. **Notifications:** live SMTP + Telegram (real smoke tests), automatic outbox worker (cron/worker/queue), WhatsApp messages if promised, Telugu reminder templates/UI.
+3. **Notifications:** live SMTP + Telegram **verified 2026-12-31**; automatic outbox worker (cron/worker/queue), WhatsApp messages if promised, Telugu reminder templates/UI still open.
 4. **Optional LLM fallback (P4-02):** strict JSON schema, no tools/side effects, prompt-injection defenses, deterministic cross-checks; never the source of policy/deadline or an unreviewed auto-accept.
 5. **UX/polish:** self-serve onboarding, Telugu UI labels, product-page screenshot tag helper, help/FAQ, privacy notice/consent screens, support contact, pricing/terms if charging.
 6. **Packaging (P3-10):** Docker build smoke DONE (`cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200, CLI tags/validate inside); remaining: image registry, compose deployment (app + Postgres + worker + reverse proxy + volumes), PyPI/private package if needed, release checklist.
@@ -174,7 +174,7 @@ python -m pytest tests/test_packaging.py -q
 - [ ] Telugu pilot completed; metrics + retrospective + `docs/PILOT_REPORT.md` (P3-06/P3-08/P3-14)
 - [ ] Claim-outcome study done or claim explicitly unmeasured (P3-09)
 ### Channels & intake
-- [ ] Live SMTP + Telegram verified (P3-12/P4-04); WhatsApp if promised
+- [x] Live SMTP + Telegram verified (P3-12/P4-04) 2026-12-31 (SMTP T-3/T-1 `sent`; Telegram T-3 delivered); live IMAP fetch verified 2026-12-31 (5 non-invoice messages flagged `needs_review`); WhatsApp if promised still open; bounce handling optional
 - [ ] Automatic reminder worker/cron in production
 - [ ] Self-serve receipt intake: WhatsApp/Telegram bot and/or OCR for paper bills; Gmail OAuth (P4-01/P4-03/P4-04)
 - [ ] Product-page screenshot → tag capture UX; Telugu UI labels/templates
@@ -221,7 +221,7 @@ If any is false: launch only the operator-assisted beta on a local verified DB, 
 2. **Start the Telugu beta (Mode A)** — run the commands, send the invite, onboard 5–8 testers, collect feedback + consent for receipts.
 3. **Collect consented anonymised invoices** for the holdout corpus (P2-11) — even 20–50 gives honest directional numbers.
 4. **Enable/run `policy-watch.yml`** once on GitHub (Actions tab) or schedule locally.
-5. **Provide credentials when ready** for live SMTP/IMAP smoke tests (env vars; never paste into chat/repo); Telegram live delivery is already verified; optionally run PyPI publish. Docker smoke is already verified.
+5. **Live channel smoke tests are done** (SMTP/Telegram/IMAP verified 2026-12-31); optional: post-send verification of SMTP inbox receipt/duplicate check, invoice-specific IMAP search (`FROM amazon.in`), and PyPI publish. Docker smoke is already verified.
 6. **Decide when to start Phase 4** — default after Go resets (Jan 1, 2027) or top-up; then follow Stage 3 order.
 
 **AI-only next steps** (see `docs/AI_HANDOVER.md` §7/§9): remaining Myntra descriptors, JioMart/Tata Cliq/quick-commerce mapping from archived/captured pages, TTL refresh before 2027-01-29/30. Commit each verified step.

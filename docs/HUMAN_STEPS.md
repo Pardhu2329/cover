@@ -106,8 +106,8 @@ docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0
 - [x] Docker image build + web/CLI smoke verified (keep `127.0.0.1` binding; the container serves on `0.0.0.0` internally only).
 - [ ] Optional PyPI: `python -m build`, `twine check dist/*`, `twine upload dist/*` (needs PyPI token; never commit token).
 
-## 6. Live notification / intake channel smoke tests (P3-12 / P4-03 / P4-04) — needs your credentials
-**Telegram live send verified 2026-12-31** (real T-3 reminder delivered). SMTP/IMAP live tests still pending. Use test accounts; never commit tokens/passwords.
+## 6. Live notification / intake channel smoke tests (P3-12 / P4-03 / P4-04)
+**ALL THREE LIVE-VERIFIED 2026-12-31**: Telegram reminder delivered; SMTP send ledger shows T-3 (attempts=1) and T-1 (attempts=2, succeeded on retry) as `sent` via Gmail STARTTLS/App Password; IMAP authenticated and fetched 5 messages (matched 58) — all 5 were non-invoice emails and correctly flagged `needs_review`. Remaining optional: invoice-specific IMAP search, bounce handling, WhatsApp/OAuth. Use test accounts; never commit tokens/passwords.
 
 **Telegram (verified)**
 1. In Telegram, message **@BotFather** → `/newbot` → follow prompts → copy the bot token.
@@ -125,8 +125,9 @@ docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0
    ```
    Verified: one T-3 message delivered to Telegram; check `cover --db %TESTDB% reminder list --state sent`; never commit the token.
 
-**Email SMTP (pending live test)**
-- Use a Gmail **App Password** (requires 2-Step Verification: Google Account → Security → App passwords), not your normal password. Use a DB with pending reminders (`%TESTDB%` above has T-1/DUE pending after the Telegram test; run with `--now 2027-01-13T10:00:00` to send T-1). If there are no pending reminders, output is `claims=0 sent=0 failed=0` — that does **not** mean SMTP worked.
+**Email SMTP (verified 2026-12-31)**
+- Gmail **App Password** (requires 2-Step Verification: Google Account → Security → App passwords), not your normal password. Use a DB with pending reminders (`%TESTDB%` above has T-1/DUE pending after the Telegram test; run with `--now 2027-01-13T10:00:00` to send T-1). If there are no pending reminders, output is `claims=0 sent=0 failed=0` — that does **not** mean SMTP worked.
+- Verified run produced `sent` entries for T-3 (attempts=1) and T-1 (attempts=2, one retry before success); `attempts=2` on T-1's successful row means it recovered on retry. Check the Gmail inbox; if two T-1 mails arrived, that's the documented at-least-once duplicate window (crash after send before commit) / retry duplicate risk.
 ```bat
 set COVER_SMTP_HOST=smtp.gmail.com
 set COVER_SMTP_USER=your-gmail@gmail.com
@@ -137,8 +138,8 @@ cover --db %TESTDB% reminder run --now 2027-01-13T10:00:00 --smtp-host %COVER_SM
 ```
 Verify `claims=1 sent=1 failed=0`, email arrives, and `reminder list --state sent` shows sent.
 
-**IMAP (pending live test)**
-- Same Gmail **App Password** (2FA on; Gmail Settings → Forwarding and POP/IMAP → Enable IMAP). Replace `your-gmail@gmail.com` with your real address — **do not use literal `you@gmail.com`**. `AUTHENTICATIONFAILED Invalid credentials` means wrong/missing App Password (normal Gmail password will fail) or wrong username. `COVER_IMAP_PASSWORD` must be set in the same cmd window. Use a separate test DB so smoke-test emails don't pollute beta data.
+**IMAP (live auth/fetch verified 2026-12-31)**
+- Gmail **App Password** (2FA on; Gmail Settings → Forwarding and POP/IMAP → Enable IMAP). Verified: search matched 58, fetched 5, all 5 ordinary non-invoice emails flagged `needs_review` (honest abstention; not a bug). For invoice extraction testing search invoice mail (e.g. `--search "FROM amazon.in"` or `"SUBJECT invoice"`). Replace `your-gmail@gmail.com` with your real address — **do not use literal `you@gmail.com`**. `AUTHENTICATIONFAILED Invalid credentials` means wrong/missing App Password (normal Gmail password will fail) or wrong username. `COVER_IMAP_PASSWORD` must be set in the same cmd window. Use a separate test DB so smoke-test emails don't pollute beta data.
 ```bat
 set COVER_IMAP_PASSWORD=your-16-char-app-password
 cover --db C:\Users\PARDHU\AppData\Local\Temp\opencode\imap_test.db init --pack fixtures\policy_pack\verified_public.yaml

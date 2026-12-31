@@ -91,7 +91,7 @@ Order of work:
 
 - **P4-01** OCR for paper bills (sandboxed, PaddleOCR)
 - **P4-02** LLM fallback extraction (strict schema, prompt-injection defenses, cross-checks)
-- **P4-03** Gmail API OAuth / live IMAP smoke test / forwarding-address integration *(offline `.mbox` archive import and read-only IMAP fetch are implemented and fake-tested; no OAuth flow or live mailbox login yet)*
+- **P4-03** Gmail API OAuth / live IMAP smoke test / forwarding-address integration *(offline `.mbox` archive import and read-only IMAP fetch are implemented; **live Gmail IMAP fetch verified 2026-12-31**; no OAuth flow yet)*
 - **P4-04** WhatsApp channel + live Telegram Bot API smoke test *(Telegram sender implemented and tested with injected HTTP)*
 - **P4-05** Hosted multi-user mode (Postgres, auth); SQLite stays local-first
 - **P4-06** Multi-device sync (`Q9`): append-only events, deterministic recompute, single-sender lease

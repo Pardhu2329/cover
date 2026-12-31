@@ -321,6 +321,19 @@ Suite after session 19: **162 tests pass** across 20 test modules. Bundled data 
 
 ---
 
+## 2026-12-31 — Session 20: Live SMTP send and IMAP fetch verified; suite green
+
+| ID | Item | Evidence |
+|---|---|---|
+| Live SMTP send (P3-12) | User ran SMTP smoke test with Gmail App Password on `%TESTDB%` (`--now 2027-01-13T10:00:00`); `cover reminder list --state sent` shows `rem_cdf29e3e5ca8 sent RETURN T-3 attempts=1` and `rem_8f2407f4dedd sent RETURN T-1 attempts=2` (T-1 succeeded on retry). SMTP live send verified via send ledger; bounce handling / duplicate check in inbox still optional. | User transcript (`reminder list --state sent`), docs updated |
+| Live IMAP fetch (P4-03 partial) | Earlier IMAP run authenticated (`imap.gmail.com`, App Password), search `SINCE 01-Dec-2026` matched 58 and fetched 5; all 5 were ordinary non-invoice emails and correctly flagged `needs_review` (`missing_order_id`, `missing_order_date`, `unsupported_merchant`) with documents=5 archived. Live auth/fetch verified; invoice-specific extraction test still optional (use `FROM amazon.in` / `SUBJECT invoice`). No OAuth yet. | User transcript; docs updated (`STATUS`, `TODO`, `EXPLAINER`, `DEPLOYMENT`, `AI_HANDOVER`, `HUMAN_STEPS`, `ROADMAP`) |
+| Tests/validate confirmed | User reran `python -m pytest -q` → all dots 100% (162 passed), `cover policy validate fixtures/policy_pack/verified_public.yaml` → `OK: 34 versions across 34 policies (0 warning(s))`. Env isolation fixture from Session 19 confirmed working. | User transcript |
+| Session wrap | Docs updated & committed to https://github.com/Pardhu2329/cover (`main`). | git log |
+
+Suite after session 20: **162 tests pass** across 20 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |
