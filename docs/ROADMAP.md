@@ -99,7 +99,7 @@ Order of work:
 - **P4-08** Deep plan T&C understanding / LLM extraction *(heuristic draft parser with mandatory human confirmation implemented; unclear documents are refused, not guessed)*
 - **P4-09** Community policy-pack portal / operational review process *(validator CLI + `docs/POLICY_PACKS.md` contribution guide implemented)*
 - **P4-10** Checkout-snapshot browser extension + additional merchants/categories
-- **P4-11** Advanced sandboxing / fraud hardening
+- **P4-11** Advanced sandboxing / fraud hardening *(Docker locked-down PDF worker implemented 2026-12-31 via `COVER_SANDBOX_MODE=docker`; full seccomp/VM multi-tenant isolation remains future)*
 
 ---
 

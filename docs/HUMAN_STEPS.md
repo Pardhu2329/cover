@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 168 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 171 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -176,4 +176,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **168 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **171 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

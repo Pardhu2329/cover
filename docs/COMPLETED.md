@@ -358,6 +358,18 @@ Suite after session 22: **168 tests pass** across 21 test modules.
 
 ---
 
+## 2026-12-31 — Session 23: Phase 4 — P4-11 Docker locked-down PDF sandbox mode
+
+| ID | Item | Evidence |
+|---|---|---|
+| Docker PDF sandbox (P4-11) | `cover/ingestion/sandbox.py`: `COVER_SANDBOX_MODE=docker` (or `sandbox_mode="docker"`) runs `_pdf_worker` in `cover:v0.1.0` (override `COVER_SANDBOX_IMAGE`) with `--rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 --memory 256m --cpus 1 --tmpfs /tmp:rw,noexec,nosuid,size=16m`, input mounted read-only at `/work`, `--entrypoint python`, timeout, JSON parse identical to subprocess path; Docker failures raise `UnsafeDocumentError` (no silent fallback); unknown sandbox mode rejected; result includes `"sandbox": "docker"|"subprocess"`. Default remains local subprocess with validation/limits. Unit tests fake Docker command/flags + failures; **live Docker test skipped only if image unavailable — passed on `cover:v0.1.0`** extracting sample PDF text. | `cover/ingestion/sandbox.py`, `tests/test_sandbox_docker.py` (3 tests; 2 fake + 1 live Docker) |
+| Docs + sync | README, STATUS, TODO, EXPLAINER, DEPLOYMENT, AI_HANDOVER, ROADMAP updated; test count **171** across **22 test modules**. | docs |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 171 tests pass, validate OK 34 versions 0 warnings, demos pass. | git log |
+
+Suite after session 23: **171 tests pass** across 22 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

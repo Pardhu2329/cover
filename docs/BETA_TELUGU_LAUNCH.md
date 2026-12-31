@@ -1,6 +1,6 @@
 # COVER Telugu Community Beta — launch kit
 
-**Version:** `v0.1.0` reference implementation (168 tests, verified public pack: **34 rules = 27 product-page tags** — Amazon.in 6 incl. explicit non-returnable, Flipkart 9 incl. explicit no-returns, BigBasket 2, Blinkit 4, Myntra 5 observed descriptors incl. 30-day, Croma 1 product-page 7-day brand replacement — **+ 7 merchant-wide rules** for Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged 48h, Nykaa 15-day return/exchange; 22 snapshots; seller/fulfilment schema v6; Tier-2 directory + waitlist pages + pop-up; 12 verified / 15 pending apps) · **Date:** 2026-12-31
+**Version:** `v0.1.0` reference implementation (171 tests, verified public pack: **34 rules = 27 product-page tags** — Amazon.in 6 incl. explicit non-returnable, Flipkart 9 incl. explicit no-returns, BigBasket 2, Blinkit 4, Myntra 5 observed descriptors incl. 30-day, Croma 1 product-page 7-day brand replacement — **+ 7 merchant-wide rules** for Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged 48h, Nykaa 15-day return/exchange; 22 snapshots; seller/fulfilment schema v6; Tier-2 directory + waitlist pages + pop-up; 12 verified / 15 pending apps) · **Date:** 2026-12-31
 **Companion docs:** `docs/MARKET_TELUGU.md` (what Telugu shoppers buy + platform coverage), `docs/POLICY_VERIFICATION.md` (verified tags + citations), `docs/BETA_PLAN.md` (pilot metrics + holdout kit).
 
 ---

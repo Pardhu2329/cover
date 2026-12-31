@@ -50,7 +50,7 @@ The **Telugu-community beta** (Telangana & Andhra Pradesh) — operator-assisted
 ### What exists today (honest snapshot)
 | Thing | Status |
 |---|---|
-| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **168 tests** across 20 modules, 5 scripted demos pass |
+| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **171 tests** across 22 modules, 5 scripted demos pass |
 | Verified public policy pack (`fixtures/policy_pack/verified_public.yaml`) | **34 cited rules = 27 product-page tags + 7 merchant-wide rules** across **12 verified merchants**; 15 Tier-2 apps pending in the directory; 22 archived snapshots in `verification/snapshots/manifest.json`; fixtures in `fixtures/policy_snapshots/verified/` |
 | Demo pack (`fixtures/policy_pack/core.yaml`) | **Synthetic** — only for deterministic tests/eval/demos; never mix into a real DB |
 | Real receipts / real-user pilot / claim-impact study | **Not collected yet** (user has no receipts; beta not run yet) |
@@ -172,7 +172,7 @@ The **review queue** is therefore a feature, not an error bin. `cover reviews`, 
 | CLI | **Click** | Already available; group of ~45 commands; clean help, options, testing with `CliRunner` | Typer adds a dependency on Click anyway |
 | Web UI | **Jinja2 templates + stdlib `http.server`** (`ThreadingHTTPServer`) | Local reference UI with zero runtime web framework; server-rendered HTML is easy to inspect/test over real HTTP; no JS build chain; no auth needed because it binds `127.0.0.1` by default | **FastAPI/Django/React SPA** unnecessary for a local dashboard; **hosted mode** with auth/TLS is Phase 4 |
 | Styling | **Hand-written CSS in `base.html`** (no Tailwind/CDN/React) | Offline, zero build tooling, fully inspectable; colour semantics are consistent and tests read the HTML; works in a local browser without network | A design framework would add build/runtime network assumptions and hide semantics |
-| PDF extraction | **PyMuPDF** in a subprocess (`_pdf_worker.py`) | Reliable text extraction, page limits, allowed page append for claim packets; sandbox validates size/header/markers first and runs parsing isolated with timeout + stripped env | A full container/seccomp sandbox is proposed P4-11; OCR for paper bills P4-01 |
+| PDF extraction | **PyMuPDF** in a subprocess (`_pdf_worker.py`) | Reliable text extraction, page limits, allowed page append for claim packets; sandbox validates size/header/markers first and runs parsing isolated with timeout + stripped env. **Docker locked-down worker mode implemented 2026-12-31** (`COVER_SANDBOX_MODE=docker`: no network, read-only root FS, cap-drop ALL, no-new-privileges, pids/memory limits, read-only input mount; live-tested on `cover:v0.1.0`) | Default remains local subprocess; OCR for paper bills P4-01; full VM/seccomp multi-tenant isolation beyond Docker defaults is future |
 | Parsing | **Deterministic regex/label parsers** + evidence snippets + confidences | Deterministic, auditable, offline, no per-request cost, no hallucination; low-confidence/unknown layouts become review items | **LLM fallback** is Phase 4 (P4-02) with strict JSON schema, prompt-injection defense, deterministic cross-checks |
 | Policy packs | **YAML files + validator** | Human-readable, diffable, version-controlled; `cover policy validate` checks schema/citation/snapshot/hash; contributors add rules via PR | A policy editor/CMS is not built (community portal P4-09 partial) |
 | Ingestion | **`.eml`, `.pdf`, `.mbox` archive, read-only IMAP** | Works offline from Gmail Takeout or any mailbox export; no OAuth app needed to start; IMAP uses `imaplib` with env-var password. **Live Gmail IMAP fetch verified 2026-12-31** (fetched 5 non-invoice emails; flagged `needs_review`) | **Gmail API OAuth / forwarding address** P4-03; WhatsApp receipt intake P4-04 |
@@ -281,11 +281,11 @@ This is the question people ask most. Three interpretations answered:
 | Pending merchant policy requests | **Workflow real; rules not verified yet** | 15 pending apps in `/merchants` (orange/red) → `/requests/<id>` → pop-up on add; no deadlines guessed |
 | Demo policy pack `core.yaml` | **Synthetic fake data** (7 rules across amazon_in/flipkart/myntra) | Used only for deterministic tests/demos/eval; do not import into a real DB |
 | Evaluation corpus / emails / screenshots | **Synthetic** (8 docs; `reports/eval_report.md`) | Gates correctly report `insufficient_sample`; no accuracy claim from synthetic data |
-| Tests / demos | **Real passing tests** — 168 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
+| Tests / demos | **Real passing tests** — 171 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
 | Real customer receipts / holdout | **None yet** | User has no receipts; pilot/holdout kit in `docs/BETA_PLAN.md`; deferred |
 | Real-user pilot / saved money / claim impact | **Unmeasured** | No claims of improvement; Q29 hypothesis untested |
 | SMTP / Telegram / IMAP live sends | **All three live-verified 2026-12-31**: Telegram reminder delivered; SMTP send ledger shows T-3/T-1 `sent`; IMAP fetch authenticated and fetched 5 emails (non-invoice → `needs_review`). Bounce handling / OAuth not exercised | `SmtpSender`, `TelegramSender`, `ingest_imap`; live smoke done; WhatsApp not built |
-| OCR / LLM extraction / hosted mode / sync / browser extension | **Phase 4 in progress** (WhatsApp Cloud API sender, serial/IMEI adapters built/fake-tested) | Listed in `docs/TODO.md` / `STATUS.md`; do not present unbuilt items as implemented |
+| OCR / LLM extraction / hosted mode / sync / browser extension | **Phase 4 in progress** (WhatsApp Cloud API sender, serial/IMEI adapters, Docker PDF sandbox built/tested) | Listed in `docs/TODO.md` / `STATUS.md`; do not present unbuilt items as implemented |
 | Docker image / PyPI | **Docker done** (image `cover:v0.1.0`, container `intelligent_shaw` web HTTP 200, CLI tags/validate verified 2026-12-31); **PyPI not done** (optional) | Sdist/wheel built, fresh-venv smoke passed |
 
 ---
@@ -329,7 +329,7 @@ This is the question people ask most. Three interpretations answered:
 - **"Why no ORM/Alembic?"** → Thin `Store` + explicit numbered migrations (v1→v6); small schema, transparent, inspectable; SQL kept isolated for a future Postgres adapter.
 - **"Why no LLM in the app?"** → Determinism, auditability, privacy (invoices stay local), no per-request cost; LLM fallback is deferred (P4-02) behind strict JSON schema + injection defense + deterministic cross-checks. The app has **no runtime AI model**.
 - **"Which AI model built it?"** → The coding assistant in this OpenCode workspace (DeepSeek V4.1 Flash via OpenCode Go); build-time tool only, not a COVER runtime dependency.
-- **"How do you stop malicious PDFs?"** → Size/type/active-content pre-scan (`/JavaScript`, `/OpenAction`, `/EmbeddedFile`, …) then extraction in an isolated subprocess with timeout, page cap, stripped env; not a full container (P4-11).
+- **"How do you stop malicious PDFs?"** → Size/type/active-content pre-scan (`/JavaScript`, `/OpenAction`, `/EmbeddedFile`, …) then extraction in an isolated subprocess with timeout, page cap, stripped env (local default), or **Docker locked-down worker** with `COVER_SANDBOX_MODE=docker` (`--network none --read-only --cap-drop ALL --security-opt no-new-privileges`, resource limits, read-only input mount) — live-tested on `cover:v0.1.0`. Not a full VM/seccomp multi-tenant sandbox beyond Docker defaults.
 - **"How do parsers work without AI?"** → Deterministic regex/label parsing with evidence snippets and confidences; unknown layouts become `no_line_items_extracted` review items; invoice arithmetic is cross-checked against total.
 - **"Why are deadlines immutable?"** → Audit/provenance; every change appends a version with `supersedes_id` and audit events; corrections are bitemporal; current = SQL view.
 - **"Why precedence 95 for verified rules?"** → Outranks synthetic demo rules (20/80) when both packs exist; also the marker for coverage counting (tagged rule or precedence-95 merchant-wide).
