@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 162 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 164 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -153,7 +153,7 @@ Public self-serve hosting (auth, Postgres, TLS, multi-user data isolation, DPDP 
 - **Option A (cheapest, recommended first):** continue operator-assisted local beta until pilot results are in; no hosting account needed.
 - **Option B (private self-host):** run COVER on your own PC/VPS behind auth/TLS for yourself/friends. Needs: VPS/domain (optional), auth setup, and implementing P4-05 basics. (Current web UI has no auth — never expose it publicly.)
 - **Option C (public hosted):** needs you to decide/provide a hosting provider/domain + accounts (e.g. Render/Railway/Fly.io/Hetzner/VPS + managed Postgres/object storage + auth provider), then AI implements P4-05 (`DATABASE_URL`, auth, migration, workers, DPDP consent/export/delete) per `docs/DEPLOYMENT.md` §3 Mode C and §7. Rough sequence: decide hosting/budget → create accounts/domain → set secrets in provider dashboard (never git) → AI builds/deploys → staging smoke tests → pilot users → public.
-- **WhatsApp channel (P4-04):** requires Meta Business account + WhatsApp Business API number approval; tell the AI if you want to start this — it's separate from Telegram.
+- **WhatsApp notification channel (P4-04):** adapter implemented — requires Meta Business account + WhatsApp Business Cloud API phone number/access token approval for live send; tell the AI if you want to configure live credentials. Receipt-intake bot not built.
 - **OCR for paper bills (P4-01)** and **LLM fallback (P4-02)** are optional after real pilot shows the need; they require model packages/API keys and privacy review.
 
 ## 8. Optional: help finish remaining Tier-2 policies (needs human browser)
@@ -176,4 +176,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **162 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **164 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

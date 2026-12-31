@@ -334,6 +334,18 @@ Suite after session 20: **162 tests pass** across 20 test modules.
 
 ---
 
+## 2026-12-31 — Session 21: Phase 4 kickoff — P4-04 WhatsApp Cloud API notification sender
+
+| ID | Item | Evidence |
+|---|---|---|
+| WhatsApp notification adapter (P4-04) | `WhatsAppSender` added in `cover/reminders.py`: official Meta WhatsApp Cloud API text message endpoint `POST https://graph.facebook.com/v20.0/{phone_number_id}/messages`, Bearer access token from env var at CLI layer, JSON payload (`messaging_product`, `recipient_type`, `to`, `type=text`, `text.body`), 4096-char clamp, response validation (`messages[0].id`), error messages never include token/recipient; injected `post` seam for tests. CLI `cover reminder run --whatsapp-token-env VAR --whatsapp-phone-number-id ID --whatsapp-to 91XXXXXXXXXX` with env vars `COVER_WHATSAPP_PHONE_NUMBER_ID`/`COVER_WHATSAPP_TO`; mutually exclusive with SMTP/Telegram. Fake-HTTP tests for payload, clamping, errors, missing args + CLI channel test. **Live send requires Meta Business/Cloud API credentials + 24h customer-service window or approved template; WhatsApp receipt-intake bot still not built.** | `cover/reminders.py` (`WhatsAppSender`), `cover/cli.py`, `tests/test_reminders.py` (16 tests), `tests/test_cli.py` (12 tests) |
+| Docs + sync | README, STATUS, TODO, EXPLAINER, DEPLOYMENT, AI_HANDOVER, HUMAN_STEPS, ROADMAP, BETA_PLAN updated for WhatsApp adapter and **164 tests**; bundled data synced. | docs, `tests/` |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 164 tests pass, validate OK 34 versions 0 warnings, demos pass, clean tree. | git log |
+
+Suite after session 21: **164 tests pass** across 20 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

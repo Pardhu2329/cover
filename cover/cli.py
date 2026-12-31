@@ -50,6 +50,7 @@ from .reminders import (
     JsonlFileSink,
     SmtpSender,
     TelegramSender,
+    WhatsAppSender,
     build_ics,
     list_reminders,
     process_due,
@@ -862,12 +863,16 @@ def reminder_list(ctx, state):
 @click.option("--no-starttls", is_flag=True, help="Disable STARTTLS on the SMTP connection")
 @click.option("--telegram-token-env", default=None, help="Name of env var holding a Telegram Bot API token (sends to Telegram)")
 @click.option("--telegram-chat-id", default=None, envvar="COVER_TELEGRAM_CHAT_ID", help="Telegram chat id for delivery")
+@click.option("--whatsapp-token-env", default=None, help="Name of env var holding a WhatsApp Cloud API access token")
+@click.option("--whatsapp-phone-number-id", default=None, envvar="COVER_WHATSAPP_PHONE_NUMBER_ID", help="WhatsApp Cloud API phone number id")
+@click.option("--whatsapp-to", default=None, envvar="COVER_WHATSAPP_TO", help="Recipient phone number in E.164 format (e.g. 9198xxxxxxx)")
 @click.pass_context
-def reminder_run(ctx, now, sink_path, worker_id, lease_seconds, smtp_host, smtp_port, smtp_user, smtp_password, smtp_from, smtp_to, no_starttls, telegram_token_env, telegram_chat_id):
+def reminder_run(ctx, now, sink_path, worker_id, lease_seconds, smtp_host, smtp_port, smtp_user, smtp_password, smtp_from, smtp_to, no_starttls, telegram_token_env, telegram_chat_id, whatsapp_token_env, whatsapp_phone_number_id, whatsapp_to):
     store = _get_store(ctx)
-    if smtp_host and telegram_token_env:
+    chosen = [name for name, on in (("--smtp-host", bool(smtp_host)), ("--telegram-token-env", bool(telegram_token_env)), ("--whatsapp-token-env", bool(whatsapp_token_env))) if on]
+    if len(chosen) > 1:
         store.close()
-        raise click.UsageError("choose one delivery channel: --smtp-host or --telegram-token-env")
+        raise click.UsageError("choose one delivery channel: --smtp-host, --telegram-token-env or --whatsapp-token-env")
     if smtp_host:
         recipients = [s.strip() for s in (smtp_to or smtp_from).split(",") if s.strip()]
         sink = SmtpSender(smtp_host, port=smtp_port, username=smtp_user, password=smtp_password, sender=smtp_from, recipients=recipients, use_starttls=not no_starttls)
@@ -882,6 +887,19 @@ def reminder_run(ctx, now, sink_path, worker_id, lease_seconds, smtp_host, smtp_
             raise click.ClickException("--telegram-chat-id (or COVER_TELEGRAM_CHAT_ID) is required with --telegram-token-env")
         sink = TelegramSender(token, telegram_chat_id)
         sink_label = f"telegram:chat {telegram_chat_id}"
+    elif whatsapp_token_env:
+        token = os.environ.get(whatsapp_token_env, "")
+        if not token:
+            store.close()
+            raise click.ClickException(f"set environment variable {whatsapp_token_env} to the WhatsApp Cloud API access token")
+        if not whatsapp_phone_number_id:
+            store.close()
+            raise click.ClickException("--whatsapp-phone-number-id (or COVER_WHATSAPP_PHONE_NUMBER_ID) is required with --whatsapp-token-env")
+        if not whatsapp_to:
+            store.close()
+            raise click.ClickException("--whatsapp-to (or COVER_WHATSAPP_TO) is required with --whatsapp-token-env")
+        sink = WhatsAppSender(token, whatsapp_phone_number_id, whatsapp_to)
+        sink_label = f"whatsapp:to {whatsapp_to}"
     else:
         sink = JsonlFileSink(sink_path)
         sink_label = os.path.abspath(sink_path)

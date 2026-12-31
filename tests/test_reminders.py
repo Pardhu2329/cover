@@ -490,6 +490,62 @@ def test_telegram_sender_payload_and_error_handling(store):
         TelegramSender("t", "   ")
 
 
+def test_whatsapp_sender_payload_and_error_handling(store):
+    from cover.reminders import WhatsAppSender
+
+    setup_order(store)
+    created = schedule_reminders(store, now="2026-12-15T00:00:00")
+    payload = build_reminder_payload(store, created[0])
+    calls = []
+
+    class FakeResp:
+        def __init__(self, status=200, data=None):
+            self.status_code = status
+            self._data = data if data is not None else {
+                "messaging_product": "whatsapp",
+                "messages": [{"id": "wamid.ABC123"}],
+            }
+
+        def json(self):
+            return self._data
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        calls.append({"url": url, "headers": headers, "json": json, "timeout": timeout})
+        return FakeResp()
+
+    sender = WhatsAppSender("EAAG-secret-token", "1234567890", "919876543210", post=fake_post)
+    mid = sender(payload)
+    assert mid == "whatsapp:919876543210:wamid.ABC123"
+    assert calls[0]["url"] == "https://graph.facebook.com/v20.0/1234567890/messages"
+    assert calls[0]["headers"]["Authorization"] == "Bearer EAAG-secret-token"
+    assert calls[0]["headers"]["Content-Type"] == "application/json"
+    assert calls[0]["timeout"] == 15
+    body = calls[0]["json"]
+    assert body["messaging_product"] == "whatsapp" and body["to"] == "919876543210" and body["type"] == "text"
+    assert payload["subject"] in body["text"]["body"] and payload["idempotency_key"] in body["text"]["body"]
+    assert "Sony WH-1000XM5" in body["text"]["body"]
+
+    # long text is clamped
+    sender({**payload, "body": "x" * 5000})
+    assert len(calls[-1]["json"]["text"]["body"]) <= 4096
+
+    with pytest.raises(RuntimeError) as e2:
+        WhatsAppSender("secret-token", "p", "a", post=lambda *a, **k: FakeResp(500))(payload)
+    assert "HTTP 500" in str(e2.value) and "secret-token" not in str(e2.value)
+    with pytest.raises(RuntimeError) as e3:
+        WhatsAppSender("t", "p", "a", post=lambda *a, **k: FakeResp(200, {"error": "bad"}))(payload)
+    assert "rejected" in str(e3.value)
+    with pytest.raises(RuntimeError) as e4:
+        WhatsAppSender("t", "p", "a", post=lambda *a, **k: (_ for _ in ()).throw(ConnectionError("offline")))(payload)
+    assert "whatsapp request failed" in str(e4.value)
+    with pytest.raises(ValueError):
+        WhatsAppSender("", "p", "a")
+    with pytest.raises(ValueError):
+        WhatsAppSender("t", " ", "a")
+    with pytest.raises(ValueError):
+        WhatsAppSender("t", "p", " ")
+
+
 def test_unresolved_deadlines_are_not_scheduled(store):
     out = add_purchase_from_dict(
         store,

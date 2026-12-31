@@ -50,11 +50,11 @@ The **Telugu-community beta** (Telangana & Andhra Pradesh) — operator-assisted
 ### What exists today (honest snapshot)
 | Thing | Status |
 |---|---|
-| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **162 tests** across 20 modules, 5 scripted demos pass |
+| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **164 tests** across 20 modules, 5 scripted demos pass |
 | Verified public policy pack (`fixtures/policy_pack/verified_public.yaml`) | **34 cited rules = 27 product-page tags + 7 merchant-wide rules** across **12 verified merchants**; 15 Tier-2 apps pending in the directory; 22 archived snapshots in `verification/snapshots/manifest.json`; fixtures in `fixtures/policy_snapshots/verified/` |
 | Demo pack (`fixtures/policy_pack/core.yaml`) | **Synthetic** — only for deterministic tests/eval/demos; never mix into a real DB |
 | Real receipts / real-user pilot / claim-impact study | **Not collected yet** (user has no receipts; beta not run yet) |
-| Live SMTP / Telegram / IMAP / WhatsApp / OCR / hosted login | **SMTP, Telegram and IMAP live-verified 2026-12-31** (Telegram T-3 delivered; SMTP T-3/T-1 `sent`; IMAP 5 messages fetched, non-invoice emails flagged); WhatsApp/OCR/hosted not built (deferred Phase 4) |
+| Live SMTP / Telegram / IMAP / WhatsApp / OCR / hosted login | **SMTP, Telegram and IMAP live-verified 2026-12-31** (Telegram T-3 delivered; SMTP T-3/T-1 `sent`; IMAP 5 messages fetched, non-invoice emails flagged); **WhatsApp notification adapter built** (`WhatsAppSender`, fake-tested; live needs Meta Business/Cloud API creds); OCR/hosted not built yet (Phase 4 in progress) |
 
 ---
 
@@ -176,7 +176,7 @@ The **review queue** is therefore a feature, not an error bin. `cover reviews`, 
 | Parsing | **Deterministic regex/label parsers** + evidence snippets + confidences | Deterministic, auditable, offline, no per-request cost, no hallucination; low-confidence/unknown layouts become review items | **LLM fallback** is Phase 4 (P4-02) with strict JSON schema, prompt-injection defense, deterministic cross-checks |
 | Policy packs | **YAML files + validator** | Human-readable, diffable, version-controlled; `cover policy validate` checks schema/citation/snapshot/hash; contributors add rules via PR | A policy editor/CMS is not built (community portal P4-09 partial) |
 | Ingestion | **`.eml`, `.pdf`, `.mbox` archive, read-only IMAP** | Works offline from Gmail Takeout or any mailbox export; no OAuth app needed to start; IMAP uses `imaplib` with env-var password. **Live Gmail IMAP fetch verified 2026-12-31** (fetched 5 non-invoice emails; flagged `needs_review`) | **Gmail API OAuth / forwarding address** P4-03; WhatsApp receipt intake P4-04 |
-| Reminder delivery | **Outbox + JSONL sink + `.ics` + SMTP/Telegram adapters** | Crash-safe local outbox always works; `.ics` fires in the user's own phone/cloud calendar; **live Telegram delivery and live SMTP send verified 2026-12-31** (T-3/T-1 `sent` ledger) | **Automatic worker/cron + WhatsApp channel** pending; bounce handling optional |
+| Reminder delivery | **Outbox + JSONL sink + `.ics` + SMTP/Telegram adapters** | Crash-safe local outbox always works; `.ics` fires in the user's own phone/cloud calendar; **live Telegram delivery and live SMTP send verified 2026-12-31** (T-3/T-1 `sent` ledger); **WhatsApp Cloud API sender adapter built** (`WhatsAppSender`, fake-tested; live needs Meta credentials) | **Automatic worker/cron + WhatsApp live credentials/template + bounce handling** pending |
 | Evaluation | **Custom harness** with buckets, Wilson lower bounds, calibration bins/isotonic, gates | Small pure-Python metrics; no pandas/sklearn; gates honestly report `insufficient_sample` on synthetic data | Real holdout corpus P2-11; usable calibration P2-14 |
 | Merchant coverage | **Code-seeded registry + DB waitlist** (`cover/merchants.py`, schema v4) | 27 known apps + custom websites; deterministic and offline; waiting requests flip to added when a verified policy is imported | A CMS would add ops overhead without value now |
 | Secrets | Env vars (`COVER_IMAP_PASSWORD`, Telegram token env, SMTP args) | Never store passwords/tokens in the repo or DB | Secret manager/OS keyring optional later |
@@ -196,7 +196,7 @@ This is the question people ask most. Three interpretations answered:
 
 ### Why no OCR / WhatsApp / browser extension / ISP lookup now?
 - OCR for paper bills (P4-01) needs a heavy model/engine and secure handling of photos; beta uses PDF/screenshot manual entry.
-- WhatsApp channel (P4-04) requires Meta Business API/consent setup; beta sends reminders via `.ics` or operator copy-paste; Telegram Bot API adapter is built but not live-tested.
+- WhatsApp notification sender (P4-04) is implemented as a Cloud API adapter (`WhatsAppSender`) with fake-HTTP tests; live delivery requires a Meta Business account, Cloud API phone number, access token and 24h customer-service window/approved template. Beta can still use `.ics`/Telegram/operator copy-paste; WhatsApp receipt-intake bot remains future work.
 - Checkout-snapshot browser extension (P4-10) and manufacturer serial lookup (P4-07) are enhancements, not needed to validate the core value.
 
 ### Why is the policy monitor not a daemon?
@@ -281,11 +281,11 @@ This is the question people ask most. Three interpretations answered:
 | Pending merchant policy requests | **Workflow real; rules not verified yet** | 15 pending apps in `/merchants` (orange/red) → `/requests/<id>` → pop-up on add; no deadlines guessed |
 | Demo policy pack `core.yaml` | **Synthetic fake data** (7 rules across amazon_in/flipkart/myntra) | Used only for deterministic tests/demos/eval; do not import into a real DB |
 | Evaluation corpus / emails / screenshots | **Synthetic** (8 docs; `reports/eval_report.md`) | Gates correctly report `insufficient_sample`; no accuracy claim from synthetic data |
-| Tests / demos | **Real passing tests** — 162 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
+| Tests / demos | **Real passing tests** — 164 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
 | Real customer receipts / holdout | **None yet** | User has no receipts; pilot/holdout kit in `docs/BETA_PLAN.md`; deferred |
 | Real-user pilot / saved money / claim impact | **Unmeasured** | No claims of improvement; Q29 hypothesis untested |
 | SMTP / Telegram / IMAP live sends | **All three live-verified 2026-12-31**: Telegram reminder delivered; SMTP send ledger shows T-3/T-1 `sent`; IMAP fetch authenticated and fetched 5 emails (non-invoice → `needs_review`). Bounce handling / OAuth not exercised | `SmtpSender`, `TelegramSender`, `ingest_imap`; live smoke done; WhatsApp not built |
-| OCR / WhatsApp / LLM extraction / hosted mode / sync / serial lookup / browser extension | **Proposed only (Phase 4)** | Listed in `docs/TODO.md` / `STATUS.md`; do not present as implemented |
+| OCR / LLM extraction / hosted mode / sync / serial lookup / browser extension | **Phase 4 in progress** (WhatsApp Cloud API sender adapter built, fake-tested) | Listed in `docs/TODO.md` / `STATUS.md`; do not present unbuilt items as implemented |
 | Docker image / PyPI | **Docker done** (image `cover:v0.1.0`, container `intelligent_shaw` web HTTP 200, CLI tags/validate verified 2026-12-31); **PyPI not done** (optional) | Sdist/wheel built, fresh-venv smoke passed |
 
 ---
@@ -343,7 +343,7 @@ This is the question people ask most. Three interpretations answered:
 - **"Why no live SMTP/Telegram/IMAP?"** → No real credentials are committed in the repo; adapters are also tested with injected fakes. **All three were live-verified on 2026-12-31**: Telegram delivery, SMTP send ledger (T-3/T-1 sent), IMAP auth/fetch; only bounce handling, OAuth/forwarding and WhatsApp remain unbuilt/untested.
 - **"Why no Docker earlier?"** → Docker daemon wasn't running on the original build machine; it is now built and smoke-verified (`cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200, tags/validate pass inside), alongside wheel/sdist + fresh-venv smoke. Only optional PyPI publish remains (P3-10).
 - **"Why no OCR for paper bills?"** → Deferred P4-01; beta uses PDF/email/manual JSON and screenshots; safe OCR is a larger work item.
-- **"Why no WhatsApp bot?"** → Requires Meta Business API/consent and ops; beta is operator-assisted; Telegram adapter exists; WhatsApp deferred P4-04.
+- **"Why no WhatsApp bot?"** → Notification sending is now implemented as a WhatsApp Cloud API adapter (`WhatsAppSender`, fake-tested; CLI `--whatsapp-token-env ...`); live sending needs Meta Business/Cloud API credentials, an approved phone number and 24h/template rules. A WhatsApp receipt-intake bot (users sending invoices to COVER) is still not built.
 - **"Why is the monitor a runner, not a service?"** → Cron/Task Scheduler/GitHub Actions call `cover policy watch`; the real verified watchlist (`watchlist.verified.yaml`, 22 static rules in citation mode) + scheduled workflow with durable cached DB/snapshots exist, but there is no always-on daemon and rendered/JS pages still need manual periodic capture.
 - **"Why can't I return at a store?"** → Policies can differ online vs offline; COVER encodes only the online/merchant pages it verified (e.g. DMart says app/website returns not at stores). Not a general legal rule.
 - **"Why does the app show a deadline in the past?"** → COVER computes from the policy and shows overdue chips so you know the window closed; you can override with a user-confirmed date if the merchant extends.

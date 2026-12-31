@@ -299,6 +299,73 @@ def test_reminder_cli_schedule_run_sink(runner, tmp_path):
     assert "sent=2" in r.output  # catch-up of T-1 and DUE
 
 
+def test_reminder_cli_whatsapp_channel(runner, tmp_path, monkeypatch):
+    import requests
+
+    db = tmp_path / "cli.db"
+    invoke(runner, db, "init", "--pack", str(PACK))
+    payload_file = tmp_path / "purchase.json"
+    payload_file.write_text(json.dumps(HEADPHONE_PAYLOAD), encoding="utf-8")
+    assert invoke(runner, db, "purchase", "add", "--json", str(payload_file), "--as-of", "2026-12-15").exit_code == 0
+    assert "scheduled 6 reminders" in invoke(runner, db, "reminder", "schedule", "--now", "2026-12-15T00:00:00").output
+    calls = []
+
+    class FakeResp:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"messages": [{"id": "wamid.77"}]}
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        calls.append((url, headers, json, timeout))
+        return FakeResp()
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    r = invoke(
+        runner,
+        db,
+        "reminder",
+        "run",
+        "--now",
+        "2026-12-18T10:00:00",
+        "--whatsapp-token-env",
+        "COVER_WA_TOKEN",
+        "--whatsapp-phone-number-id",
+        "123456",
+        "--whatsapp-to",
+        "919876543210",
+        env={"COVER_WA_TOKEN": "EAAG-token"},
+    )
+    assert r.exit_code == 0, r.output
+    assert "claims=1 sent=1 failed=0" in r.output and "sink=whatsapp:to 919876543210" in r.output
+    assert calls and calls[0][0].endswith("/v20.0/123456/messages")
+    assert calls[0][1]["Authorization"] == "Bearer EAAG-token"
+    assert calls[0][2]["to"] == "919876543210" and "Sony WH-1000XM5" in calls[0][2]["text"]["body"]
+
+    # WhatsApp cannot be combined with Telegram
+    r2 = invoke(
+        runner,
+        db,
+        "reminder",
+        "run",
+        "--now",
+        "2026-12-20T10:00:00",
+        "--telegram-token-env",
+        "COVER_TG_TOKEN",
+        "--telegram-chat-id",
+        "555",
+        "--whatsapp-token-env",
+        "COVER_WA_TOKEN",
+        "--whatsapp-phone-number-id",
+        "123456",
+        "--whatsapp-to",
+        "919876543210",
+        env={"COVER_TG_TOKEN": "123:XYZ", "COVER_WA_TOKEN": "EAAG-token"},
+    )
+    assert r2.exit_code != 0 and "choose one delivery channel" in r2.output
+
+
 def test_reminder_cli_telegram_channel(runner, tmp_path, monkeypatch):
     import requests
 

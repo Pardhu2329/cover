@@ -244,6 +244,85 @@ class TelegramSender:
         return f"telegram:{self.chat_id}:{message_id}"
 
 
+class WhatsAppSender:
+    """WhatsApp Cloud API channel (Meta Graph API) with injected-post test seam.
+
+    Uses the official WhatsApp Business Cloud API text message endpoint:
+    ``POST https://graph.facebook.com/{version}/{phone_number_id}/messages`` with
+    ``Authorization: Bearer <access_token>``. Access token comes from an env var at
+    the CLI layer, is never logged, and error messages never include it. WhatsApp
+    text messages must be within a 24-hour customer service window unless a
+    pre-approved template is used; this sender sends plain text (the reminder text
+    includes the Idempotency-Key line). WhatsApp has no idempotency key, so a retry
+    in the documented crash window can produce a duplicate message.
+    """
+
+    def __init__(
+        self,
+        access_token: str,
+        phone_number_id: str,
+        to: str,
+        *,
+        timeout: int = 15,
+        post: Any = None,
+        api_base: str = "https://graph.facebook.com",
+        api_version: str = "v20.0",
+    ) -> None:
+        if not access_token:
+            raise ValueError("whatsapp access token is required")
+        if not str(phone_number_id).strip():
+            raise ValueError("whatsapp phone number id is required")
+        if not str(to).strip():
+            raise ValueError("whatsapp recipient phone number is required")
+        self.access_token = access_token
+        self.phone_number_id = str(phone_number_id).strip()
+        self.to = str(to).strip()
+        self.timeout = timeout
+        self.api_base = api_base.rstrip("/")
+        self.api_version = api_version.strip("/")
+        self._post = post
+
+    def __call__(self, payload: dict[str, Any]) -> str:
+        text = f"{payload['subject']}\n\n{payload['body']}"
+        if len(text) > 4096:
+            text = text[:4090] + "\n..."
+        post = self._post
+        if post is None:
+            import requests
+
+            post = requests.post
+        url = f"{self.api_base}/{self.api_version}/{self.phone_number_id}/messages"
+        body = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": self.to,
+            "type": "text",
+            "text": {"body": text, "preview_url": False},
+        }
+        try:
+            resp = post(
+                url,
+                headers={"Authorization": f"Bearer {self.access_token}", "Content-Type": "application/json"},
+                json=body,
+                timeout=self.timeout,
+            )
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"whatsapp request failed: {type(exc).__name__}") from exc
+        if getattr(resp, "status_code", 0) != 200:
+            raise RuntimeError(f"whatsapp send failed: HTTP {getattr(resp, 'status_code', '?')}")
+        try:
+            data = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError("whatsapp returned invalid JSON") from exc
+        if not isinstance(data, dict):
+            raise RuntimeError("whatsapp API returned invalid response")
+        messages = data.get("messages")
+        if not isinstance(messages, list) or not messages:
+            raise RuntimeError("whatsapp API rejected the message")
+        message_id = (messages[0] or {}).get("id") if isinstance(messages[0], dict) else None
+        return f"whatsapp:{self.to}:{message_id}"
+
+
 def _ics_escape(text: Any) -> str:
     s = str(text or "")
     s = s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")

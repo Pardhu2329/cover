@@ -12,7 +12,7 @@
 
 | Milestone | Meaning | Required gates | Status today |
 |---|---|---|---|
-| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit + `docs/HUMAN_STEPS.md` exist, verified pack 34 rules / 27 tags / 12 verified merchants / 15 pending, schema v6 fulfilment, verified watchlist workflow, 162 tests) |
+| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit + `docs/HUMAN_STEPS.md` exist, verified pack 34 rules / 27 tags / 12 verified merchants / 15 pending, schema v6 fulfilment, verified watchlist workflow, 164 tests) |
 | **M2 — Public self-serve launch** | Users sign up themselves on a hosted or installable app, ingest their own receipts, receive automatic reminders | All gates A–E below | **Not ready** — Phase 4 items open |
 
 ### Launch gates for M2 (all must be green before public self-serve)
@@ -30,13 +30,13 @@
 
 ## 1. What is done today (one-screen recap)
 
-- **Reference implementation v0.1.0**, 162 tests / 20 modules, 5 self-asserting demos, `cover policy validate` OK (34 rules, 0 warnings), 22 archived evidence snapshots.
+- **Reference implementation v0.1.0**, 164 tests / 20 modules, 5 self-asserting demos, `cover policy validate` OK (34 rules, 0 warnings), 22 archived evidence snapshots.
 - **Verified public pack** (real snapshots/citations, verified_on 2026-12-30/31, TTL 30d, schema v6): Amazon.in (6 tags incl. explicit non-returnable), Flipkart (9 tags incl. explicit no-returns), BigBasket (2), Blinkit (4 complaint windows), Myntra (5 product-page descriptors incl. 30-day), Croma (1 product-page 7-day brand replacement tag + 48h damaged merchant-wide rule), Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date anchor), Vijay Sales (explicit `NON_RETURNABLE`), Nykaa (15-day return/exchange merchant-wide; caveats) = **34 rules (27 tags + 7 merchant-wide) across 12 verified merchants**; 15 Tier-2 merchants pending in the 27-app directory.
 - **Kernel:** versioned policies (incl. `product_policy_tag` + `fulfilment` dimensions), resolver with abstention/conflicts, immutable deadline versions/traces, overrides, bitemporal corrections, entitlements + eligibility matrix, claim packets, reminders outbox (crash-safe), ICS/SMTP/Telegram adapters (fake-tested), semantic policy monitor runner with citation-mode checks + real verified watchlist workflow, evaluation harness + gates, sandboxed PDF ingestion, deterministic parsers, catalogue/corrections, plan T&C draft parser.
 - **Web UI:** dashboard, review queue, deadline detail + override, policy library, audit, `/merchants` directory, `/requests`, dedicated wait pages (orange/red → green), added-merchant pop-up.
 - **Beta kit:** market brief, bilingual launch kit, shareable `docs/beta/index.html`, pilot/holdout kit, explainer, AI handover, rendered-capture helper, **`docs/HUMAN_STEPS.md`** human-only checklist.
 
-**Not done:** real receipts/pilot, claim impact, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, scheduled workflow enablement on GitHub, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**). **Docker build smoke done 2026-12-31** (image `cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200). **Live SMTP, Telegram and IMAP fetch verified 2026-12-31** (SMTP sent ledger T-3/T-1; Telegram T-3 delivered; IMAP fetched 5 non-invoice messages flagged `needs_review`).
+**Not done:** real receipts/pilot, claim impact, OCR/LLM/hosted auth/Postgres/sync/extension/serial/OS sandbox, Gmail OAuth, WhatsApp receipt-intake bot/live WhatsApp credentials, scheduled workflow enablement on GitHub, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**). **Docker build smoke done 2026-12-31** (image `cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200). **Live SMTP, Telegram and IMAP fetch verified 2026-12-31**; **WhatsApp Cloud API notification sender adapter built** (fake-tested; live needs Meta credentials).
 
 ---
 
@@ -69,7 +69,7 @@ Sizes are relative ("S" = hours, "M" = days, "L" = multiple days/weeks); no cale
 ### Stage 3 — Self-serve readiness (Phase 4, L; default deferred until Go reset Jan 1, 2027 or top-up — do after Stage 2/3 gates)
 1. **Hosted platform (P4-05):** auth + sessions, TLS termination, Postgres adapter behind `Store`/repository layer, object storage/files for documents, multi-user isolation, rate limits, CSRF/CSP, secrets, backups with restore test, deletion/export API for DPDP-style consent; move web off local-only stdlib server or put authenticated proxy in front.
 2. **Intake (P4-04/P4-03/P4-01):** WhatsApp/Telegram receipt submission (Meta Business API or bot), Gmail OAuth/forwarding address, sandboxed OCR for paper bills; all extraction confidence-flagged, wrong/unsure → review.
-3. **Notifications:** live SMTP + Telegram **verified 2026-12-31**; automatic outbox worker (cron/worker/queue), WhatsApp messages if promised, Telugu reminder templates/UI still open.
+3. **Notifications:** live SMTP + Telegram **verified 2026-12-31**; **WhatsApp Cloud API sender adapter implemented** (`WhatsAppSender`, CLI `--whatsapp-token-env`; fake-tested; live needs Meta Business/Cloud API credentials + 24h/template window); automatic outbox worker (cron/worker/queue), WhatsApp receipt-intake bot, Telugu reminder templates/UI still open.
 4. **Optional LLM fallback (P4-02):** strict JSON schema, no tools/side effects, prompt-injection defenses, deterministic cross-checks; never the source of policy/deadline or an unreviewed auto-accept.
 5. **UX/polish:** self-serve onboarding, Telugu UI labels, product-page screenshot tag helper, help/FAQ, privacy notice/consent screens, support contact, pricing/terms if charging.
 6. **Packaging (P3-10):** Docker build smoke DONE (`cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200, CLI tags/validate inside); remaining: image registry, compose deployment (app + Postgres + worker + reverse proxy + volumes), PyPI/private package if needed, release checklist.
@@ -174,7 +174,7 @@ python -m pytest tests/test_packaging.py -q
 - [ ] Telugu pilot completed; metrics + retrospective + `docs/PILOT_REPORT.md` (P3-06/P3-08/P3-14)
 - [ ] Claim-outcome study done or claim explicitly unmeasured (P3-09)
 ### Channels & intake
-- [x] Live SMTP + Telegram verified (P3-12/P4-04) 2026-12-31 (SMTP T-3/T-1 `sent`; Telegram T-3 delivered); live IMAP fetch verified 2026-12-31 (5 non-invoice messages flagged `needs_review`); WhatsApp if promised still open; bounce handling optional
+- [x] Live SMTP + Telegram verified (P3-12/P4-04) 2026-12-31 (SMTP T-3/T-1 `sent`; Telegram T-3 delivered); live IMAP fetch verified 2026-12-31 (5 non-invoice messages flagged `needs_review`); **WhatsApp notification adapter implemented (fake-tested; live needs Meta Business/Cloud API credentials/template window)**; bounce handling optional
 - [ ] Automatic reminder worker/cron in production
 - [ ] Self-serve receipt intake: WhatsApp/Telegram bot and/or OCR for paper bills; Gmail OAuth (P4-01/P4-03/P4-04)
 - [ ] Product-page screenshot → tag capture UX; Telugu UI labels/templates
