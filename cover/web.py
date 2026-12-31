@@ -8,7 +8,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import ssl
 from datetime import date
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -16,7 +18,10 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from .auth import SESSION_TTL_SECONDS, AuthError, AuthStore
 from .corrections import override_deadline
+from .paths import verified_pack_path
+from .policies import import_policy_pack
 from .merchants import (
     coverage_summary,
     get_request,
@@ -52,7 +57,16 @@ def _base_ctx(store: Store, active: str = "") -> dict[str, Any]:
         "nav_unseen_added": summary["unseen_added"],
         "added_notifications": unseen_added_requests(store),
         "active_nav": active,
+        "current_user": getattr(store, "_current_user", None),
     }
+
+
+def render_login(*, error: str | None = None, email: str = "", allow_registration: bool = True) -> str:
+    return _env.get_template("login.html").render(error=error, email=email, allow_registration=allow_registration)
+
+
+def render_register(*, error: str | None = None, email: str = "") -> str:
+    return _env.get_template("register.html").render(error=error, email=email)
 
 
 def render_dashboard(store: Store, *, as_of: Any = None) -> str:
@@ -243,12 +257,109 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def do_GET(self) -> None:  # noqa: N802
-        store = Store(self.server.db_path)  # type: ignore[attr-defined]
+    # -- hosted auth helpers (P4-05) ---------------------------------------
+    def _cookies(self) -> SimpleCookie:
+        c = SimpleCookie()
         try:
-            parsed = urlparse(self.path)
-            path = parsed.path.rstrip("/") or "/"
-            qs = parse_qs(parsed.query)
+            c.load(self.headers.get("Cookie", ""))
+        except Exception:  # noqa: BLE001
+            pass
+        return c
+
+    def _session_token(self) -> str | None:
+        c = self._cookies()
+        m = c.get("cover_session")
+        return m.value if m is not None and m.value else None
+
+    def _hosted_user(self) -> dict[str, Any] | None:
+        if not getattr(self.server, "hosted", False):
+            return None
+        token = self._session_token()
+        if not token:
+            return None
+        auth = AuthStore(self.server.auth_db)
+        try:
+            return auth.get_session(token)
+        finally:
+            auth.close()
+
+    def _cookie_header(self, token: str, *, clear: bool = False) -> str:
+        parts = [f"cover_session={'' if clear else token}", "Path=/", "HttpOnly", "SameSite=Lax"]
+        parts.append("Max-Age=0" if clear else f"Max-Age={SESSION_TTL_SECONDS}")
+        if getattr(self.server, "secure_cookies", False):
+            parts.append("Secure")
+        return "; ".join(parts)
+
+    def _redirect_with_cookie(self, location: str, token: str | None = None, *, clear: bool = False) -> None:
+        self.send_response(303)
+        self.send_header("Location", location)
+        if token is not None or clear:
+            self.send_header("Set-Cookie", self._cookie_header(token or "", clear=clear))
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _same_origin_ok(self) -> bool:
+        if not getattr(self.server, "hosted", False):
+            return True
+        origin = self.headers.get("Origin") or self.headers.get("Referer") or ""
+        if not origin:
+            return True  # non-browser clients; CSRF protection for browsers relies on Origin + SameSite cookie
+        host = (self.headers.get("Host") or "").strip().lower()
+        try:
+            return urlparse(origin).netloc.strip().lower() == host
+        except Exception:  # noqa: BLE001
+            return False
+
+    def _store_for_request(self) -> Store | None:
+        if not getattr(self.server, "hosted", False):
+            return Store(self.server.db_path)  # type: ignore[attr-defined]
+        user = self._hosted_user()
+        if not user:
+            return None
+        users_dir = Path(self.server.users_dir)
+        users_dir.mkdir(parents=True, exist_ok=True)
+        db_path = users_dir / f"{user['id']}.db"
+        s = Store(str(db_path))
+        if (s.scalar("SELECT COUNT(*) FROM policy_versions") or 0) == 0:
+            try:
+                import_policy_pack(s, str(verified_pack_path()), actor=f"hosted-init:{user['email']}")
+            except Exception:
+                s.close()
+                raise
+        s._current_user = {k: v for k, v in user.items() if k != "session_token_hash"}  # type: ignore[attr-defined]
+        return s
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/") or "/"
+        qs = parse_qs(parsed.query)
+        hosted = bool(getattr(self.server, "hosted", False))
+        if hosted:
+            if path == "/healthz":
+                return self._send_text("ok")
+            if path == "/logout":
+                token = self._session_token()
+                if token:
+                    auth = AuthStore(self.server.auth_db)
+                    try:
+                        auth.delete_session(token)
+                    finally:
+                        auth.close()
+                return self._redirect_with_cookie("/login", clear=True)
+            if path in ("/login", "/register"):
+                if self._hosted_user():
+                    return self._redirect("/")
+                if path == "/login":
+                    return self._send_html(render_login(allow_registration=bool(self.server.allow_registration)))
+                if not self.server.allow_registration:
+                    return self._send_text("registration is disabled on this server", 403)
+                return self._send_html(render_register())
+            if not self._hosted_user():
+                return self._redirect("/login")
+        store = self._store_for_request()
+        if store is None:
+            return self._redirect("/login")
+        try:
             if path == "/":
                 self._send_html(render_dashboard(store))
             elif path == "/reviews":
@@ -314,7 +425,47 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(min(length, 1_000_000)).decode("utf-8", errors="replace") if length else ""
         form = parse_qs(raw)
         path = urlparse(self.path).path.rstrip("/")
-        store = Store(self.server.db_path)  # type: ignore[attr-defined]
+        hosted = bool(getattr(self.server, "hosted", False))
+        if hosted:
+            if not self._same_origin_ok():
+                return self._send_text("cross-origin request rejected", 403)
+            auth = AuthStore(self.server.auth_db)
+            try:
+                if path == "/login":
+                    email = (form.get("email") or [""])[0]
+                    password = (form.get("password") or [""])[0]
+                    user = auth.authenticate(email, password)
+                    if not user:
+                        return self._send_html(
+                            render_login(error="Invalid email or password", email=email, allow_registration=bool(self.server.allow_registration)),
+                            401,
+                        )
+                    token = auth.create_session(user["id"])
+                    return self._redirect_with_cookie("/", token)
+                if path == "/register":
+                    if not self.server.allow_registration:
+                        return self._send_text("registration is disabled on this server", 403)
+                    email = (form.get("email") or [""])[0]
+                    password = (form.get("password") or [""])[0]
+                    confirm = (form.get("password_confirm") or [""])[0]
+                    if password != confirm:
+                        return self._send_html(render_register(error="Passwords do not match", email=email), 400)
+                    try:
+                        user = auth.create_user(email, password)
+                    except AuthError as exc:
+                        return self._send_html(render_register(error=str(exc), email=email), 400)
+                    token = auth.create_session(user["id"])
+                    return self._redirect_with_cookie("/", token)
+                if path == "/logout":
+                    auth.delete_session(self._session_token())
+                    return self._redirect_with_cookie("/login", clear=True)
+                if not self._hosted_user():
+                    return self._redirect("/login")
+            finally:
+                auth.close()
+        store = self._store_for_request()
+        if store is None:
+            return self._redirect("/login")
         try:
             if path == "/merchants/request":
                 name = (form.get("name") or [""])[0]
@@ -400,19 +551,106 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
 class CoverHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 64
 
-    def __init__(self, server_address: tuple[str, int], db_path: str, submissions_dir: str | None = None):
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        db_path: str | None,
+        submissions_dir: str | None = None,
+        *,
+        hosted: bool = False,
+        auth_db: str | None = None,
+        users_dir: str | None = None,
+        allow_registration: bool = True,
+        secure_cookies: bool = False,
+        tls_context: ssl.SSLContext | None = None,
+    ):
         self.db_path = db_path
         self.submissions_dir = submissions_dir or default_submissions_dir()
+        self.hosted = bool(hosted)
+        self.auth_db = auth_db or (str(Path(db_path).with_name("cover_auth.db")) if db_path else "cover_auth.db")
+        self.users_dir = users_dir or "cover_users"
+        self.allow_registration = bool(allow_registration)
+        self.tls_context = tls_context
+        self.secure_cookies = bool(secure_cookies or tls_context is not None)
         super().__init__(server_address, CoverRequestHandler)
 
+    def get_request(self):  # type: ignore[override]
+        sock, addr = super().get_request()
+        if self.tls_context is not None:
+            try:
+                sock = self.tls_context.wrap_socket(sock, server_side=True)
+            except Exception:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+                raise
+        return sock, addr
 
-def make_server(db_path: str, host: str = "127.0.0.1", port: int = 0, submissions_dir: str | None = None) -> CoverHTTPServer:
-    return CoverHTTPServer((host, port), db_path, submissions_dir=submissions_dir)
+
+def make_server(
+    db_path: str | None = None,
+    host: str = "127.0.0.1",
+    port: int = 0,
+    submissions_dir: str | None = None,
+    *,
+    hosted: bool = False,
+    auth_db: str | None = None,
+    users_dir: str | None = None,
+    allow_registration: bool = True,
+    secure_cookies: bool = False,
+    tls_cert: str | None = None,
+    tls_key: str | None = None,
+) -> CoverHTTPServer:
+    if not hosted and not db_path:
+        db_path = "cover.db"
+    tls_context: ssl.SSLContext | None = None
+    if tls_cert or tls_key:
+        if not tls_cert or not tls_key:
+            raise ValueError("both tls_cert and tls_key are required for TLS")
+        tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
+        tls_context.load_cert_chain(certfile=tls_cert, keyfile=tls_key)
+    return CoverHTTPServer(
+        (host, port),
+        db_path,
+        submissions_dir=submissions_dir,
+        hosted=hosted,
+        auth_db=auth_db,
+        users_dir=users_dir,
+        allow_registration=allow_registration,
+        secure_cookies=secure_cookies,
+        tls_context=tls_context,
+    )
 
 
-def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765) -> None:
-    srv = make_server(db_path, host, port)
+def serve(
+    db_path: str | None = None,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    *,
+    hosted: bool = False,
+    auth_db: str | None = None,
+    users_dir: str | None = None,
+    allow_registration: bool = True,
+    secure_cookies: bool = False,
+    tls_cert: str | None = None,
+    tls_key: str | None = None,
+) -> None:
+    srv = make_server(
+        db_path,
+        host,
+        port,
+        hosted=hosted,
+        auth_db=auth_db,
+        users_dir=users_dir,
+        allow_registration=allow_registration,
+        secure_cookies=secure_cookies,
+        tls_cert=tls_cert,
+        tls_key=tls_key,
+    )
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

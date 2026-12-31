@@ -431,6 +431,18 @@ Suite after session 28: **190 tests pass** across 27 test modules.
 
 ---
 
+## 2026-12-31 — Session 29: Phase 4 — P4-05 hosted multi-user auth, sessions, isolation, TLS
+
+| ID | Item | Evidence |
+|---|---|---|
+| Hosted multi-user mode (P4-05) | New `cover/auth.py` `AuthStore` (separate SQLite auth DB: users, sessions; PBKDF2-HMAC-SHA256 210k iterations per-user salt; hashed opaque session tokens sha256 + expiry; user CRUD/set_password invalidates sessions). `cover web --hosted` (`--auth-db`, `--users-dir`, `--no-registration`, `--tls-cert/--tls-key`, `--secure-cookies`) adds `/login` GET/POST, `/register` GET/POST (registration toggle), `/logout`, public `/healthz`; HttpOnly SameSite=Lax session cookie (Secure under TLS/reverse proxy); same-origin POST check (Origin/Referer); login/register templates; sign-out link with email when authenticated; each account gets isolated `<users_dir>/<user_id>.db` auto-initialized with verified 34-rule pack; all existing routes per-user store; local non-hosted mode unchanged. Optional TLS SSLContext TLSv1.2+ wrapping server socket via `CoverHTTPServer.get_request`. Admin CLI `cover auth create-user/list-users/delete-user [--delete-db]`. 3 tests: auth store/password/session expiry; live HTTP register/login, A/B isolation with AlicePrivateProduct not visible to Bob, duplicate/wrong-password/cross-origin/logout/health; registration-disabled/TLS cert validation/CLI flags + auth commands. **Storage is per-user SQLite, not shared Postgres adapter**; live TLS socket with real cert not exercised. | `cover/auth.py`, `cover/web.py`, `cover/templates/{login,register,base}.html`, `cover/cli.py`, `cover/paths.py`, `tests/test_hosted.py` (3 tests) |
+| Docs + sync | README, STATUS, TODO, EXPLAINER, DEPLOYMENT, AI_HANDOVER, HUMAN_STEPS, ROADMAP updated; test count **193** across **28 test modules**. | docs |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 193 tests pass, validate OK 34 versions 0 warnings, demos pass. | git log |
+
+Suite after session 29: **193 tests pass** across 28 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

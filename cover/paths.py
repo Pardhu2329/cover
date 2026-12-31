@@ -33,6 +33,11 @@ def default_pack_path() -> Path:
     return fixtures_root() / "policy_pack" / "core.yaml"
 
 
+def verified_pack_path() -> Path:
+    v = fixtures_root() / "policy_pack" / "verified_public.yaml"
+    return v if v.exists() else default_pack_path()
+
+
 def default_catalog_path() -> Path:
     return fixtures_root() / "catalog" / "products.yaml"
 

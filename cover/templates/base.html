@@ -363,6 +363,12 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         Audit trail
       </a>
+      {% if current_user %}
+      <a class="side-link" href="/logout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M21 4v16"/></svg>
+        Sign out ({{ current_user.email }})
+      </a>
+      {% endif %}
     </nav>
     <div class="sidebar-foot">
       <div><span class="dot ok"></span> Local-first · SQLite</div>

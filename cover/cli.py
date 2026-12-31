@@ -65,6 +65,7 @@ from .reminders import (
     schedule_reminders,
 )
 from .serial_lookup import verify_line_item_serial
+from .auth import AuthError, AuthStore
 from .store import Store
 from .util import pretty_json
 
@@ -1551,14 +1552,108 @@ def demo_cmd(which: str, out_dir: str) -> None:
 @cli.command("web")
 @click.option("--host", default="127.0.0.1", show_default=True)
 @click.option("--port", default=8765, type=int, show_default=True)
+@click.option("--hosted", is_flag=True, help="Multi-user hosted mode: login/register + per-user isolated SQLite DBs")
+@click.option("--auth-db", default=None, envvar="COVER_AUTH_DB", help="Auth DB path in hosted mode (default cover_auth.db)")
+@click.option("--users-dir", default=None, envvar="COVER_USERS_DIR", help="Per-user DB directory in hosted mode (default cover_users)")
+@click.option("--no-registration", is_flag=True, help="Disable self-registration in hosted mode")
+@click.option("--tls-cert", default=None, envvar="COVER_TLS_CERT", type=click.Path(exists=True, dir_okay=False), help="TLS certificate PEM for HTTPS")
+@click.option("--tls-key", default=None, envvar="COVER_TLS_KEY", type=click.Path(exists=True, dir_okay=False), help="TLS private key PEM for HTTPS")
+@click.option("--secure-cookies", is_flag=True, help="Set Secure cookie flag (when TLS terminates at a reverse proxy)")
 @click.pass_context
-def web_cmd(ctx: click.Context, host: str, port: int) -> None:
-    """Serve the minimal review/dashboard web UI (read + override actions)."""
+def web_cmd(ctx: click.Context, host: str, port: int, hosted: bool, auth_db: str | None, users_dir: str | None, no_registration: bool, tls_cert: str | None, tls_key: str | None, secure_cookies: bool) -> None:
+    """Serve the web UI (local single-user, or multi-user hosted mode with auth/TLS)."""
     from .web import serve
 
     db_path = os.path.abspath(ctx.obj["db"])
-    click.echo(f"COVER web UI on http://{host}:{port} (db: {db_path}) - Ctrl+C to stop")
-    serve(db_path, host=host, port=port)
+    scheme = "https" if (tls_cert and tls_key) else "http"
+    if hosted:
+        auth_path = os.path.abspath(auth_db) if auth_db else os.path.abspath("cover_auth.db")
+        udir = os.path.abspath(users_dir) if users_dir else os.path.abspath("cover_users")
+        click.echo(f"COVER hosted UI on {scheme}://{host}:{port} (auth db: {auth_path}; user DB dir: {udir}) - Ctrl+C to stop")
+        if not (tls_cert and tls_key) and not secure_cookies:
+            click.echo("NOTE: hosted mode is running plain HTTP. Put it behind a TLS reverse proxy (set --secure-cookies) or pass --tls-cert/--tls-key before exposing to untrusted networks.")
+        serve(
+            db_path,
+            host=host,
+            port=port,
+            hosted=True,
+            auth_db=auth_path,
+            users_dir=udir,
+            allow_registration=not no_registration,
+            secure_cookies=secure_cookies,
+            tls_cert=tls_cert,
+            tls_key=tls_key,
+        )
+    else:
+        click.echo(f"COVER web UI on {scheme}://{host}:{port} (db: {db_path}) - Ctrl+C to stop")
+        serve(db_path, host=host, port=port, tls_cert=tls_cert, tls_key=tls_key)
+
+
+@cli.group()
+def auth() -> None:
+    """Hosted-mode user administration (auth DB)."""
+
+
+@auth.command("create-user")
+@click.option("--email", required=True)
+@click.option("--password", default=None, help="Password (prompted hidden if omitted; min 8 chars)")
+@click.option("--auth-db", default="cover_auth.db", envvar="COVER_AUTH_DB")
+def auth_create_user(email: str, password: str | None, auth_db: str) -> None:
+    if password is None:
+        password = click.prompt("Password", hide_input=True, confirmation_prompt=True)
+    store = AuthStore(auth_db)
+    try:
+        user = store.create_user(email, password)
+    except AuthError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    store.close()
+    click.echo(f"created user {user['id']} {user['email']}")
+
+
+@auth.command("list-users")
+@click.option("--auth-db", default="cover_auth.db", envvar="COVER_AUTH_DB")
+def auth_list_users(auth_db: str) -> None:
+    store = AuthStore(auth_db)
+    rows = store.list_users()
+    store.close()
+    if not rows:
+        click.echo("no users")
+    for u in rows:
+        click.echo(f"{u['id']}  {u['email']}  created={u['created_at']}")
+
+
+@auth.command("delete-user")
+@click.argument("email")
+@click.option("--auth-db", default="cover_auth.db", envvar="COVER_AUTH_DB")
+@click.option("--delete-db", is_flag=True, help="Also delete the user's per-user SQLite DB/documents if --users-dir given")
+@click.option("--users-dir", default="cover_users", envvar="COVER_USERS_DIR")
+def auth_delete_user(email: str, auth_db: str, delete_db: bool, users_dir: str) -> None:
+    store = AuthStore(auth_db)
+    em = email.strip().lower()
+    row = next((u for u in store.list_users() if u["email"] == em), None)
+    if row is None:
+        store.close()
+        raise click.ClickException("user not found")
+    ok = store.delete_user(row["id"])
+    store.close()
+    if delete_db:
+        base = os.path.join(users_dir, f"{row['id']}.db")
+        for path in (base, base + "-wal", base + "-shm"):
+            try:
+                if os.path.exists(path):
+                    os.remove(path)
+            except OSError:
+                pass
+        docs = os.path.join(users_dir, "documents")
+        try:
+            import shutil
+
+            if os.path.isdir(users_dir) and not store.list_users():
+                shutil.rmtree(users_dir, ignore_errors=True)
+        except Exception:  # noqa: BLE001
+            pass
+    click.echo(f"deleted user {row['id']} {row['email']}" if ok else "user not found")
 
 
 def main() -> None:

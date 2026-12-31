@@ -94,7 +94,7 @@ Order of work:
 - **P4-08** Deep plan T&C understanding *(heuristic + optional validated LLM fallback implemented 2026-12-31; always draft; live provider credentials needed)* (strict schema, prompt-injection defenses, cross-checks)
 - **P4-03** Gmail API OAuth / forwarding-address ingestion *(installed-app OAuth loopback + read-only Gmail API client + `cover gmail-auth`/`cover ingest-gmail` implemented 2026-12-31; live OAuth needs Google Cloud client ID/secret; forwarding-address ingestion not built)*
 - **P4-04** WhatsApp notification channel + live Telegram Bot API smoke test *(Telegram live-verified 2026-12-31; WhatsApp Cloud API notification adapter `WhatsAppSender` built + fake-tested 2026-12-31; live WhatsApp needs Meta credentials; receipt-intake bot not built)*
-- **P4-05** Hosted multi-user mode (Postgres, auth); SQLite stays local-first
+- **P4-05** Hosted multi-user mode (Postgres, auth, TLS) — SQLite stays local-first *(2026-12-31: `cover web --hosted` auth/PBKDF2 sessions/per-user isolated SQLite DBs/TLS `--tls-cert/--tls-key`/same-origin check/admin `cover auth` CLI implemented; shared Postgres adapter not built)*
 - **P4-06** Multi-device sync (`Q9`): append-only events, deterministic recompute, single-sender lease
 - **P4-07** Manufacturer serial/IMEI lookup adapters (best-effort) *(offline Luhn/format validation + generic HTTP lookup adapter implemented 2026-12-31; live provider credentials needed)*
 - **P4-08** Deep plan T&C understanding / LLM extraction *(heuristic draft parser with mandatory human confirmation implemented; unclear documents are refused, not guessed)*

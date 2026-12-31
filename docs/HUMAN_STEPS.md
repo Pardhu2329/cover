@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 190 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 193 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -166,7 +166,11 @@ Check review queue/deadlines; ensure no duplicate docs. Never paste tokens/passw
 **Decision 2026-12-31: you chose Option A** — continue operator-assisted local beta until pilot results are in; no hosted build now. Phase 4 work remains deferred until you say go / Go allowance resets (**Jan 1, 2027**).
 Public self-serve hosting (auth, Postgres, TLS, multi-user data isolation, DPDP consent/export/delete) is **not built**; per `docs/DEPLOYMENT.md` it is Stage 3 and was deferred until the OpenCode Go monthly allowance resets (**Jan 1, 2027**) or a top-up. When you're ready, tell the AI which option you choose:
 - **Option A (cheapest, recommended first):** continue operator-assisted local beta until pilot results are in; no hosting account needed.
-- **Option B (private self-host):** run COVER on your own PC/VPS behind auth/TLS for yourself/friends. Needs: VPS/domain (optional), auth setup, and implementing P4-05 basics. (Current web UI has no auth — never expose it publicly.)
+- **Option B (private self-host, hosted mode implemented):** run COVER on your PC/VPS with auth per-user accounts and isolated DBs:
+  ```bat
+  cover --db unused.db web --hosted --host 127.0.0.1 --port 8765 --auth-db cover_auth.db --users-dir cover_users
+  ```
+  Open `http://127.0.0.1:8765` → create account → per-user DB auto-initialized with 34 verified rules. Put behind TLS reverse proxy (`--secure-cookies`) or pass `--tls-cert cert.pem --tls-key key.pem`; disable signup with `--no-registration` and create users via `cover auth create-user --email ...`. Shared Postgres is not built (per-user SQLite storage); back up auth DB + users dir. Never expose local non-hosted mode.
 - **Option C (public hosted):** needs you to decide/provide a hosting provider/domain + accounts (e.g. Render/Railway/Fly.io/Hetzner/VPS + managed Postgres/object storage + auth provider), then AI implements P4-05 (`DATABASE_URL`, auth, migration, workers, DPDP consent/export/delete) per `docs/DEPLOYMENT.md` §3 Mode C and §7. Rough sequence: decide hosting/budget → create accounts/domain → set secrets in provider dashboard (never git) → AI builds/deploys → staging smoke tests → pilot users → public.
 - **WhatsApp notification channel (P4-04):** adapter implemented — requires Meta Business account + WhatsApp Business Cloud API phone number/access token approval for live send; tell the AI if you want to configure live credentials. Receipt-intake bot not built.
 - **OCR for paper bills (P4-01)** and **LLM fallback (P4-02)** are optional after real pilot shows the need; they require model packages/API keys and privacy review.
@@ -193,4 +197,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **190 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **193 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
