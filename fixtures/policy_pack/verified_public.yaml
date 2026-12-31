@@ -26,7 +26,9 @@
 #   Flipkart  : flipkart_replacement_7, flipkart_replacement_10,
 #               flipkart_refund_replacement_10, flipkart_exchange_10,
 #               flipkart_refund_2, flipkart_refund_7, flipkart_refund_replacement_7,
-#               flipkart_service_centre_7
+#               flipkart_service_centre_7, flipkart_no_returns (observed product-page
+#               descriptor "No returns" -> NON_RETURNABLE; no replacement/damage
+#               remedy asserted)
 #   BigBasket : bigbasket_appliance_7d, bigbasket_electronics_7d
 #   Blinkit   : blinkit_consumable_3d, blinkit_general_1d, blinkit_freebie_missing_3d,
 #               blinkit_wrong_order_1d  (these are complaint/raise-issue windows, not
@@ -296,6 +298,27 @@ policies:
         citation: "7 Days Service Center Replacement/Repair only Brand assistance for device related issues is subject to brand warranty guidelines and service policies."
         snapshot_path: ../policy_snapshots/verified/flipkart_returns_policy.html
         verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # Product-page descriptor verified from a live Flipkart product page (2026-12-31):
+  # the product page shows "No returns" (observed on non-returnable categories such as
+  # innerwear/sanitiser/grocery samples). Flipkart's Returns Policy says the product
+  # page policy prevails. Explicit non-returnable -> NON_RETURNABLE (no due date or
+  # reminder). Only "No returns" is asserted; any replacement/damaged-item remedy is
+  # NOT asserted by this tag (verify with Flipkart support).
+  - key: flipkart:tag_flipkart_no_returns
+    merchant: flipkart
+    product_policy_tag: flipkart_no_returns
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-31"
+        return_type: none
+        start_anchor: delivery_date
+        source_url: "https://www.flipkart.com/xyxx-men-underwear-uno-intellisoft-micro-modal-brief/p/itma9bf324f46239"
+        citation: "No returns"
+        snapshot_path: ../policy_snapshots/verified/flipkart_product_no_returns.html
+        verified_on: "2026-12-31"
         ttl_days: 30
 
   # ------------------------------------------------------------------ BigBasket

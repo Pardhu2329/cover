@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (32 verified rules / 26 tags / 11 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 160 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (33 verified rules / 27 tags / 11 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 161 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -38,7 +38,7 @@ Open `http://127.0.0.1:8765` (leave it running). **Do not expose port 8765 to th
 1. Get consent (message: "I agree COVER stores my invoice details locally for deadline reminders; I can ask to delete them anytime. No OTPs/passwords/card numbers.").
 2. Ask for:
    - invoice PDF / email / clear screenshot (black out name/address/phone if they want),
-   - **product-page screenshot showing the return policy line** (e.g. "7 days replacement only", Myntra "Easy 7 days returns and exchanges", Croma "7 Days Brand Replacement"),
+   - **product-page screenshot showing the return policy line** (e.g. "7 days replacement only", Myntra "Easy 7 days returns and exchanges", Croma "7 Days Brand Replacement", Flipkart "No returns"),
    - product name, category (optional), price, order date, delivery date, invoice date (DMart Ready).
 3. Create `order.json` (example):
    ```json
@@ -52,7 +52,7 @@ Open `http://127.0.0.1:8765` (leave it running). **Do not expose port 8765 to th
      ]
    }
    ```
-   For DMart Ready add `"invoice_date": "2026-12-21"` inside the order (or top level). Optional `"fulfilment": "amazon_fulfilled"` / `"seller_fulfilled"` / `"flipkart_fulfilled"` (Amazon/Flipkart replacement eligibility). Valid tags: `cover tags --merchant amazon_in|flipkart|bigbasket|blinkit|myntra|croma`; merchant-wide rules need no tag (Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged). For Croma, if the product page says "7 Days Brand Replacement", set `--tag croma_brand_replacement_7`; otherwise the 48h damaged rule applies flagged `NEEDS_CONFIRMATION`. For Amazon non-returnable items set `--tag amazon_non_returnable` (shows NON_RETURNABLE, no due date/reminder).
+   For DMart Ready add `"invoice_date": "2026-12-21"` inside the order (or top level). Optional `"fulfilment": "amazon_fulfilled"` / `"seller_fulfilled"` / `"flipkart_fulfilled"` (Amazon/Flipkart replacement eligibility). Valid tags: `cover tags --merchant amazon_in|flipkart|bigbasket|blinkit|myntra|croma`; merchant-wide rules need no tag (Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged). For Croma, if the product page says "7 Days Brand Replacement", set `--tag croma_brand_replacement_7`; otherwise the 48h damaged rule applies flagged `NEEDS_CONFIRMATION`. For Amazon non-returnable items set `--tag amazon_non_returnable` (shows NON_RETURNABLE, no due date/reminder). For Flipkart products whose page says "No returns" set `--tag flipkart_no_returns` (shows NON_RETURNABLE; replacement/damaged remedies are not asserted).
    ```bat
    cover --db telugu_beta.db purchase add --json order.json --as-of 2026-12-31
    cover --db telugu_beta.db deadline list
@@ -87,7 +87,7 @@ We added `fixtures/policy_pack/watchlist.verified.yaml` (22 citations across Ama
   cover --db policy-watch.db policy events --pending
   ```
   Schedule it with Windows Task Scheduler (daily) if not using GitHub Actions.
-- Rendered/JS pages (Pai International, Reliance Digital, DMart Ready, Croma, Myntra product pages) are not watched by this static workflow; refresh them with `python scripts/capture_policy_dom.py ...` before TTL expiry (next due **2027-01-29/30**).
+- Rendered/JS pages (Pai International, Reliance Digital, DMart Ready, Croma, Myntra product pages, Flipkart product-page descriptors like "No returns") are not watched by this static workflow; refresh them with `python scripts/capture_policy_dom.py ...` before TTL expiry (next due **2027-01-29/30**).
 
 ## 5. Docker build smoke + PyPI (P3-10) — optional release packaging
 Docker Desktop's daemon was **not running** on this machine, so Docker image build could not be tested. To do it:
@@ -155,7 +155,7 @@ Some sites block scripted/headless capture (AJIO, Meesho, Nykaa, parts of Tata C
 2. `Ctrl+S` → **Webpage, Complete** (or HTML only) → save to `P:\projects\cover\verification\snapshots\<name>.html` (or send it to the AI session).
 3. Also open one or two **product pages** for each category and save screenshots/DOM if they show return wording (e.g. "7 days return", "Non-returnable"). Tell the AI the URL + exact visible wording.
 4. AI will redact keys, update manifest, write the rule with verbatim citation + tests, or document it as pending if no explicit policy/anchor exists. Do not bypass logins/captchas.
-- Also useful: **Flipkart product-page "Non-Returnable" wording sample** (to add a Flipkart non-returnable tag similar to Amazon's done one) and **JioMart product-page return label** (policy rendered snapshot already archived; needs product-page tag/anchor mapping).
+- Also useful: **JioMart product-page return label** (policy rendered snapshot already archived; needs product-page tag/anchor mapping) and quick-commerce policy pages (Zepto / Swiggy Instamart / Flipkart Minutes / Tata Cliq product pages) if you can open them normally. (Amazon non-returnable and Flipkart "No returns" product-page tags are already encoded.)
 
 ## 9. Calendar reminders (put these on your phone)
 - **2027-01-01** — OpenCode Go monthly allowance resets; if you want Phase 4 hosted/OCR/WhatsApp work, start it then.
@@ -169,4 +169,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **160 passed**; `OK: 32 versions across 32 policies (0 warning(s))`; all 5 demos pass.
+Expected: **161 passed**; `OK: 33 versions across 33 policies (0 warning(s))`; all 5 demos pass.

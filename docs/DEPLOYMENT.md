@@ -12,7 +12,7 @@
 
 | Milestone | Meaning | Required gates | Status today |
 |---|---|---|---|
-| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit + `docs/HUMAN_STEPS.md` exist, verified pack 32 rules / 26 tags / 11 verified merchants / 16 pending, schema v6 fulfilment, verified watchlist workflow, 160 tests) |
+| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit + `docs/HUMAN_STEPS.md` exist, verified pack 33 rules / 27 tags / 11 verified merchants / 16 pending, schema v6 fulfilment, verified watchlist workflow, 161 tests) |
 | **M2 — Public self-serve launch** | Users sign up themselves on a hosted or installable app, ingest their own receipts, receive automatic reminders | All gates A–E below | **Not ready** — Phase 4 items open |
 
 ### Launch gates for M2 (all must be green before public self-serve)
@@ -30,13 +30,13 @@
 
 ## 1. What is done today (one-screen recap)
 
-- **Reference implementation v0.1.0**, 160 tests / 20 modules, 5 self-asserting demos, `cover policy validate` OK (32 rules, 0 warnings), 20 archived evidence snapshots.
-- **Verified public pack** (real snapshots/citations, verified_on 2026-12-30/31, TTL 30d, schema v6): Amazon.in (6 tags incl. explicit non-returnable), Flipkart (8 tags), BigBasket (2), Blinkit (4 complaint windows), Myntra (5 product-page descriptors incl. 30-day), Croma (1 product-page 7-day brand replacement tag + 48h damaged merchant-wide rule), Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date anchor), Vijay Sales (explicit `NON_RETURNABLE`) = **32 rules (26 tags + 6 merchant-wide) across 11 verified merchants**; 16 Tier-2 merchants pending in the 27-app directory.
+- **Reference implementation v0.1.0**, 161 tests / 20 modules, 5 self-asserting demos, `cover policy validate` OK (33 rules, 0 warnings), 21 archived evidence snapshots.
+- **Verified public pack** (real snapshots/citations, verified_on 2026-12-30/31, TTL 30d, schema v6): Amazon.in (6 tags incl. explicit non-returnable), Flipkart (9 tags incl. explicit no-returns), BigBasket (2), Blinkit (4 complaint windows), Myntra (5 product-page descriptors incl. 30-day), Croma (1 product-page 7-day brand replacement tag + 48h damaged merchant-wide rule), Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date anchor), Vijay Sales (explicit `NON_RETURNABLE`) = **33 rules (27 tags + 6 merchant-wide) across 11 verified merchants**; 16 Tier-2 merchants pending in the 27-app directory.
 - **Kernel:** versioned policies (incl. `product_policy_tag` + `fulfilment` dimensions), resolver with abstention/conflicts, immutable deadline versions/traces, overrides, bitemporal corrections, entitlements + eligibility matrix, claim packets, reminders outbox (crash-safe), ICS/SMTP/Telegram adapters (fake-tested), semantic policy monitor runner with citation-mode checks + real verified watchlist workflow, evaluation harness + gates, sandboxed PDF ingestion, deterministic parsers, catalogue/corrections, plan T&C draft parser.
 - **Web UI:** dashboard, review queue, deadline detail + override, policy library, audit, `/merchants` directory, `/requests`, dedicated wait pages (orange/red → green), added-merchant pop-up.
 - **Beta kit:** market brief, bilingual launch kit, shareable `docs/beta/index.html`, pilot/holdout kit, explainer, AI handover, rendered-capture helper, **`docs/HUMAN_STEPS.md`** human-only checklist.
 
-**Not done:** real receipts/pilot, claim impact, live channels, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, Docker build smoke, scheduled workflow enablement on GitHub, Flipkart non-returnable wording not observed, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**).
+**Not done:** real receipts/pilot, claim impact, live channels, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, Docker build smoke, scheduled workflow enablement on GitHub, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**).
 
 ---
 
@@ -51,7 +51,7 @@ Sizes are relative ("S" = hours, "M" = days, "L" = multiple days/weeks); no cale
 
 ### Stage 1 — Evidence & coverage completion (AI-executable, S; see AI_HANDOVER §7)
 1. **Croma product-page tag — DONE (2026-12-31):** `croma_brand_replacement_7` ("7 Days Brand Replacement") captured & encoded; policy-page 7-day table still has no stated start event (untagged Croma falls back to 48h damaged rule flagged `NEEDS_CONFIRMATION`).
-2. **Non-returnable marketplace tags — Amazon DONE (2026-12-31):** `amazon_non_returnable` from existing returns-policy quote → `NON_RETURNABLE`; Flipkart product-page Non-Returnable wording still needs an observed sample.
+2. **Non-returnable marketplace tags — DONE (2026-12-31):** Amazon `amazon_non_returnable` (verbatim returns-policy quote) and Flipkart `flipkart_no_returns` (observed product-page descriptor "No returns") both encoded → `NON_RETURNABLE`; damaged/defective/replacement remedy paths remain documented caveats.
 3. **Myntra extra descriptors — expanded (2026-12-31):** `myntra_return_30` ("Easy 30 days returns and exchanges", watch straps) encoded; sample remaining categories and encode only observed wording.
 4. **JioMart category annexure mapping** (rendered snapshot captured 2026-12-31, no clear anchor yet; sample product-page tags) + **Tata Cliq** product-page tag vocabulary; **Swiggy Instamart / Flipkart Minutes / Zepto** official policy capture; brand stores as feasible.
 5. **Seller/fulfilment dimension — DONE (2026-12-31):** schema v6 + parser labels + purchase JSON + `cover product set-fulfilment` + tests; no verified rule uses it yet (add only with verbatim quotes). **Product-page tag capture UX** support (operator manual today).
@@ -167,7 +167,7 @@ python -m pytest tests/test_packaging.py -q
 ### Evidence & policy
 - [ ] Tier-1 pack fresh (TTL < 30d, re-verified); verified watchlist workflow enabled and producing review events with durable DB/retention (P2-12)
 - [ ] Tier-2 coverage for top Telugu-shopper apps or documented pending; product-page descriptors (Myntra 5 tags, Croma 7-day tag, JioMart/Tata Cliq remaining) + merchant-wide rules (AI_HANDOVER §7)
-- [ ] Schema v6 seller/fulfilment dimension DONE; Amazon `amazon_non_returnable` DONE; Flipkart non-returnable wording observed/encoded or explicitly pending
+- [ ] Schema v6 seller/fulfilment dimension DONE; Amazon `amazon_non_returnable` and Flipkart `flipkart_no_returns` product-page tags DONE
 - [ ] Snapshot/citation/hash/TTL rules enforced in CI (`cover policy validate`)
 ### Validation
 - [ ] Real holdout corpus (consented, anonymised) evaluated; gates/calibration usable or review-only (P2-11/P2-14)
@@ -224,7 +224,7 @@ If any is false: launch only the operator-assisted beta on a local verified DB, 
 5. **Provide credentials when ready** for live SMTP/Telegram/IMAP smoke tests (env vars; never paste into chat/repo) and optionally run Docker smoke / PyPI publish.
 6. **Decide when to start Phase 4** — default after Go resets (Jan 1, 2027) or top-up; then follow Stage 3 order.
 
-**AI-only next steps** (see `docs/AI_HANDOVER.md` §7/§9): remaining Myntra descriptors + Flipkart non-returnable wording observation, JioMart/Tata Cliq/quick-commerce mapping from archived/captured pages, TTL refresh before 2027-01-29/30, CI Docker smoke if daemon available. Commit each verified step.
+**AI-only next steps** (see `docs/AI_HANDOVER.md` §7/§9): remaining Myntra descriptors, JioMart/Tata Cliq/quick-commerce mapping from archived/captured pages, TTL refresh before 2027-01-29/30, CI Docker smoke if daemon available. Commit each verified step.
 
 ---
 

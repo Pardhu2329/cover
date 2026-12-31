@@ -270,6 +270,18 @@ Suite after session 15: **160 tests pass** across 20 test modules. Bundled data 
 
 ---
 
+## 2026-12-31 — Session 16: Flipkart "No returns" product-page tag
+
+| ID | Item | Evidence |
+|---|---|---|
+| Flipkart no-returns tag | Headless-Chrome product-page probe found Flipkart's visible policy line **"No returns"** on non-returnable product samples (XYXX men brief, Dettol hand sanitizer, dry-fruits grocery); books sample showed "7 Days Replacement". Archived rendered snapshot `verification/snapshots/flipkart_product_no_returns_rendered.html` (1,021,476 bytes, SHA-256 `3d7bc3501d2ccab8…`, 381 text lines / 2 keyword lines; XYXX product URL) + `.txt`; verified-pack copy `fixtures/policy_snapshots/verified/flipkart_product_no_returns.html`; manifest now **21 snapshots**; `scripts/fetch_policy_evidence.py` RENDERED updated. Encoded **`flipkart:tag_flipkart_no_returns`** (`product_policy_tag: flipkart_no_returns`, `precedence: 95`, `return_type: none`, no days, citation *"No returns"*, `verified_on: 2026-12-31`, TTL 30d) → versioned `NON_RETURNABLE` (no due date/reminder/review). Caveat documented: only the visible "No returns" descriptor is asserted; replacement/damaged/defective/wrong-item remedies are **not** asserted. Flipkart now 9 tags; pack **33 rules = 27 product-page tags + 6 merchant-wide rules**, validate OK 0 warnings; 11 verified / 16 pending unchanged. | `fixtures/policy_pack/verified_public.yaml`, `fixtures/policy_snapshots/verified/flipkart_product_no_returns.html`, `verification/snapshots/`, `scripts/fetch_policy_evidence.py` |
+| Validator + tests | `validate_policy_pack` accepts short explicit non-returnable descriptors (≥8 chars, e.g. "No returns") without the short-citation warning — documented in `docs/POLICY_PACKS.md`. Added `test_flipkart_no_returns_tag_resolves_non_returnable` in `tests/test_verified_pack.py` (now 15 tests); updated counts in `tests/test_merchants.py` (flipkart 9) and `tests/test_fulfilment.py` (verified pack import 33 versions). Suite **161 tests across 20 modules**. Docs (README, STATUS, TODO, BETA_PLAN, BETA_TELUGU_LAUNCH, MARKET_TELUGU, POLICY_VERIFICATION, POLICY_PACKS, EXPLAINER, DEPLOYMENT, AI_HANDOVER, HUMAN_STEPS, beta page) updated to 33 rules / 27 tags / 21 snapshots / 161 tests; bundled data re-synced. | `cover/policies.py`, `tests/test_verified_pack.py`, `tests/test_merchants.py`, `tests/test_fulfilment.py`, docs, `cover/_data/fixtures` |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`, fast-forward over `0ba21da`; tag `v0.1.0` remains at `e7c0be7`). DoD: 161 tests pass, `cover policy validate` OK 33 versions 0 warnings, demos pass, packaging test passes, clean tree. | git log, test/validate output |
+
+Suite after session 16: **161 tests pass** across 20 test modules. Bundled data re-synced.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

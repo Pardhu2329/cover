@@ -161,8 +161,22 @@ RENDERED = [
         "slug": "myntra_product_watchstrap_return30_rendered",
         "url": "https://www.myntra.com/watch-straps/wamd/wamd-butterfly-watch-straps/48601904/buy",
         "merchant": "myntra",
-        "label": "Myntra product page — 30-day returns/exchanges descriptor (sample: WAMD butterfly watch straps)",
+        "label": "Myntra product page - 30-day returns/exchanges descriptor (sample: WAMD butterfly watch straps)",
         "file": "myntra_product_watchstrap_return30_rendered.html",
+    },
+    {
+        "slug": "jiomart_cancellation_return_rendered",
+        "url": "https://www.jiomart.com/page/cancellation-return-refund-policy",
+        "merchant": "jiomart",
+        "label": "JioMart Cancellation, Return & Refund Policy (browser-rendered DOM)",
+        "file": "jiomart_cancellation_return_rendered.html",
+    },
+    {
+        "slug": "flipkart_product_no_returns_rendered",
+        "url": "https://www.flipkart.com/xyxx-men-underwear-uno-intellisoft-micro-modal-brief/p/itma9bf324f46239",
+        "merchant": "flipkart",
+        "label": "Flipkart product page - 'No returns' non-returnable descriptor (sample: XYXX men brief)",
+        "file": "flipkart_product_no_returns_rendered.html",
     },
     {
         "slug": "jiomart_cancellation_return_rendered",

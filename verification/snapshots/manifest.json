@@ -293,7 +293,22 @@
       "note": "Browser-rendered DOM (headless Chrome/Playwright); scripted requests fetch may return a JS shell or be blocked. Evidence only — quote verbatim from this snapshot. Secrets embedded in the page are redacted. Redacted embedded page secrets: {'GOOGLE_API_KEY': 1}.",
       "rendered_html": "verification/snapshots/jiomart_cancellation_return_rendered.html",
       "text": "verification/snapshots/jiomart_cancellation_return_rendered.txt"
+    },
+    {
+      "slug": "flipkart_product_no_returns_rendered",
+      "url": "https://www.flipkart.com/xyxx-men-underwear-uno-intellisoft-micro-modal-brief/p/itma9bf324f46239",
+      "merchant": "flipkart",
+      "label": "Flipkart product page - 'No returns' non-returnable descriptor (sample: XYXX men brief)",
+      "http_status": 200,
+      "bytes": 1021476,
+      "sha256": "3d7bc3501d2ccab86fcfa6c1dada4a1e2fa11c7c73045b3a024db1ee2dcff013",
+      "title": "XYXX Men Underwear Uno Intellisoft Micro Modal Brief - Buy XYXX Men Underwear Uno Intellisoft Micro Modal Brief Online at Best Prices in India | Flipkart.com",
+      "text_lines": 381,
+      "keyword_lines": 2,
+      "note": "Browser-rendered DOM (headless Chrome/Playwright); scripted requests fetch may return a JS shell or be blocked. Evidence only — quote verbatim from this snapshot. Secrets embedded in the page are redacted.",
+      "rendered_html": "verification/snapshots/flipkart_product_no_returns_rendered.html",
+      "text": "verification/snapshots/flipkart_product_no_returns_rendered.txt"
     }
   ],
-  "fetched_at": "2026-12-31T09:28:36+00:00"
+  "fetched_at": "2026-12-31T09:51:01+00:00"
 }

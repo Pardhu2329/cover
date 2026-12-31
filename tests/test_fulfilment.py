@@ -209,5 +209,5 @@ def test_ingestion_stores_fulfilment_and_cli_sets_it(tmp_path):
     assert "fulfilment: seller_fulfilled" in r.output and "2027-01-12" in r.output and "shopx:seller_fulfilled@v1" in r.output
     # Verified pack still imports cleanly alongside custom rules (schema v6 compatibility).
     s = Store(":memory:")
-    assert len(import_policy_pack(s, str(FIXTURES / "policy_pack" / "verified_public.yaml"))) == 32
+    assert len(import_policy_pack(s, str(FIXTURES / "policy_pack" / "verified_public.yaml"))) == 33
     s.close()

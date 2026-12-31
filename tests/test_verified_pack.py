@@ -27,7 +27,7 @@ VERIFIED = FIXTURES / "policy_pack" / "verified_public.yaml"
 def vstore():
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 32
+    assert len(rows) == 33
     yield s
     s.close()
 
@@ -42,18 +42,18 @@ def add_order(store, *, tag=None, merchant="amazon_in", ordered="2027-01-05", de
 
 def test_verified_pack_validates_cleanly():
     r = validate_policy_pack(str(VERIFIED))
-    assert r["ok"] is True and r["policies"] == 32 and r["versions"] == 32
+    assert r["ok"] is True and r["policies"] == 33 and r["versions"] == 33
     assert r["errors"] == [] and r["warnings"] == []
-    # imported policy versions carry archived snapshot hashes; 26 are product-page tagged
-    # rules (including 5 Myntra descriptor tags, Amazon non-returnable, Croma brand
-    # replacement) and 6 are merchant-wide rules (Pai International, Reliance Digital,
-    # Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged) with tag '*'.
+    # imported policy versions carry archived snapshot hashes; 27 are product-page tagged
+    # rules (including 5 Myntra descriptor tags, Amazon non-returnable, Flipkart no
+    # returns, Croma brand replacement) and 6 are merchant-wide rules (Pai International,
+    # Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged) with tag '*'.
     s = Store(":memory:")
     rows = import_policy_pack(s, str(VERIFIED))
-    assert len(rows) == 32
+    assert len(rows) == 33
     tagged = [r for r in rows if r["product_policy_tag"] != "*"]
     generic = [r for r in rows if r["product_policy_tag"] == "*"]
-    assert len(tagged) == 26 and len(generic) == 6
+    assert len(tagged) == 27 and len(generic) == 6
     myntra_tags = {r["product_policy_tag"]: (r["return_days"], r["return_type"]) for r in tagged if r["merchant"] == "myntra"}
     assert myntra_tags == {
         "myntra_return_7": (7, "refund"),
@@ -66,6 +66,8 @@ def test_verified_pack_validates_cleanly():
     assert amazon_nr["return_type"] == "none" and amazon_nr["return_days"] is None
     croma_tag = [r for r in tagged if r["product_policy_tag"] == "croma_brand_replacement_7"][0]
     assert croma_tag["return_days"] == 7 and croma_tag["return_type"] == "replacement_only"
+    flipkart_nr = [r for r in tagged if r["product_policy_tag"] == "flipkart_no_returns"][0]
+    assert flipkart_nr["return_type"] == "none" and flipkart_nr["return_days"] is None
     assert {r["merchant"] for r in generic} == {
         "paiinternational",
         "reliancedigital",
@@ -321,6 +323,29 @@ def test_amazon_non_returnable_tag_resolves_non_returnable(vstore):
     assert "NON_RETURNABLE" in render_dashboard(vstore, as_of="2027-01-10")
 
 
+def test_flipkart_no_returns_tag_resolves_non_returnable(vstore):
+    from cover.reminders import schedule_reminders
+
+    order, li = add_order(
+        vstore,
+        merchant="flipkart",
+        tag="flipkart_no_returns",
+        ref="VP-FK-NR",
+        name="XYXX Men Underwear Brief",
+        category="apparel",
+    )
+    res = compute_deadlines_for_order(vstore, order["id"], as_of="2027-01-10")
+    assert len(res["deadlines"]) == 1 and res["issues"] == []
+    d = res["deadlines"][0]
+    assert d["kind"] == "RETURN" and d["due_date"] is None and d["status"] == "NON_RETURNABLE"
+    assert d["policy_version_id"] == "flipkart:tag_flipkart_no_returns@v1"
+    tr = json.loads(d["rule_trace"])
+    assert tr["citation"] == "No returns" and "xyxx" in tr["source_url"]
+    assert not [r for r in vstore.open_reviews("deadline") if r["entity_id"] == li["id"]]
+    rem = schedule_reminders(vstore, now="2027-01-10T00:00:00", include_past=True)
+    assert not [r for r in rem if r["line_item_id"] == li["id"]]
+
+
 def test_dmart_ready_invoice_date_anchor_and_vijaysales_non_returnable(vstore):
     from cover.reminders import schedule_reminders
     from cover.web import render_dashboard, render_deadline, render_policies
@@ -467,7 +492,7 @@ def test_myntra_product_page_descriptor_tags(vstore):
 def test_verified_tag_outranks_synthetic_demo_rules(store):
     """When both packs are loaded, a verified product-page tag rule (precedence 95) beats the demo category rule."""
     rows = import_policy_pack(store, str(VERIFIED))
-    assert len(rows) == 32
+    assert len(rows) == 33
     order, _ = add_order(store, tag="amazon_returnable_30", ref="VP-MIX")
     compute_deadlines_for_order(store, order["id"], as_of="2027-01-10")
     d = store.current_deadlines(order_id=order["id"])[0]
@@ -515,7 +540,7 @@ def test_verified_pack_cli_workflow(tmp_path):
     db = tmp_path / "verified.db"
     runner = CliRunner()
     r = runner.invoke(cli, ["--db", str(db), "init", "--pack", str(VERIFIED)], catch_exceptions=False)
-    assert r.exit_code == 0 and "Imported 32 policy versions" in r.output
+    assert r.exit_code == 0 and "Imported 33 policy versions" in r.output
     payload = {
         "merchant": "amazon_in",
         "order_ref": "VP-CLI-1",
@@ -557,7 +582,7 @@ def test_verified_pack_cli_workflow(tmp_path):
     r = runner.invoke(cli, ["--db", str(db), "tags", "--merchant", "blinkit"], catch_exceptions=False)
     assert r.exit_code == 0 and "blinkit_general_1d" in r.output and "24 hours" in r.output
     r = runner.invoke(cli, ["--db", str(db), "tags", "--json"], catch_exceptions=False)
-    assert r.exit_code == 0 and len(json.loads(r.output)) == 26
+    assert r.exit_code == 0 and len(json.loads(r.output)) == 27
     r = runner.invoke(cli, ["--db", str(db), "tags", "--merchant", "myntra"], catch_exceptions=False)
     assert r.exit_code == 0
     for tag in ("myntra_return_7", "myntra_exchange_7", "myntra_return_14", "myntra_exchange_14", "myntra_return_30"):

@@ -323,8 +323,12 @@ def validate_policy_pack(yaml_path: str) -> dict[str, Any]:
             seen.add(pair)
             if not str(norm["source_url"]).startswith(("http://", "https://")):
                 warnings.append(f"{row_id}: source_url is not http(s): {norm['source_url']}")
-            if len(str(norm["citation"])) < 15:
-                warnings.append(f"{row_id}: citation is very short — quote the actual clause")
+            citation_text = str(norm["citation"]).strip()
+            # Explicit non-returnable product-page descriptors are legitimately short
+            # (e.g. Flipkart's observed "No returns"); other rules should quote a clause.
+            short_ok = norm.get("return_type") == "none" and len(citation_text) >= 8
+            if len(citation_text) < 15 and not short_ok:
+                warnings.append(f"{row_id}: citation is very short - quote the actual clause")
             snap = ver.get("snapshot_path")
             if not snap:
                 errors.append(f"{row_id}: snapshot_path is required (archived HTML evidence)")

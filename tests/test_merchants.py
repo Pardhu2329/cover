@@ -83,7 +83,7 @@ def test_registry_seeds_tier1_and_all_tier2(empty_store):
     verified = {m["slug"]: m["rule_count"] for m in vrows if m["verified"]}
     assert verified == {
         "amazon_in": 6,
-        "flipkart": 8,
+        "flipkart": 9,
         "bigbasket": 2,
         "blinkit": 4,
         "myntra": 5,
