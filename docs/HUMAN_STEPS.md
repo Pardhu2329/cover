@@ -1,0 +1,172 @@
+# COVER — what YOU need to do (complete step-by-step checklist)
+
+**Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (32 verified rules / 26 tags / 11 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 160 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+
+Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
+
+---
+
+## 1. GitHub secret alert — close the loop (2 minutes)
+The reported key was **Croma's own Google Maps API key** embedded in Croma's public page HTML (not a key in your Google Cloud account). We already redacted it from the working tree, rewrote all git history so no commit contains it, force-pushed `main` + tag `v0.1.0`, and added automatic redaction + a secret-scan test (`tests/test_no_secrets.py`) so it cannot be re-committed.
+- [ ] Open GitHub → repo **Security** → **Secret scanning alerts** → find the `Google API Key` alert for the old Croma snapshot → **Dismiss / Resolve** as a third-party/public key (or "used in tests" if that's the only option; explain in comment "Croma public Maps JS key, redacted; history rewritten").
+- [ ] Optional (immediate full purge of GitHub's cached old commit): GitHub Support → "Remove cached view of sensitive data" for `Pardhu2329/cover` old commit `c80ae45f` (do **not** include the key itself). GitHub keeps unreachable objects accessible by exact SHA for a while.
+- [ ] If you ever added a **personal** Google Cloud API key to this repo/project, rotate it in Google Cloud Console → APIs & Services → Credentials (none was found in this repo).
+- [ ] Verify clean: `python -m pytest tests/test_no_secrets.py -q` (2 passed).
+
+## 2. Run the Telugu community beta (P3-14 / P3-06 / P3-08) — you are the operator
+This is the highest-value remaining work: real users + real feedback.
+
+**A. Prepare COVER (5 min)**
+```bat
+cd /d P:\projects\cover
+python -m pip install -e ".[dev]"
+python -m pytest -q
+cover --db telugu_beta.db init --pack fixtures/policy_pack/verified_public.yaml
+cover --db telugu_beta.db merchants
+cover --db telugu_beta.db tags
+cover --db telugu_beta.db web --host 127.0.0.1 --port 8765
+```
+Open `http://127.0.0.1:8765` (leave it running). **Do not expose port 8765 to the internet** (local UI has no auth; keep it on your machine).
+
+**B. Invite 5–8 people (Day 0–1)**
+- Open `docs\beta\index.html` in Chrome → you can share the file, or enable GitHub Pages: repo **Settings → Pages → Deploy from a branch → main / `/docs`** → page becomes `https://pardhu2329.github.io/cover/beta/` (only public marketing copy; no personal data).
+- Create WhatsApp/Telegram group **"COVER Telugu Beta"**. Copy-paste the Telugu invite from `docs/BETA_TELUGU_LAUNCH.md` §3 (or a short one: "Send your Amazon/Flipkart/BigBasket/Blinkit/Myntra/Pai/Reliance Digital/Bajaj/DMart Ready/Vijay Sales/Croma order invoice or screenshot + the product-page return line; we'll track your return/warranty deadline and remind you. Reply JOIN.").
+- Pick a mix: Amazon/Flipkart phone or earbuds, BigBasket appliance/electronics, Blinkit grocery, Myntra fashion, Pai/Reliance/Bajaj/Croma electronics, DMart grocery, Vijay Sales.
+
+**C. Onboard each user (~3 min; 1–2 orders each)**
+1. Get consent (message: "I agree COVER stores my invoice details locally for deadline reminders; I can ask to delete them anytime. No OTPs/passwords/card numbers.").
+2. Ask for:
+   - invoice PDF / email / clear screenshot (black out name/address/phone if they want),
+   - **product-page screenshot showing the return policy line** (e.g. "7 days replacement only", Myntra "Easy 7 days returns and exchanges", Croma "7 Days Brand Replacement"),
+   - product name, category (optional), price, order date, delivery date, invoice date (DMart Ready).
+3. Create `order.json` (example):
+   ```json
+   {
+     "merchant": "amazon_in",
+     "order_ref": "404-1234567-1234567",
+     "ordered_at": "2026-12-20",
+     "delivered_at": "2026-12-22",
+     "items": [
+       {"name": "Sony WH-1000XM5 Headphones", "category": "audio_headphones", "seller_type": "marketplace", "price": 24990, "product_policy_tag": "amazon_replacement_7"}
+     ]
+   }
+   ```
+   For DMart Ready add `"invoice_date": "2026-12-21"` inside the order (or top level). Optional `"fulfilment": "amazon_fulfilled"` / `"seller_fulfilled"` / `"flipkart_fulfilled"` (Amazon/Flipkart replacement eligibility). Valid tags: `cover tags --merchant amazon_in|flipkart|bigbasket|blinkit|myntra|croma`; merchant-wide rules need no tag (Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged). For Croma, if the product page says "7 Days Brand Replacement", set `--tag croma_brand_replacement_7`; otherwise the 48h damaged rule applies flagged `NEEDS_CONFIRMATION`. For Amazon non-returnable items set `--tag amazon_non_returnable` (shows NON_RETURNABLE, no due date/reminder).
+   ```bat
+   cover --db telugu_beta.db purchase add --json order.json --as-of 2026-12-31
+   cover --db telugu_beta.db deadline list
+   cover --db telugu_beta.db product set-policy-tag --line-item LINE_ITEM_ID --tag amazon_replacement_7 --as-of 2026-12-31
+   cover --db telugu_beta.db product set-fulfilment --line-item LINE_ITEM_ID --fulfilment seller_fulfilled --as-of 2026-12-31
+   cover --db telugu_beta.db reminder schedule
+   cover --db telugu_beta.db reminder ics --out user_name.ics
+   ```
+   Review queue check: `cover --db telugu_beta.db reviews` (uncovered merchant → `no_policy`; go to `/merchants` or `cover request-website "<App>"` → user gets wait page `/requests/<id>`, turns green + pop-up when a verified policy is added).
+4. Send the `.ics` file to the user's phone (calendar alarms), and/or send the reminder text (`cover reminder list` shows what will be sent; `cover --db telugu_beta.db reminder run --sink outbox.jsonl` writes messages). Confirm message wording before forwarding on WhatsApp.
+5. Log each user in `docs/PILOT_TRACKER.md` (create a simple table: user alias, merchant(s), orders tracked, deadline date, would-have-missed? confirmed save ₹, corrections, uncovered app requested, confusion notes).
+
+**D. Mid-point & end (Day 5–7, Day 12–14)**
+- Day 5–7: collect corrections/confusion; run the bilingual feedback form in `docs/BETA_TELUGU_LAUNCH.md` §5; note requested apps.
+- Day 12–14: compute metrics (confirmed saves vs self-reported would-have-missed — keep separate; missed deadlines; review-queue rate; corrections; NPS) and write **`docs/PILOT_REPORT.md`**. Update gates/roadmap with real numbers.
+- **Privacy:** for deletion, if you used a dedicated DB per tester just delete their `.db` + `documents/` (or keep `telugu_beta.db` private; backup copies to a safe folder; never commit any `*.db` or `documents/` — `.gitignore` already ignores them).
+
+## 3. Collect a real holdout corpus (P2-11) — unlocks real accuracy claims
+Ask beta users for **explicit consent** to keep anonymised invoices for accuracy evaluation (separate opt-in from beta; right to withdraw/delete; do not include third-party personal data). Target: even 20–50 gives directional numbers; auto-accept gates need ≥300/field segment and ≥200 for policy resolution.
+- Anonymise: black out name, address, phone, email, last-4 card, GSTIN, tracking links, QR codes; keep merchant, dates, amounts, item names, SKUs, order/invoice IDs (pseudonymise IDs consistently).
+- Layout: create `C:\Users\PARDHU\holdout\docs\` + `manifest.json` (see `docs/BETA_PLAN.md` §Holdout corpus kit for fields: `file`, `expected.outcome` (`auto`/`flagged`), `merchant`, `order_id`, `ordered_at`, `delivered_at`, `total_cents`, `line_items[...]`, optional `deadlines`).
+- Run: `cover eval --corpus C:\Users\PARDHU\holdout --out reports\holdout --as-of 2026-12-31`; commit report; never tune parsers on the holdout. P2-14 calibration becomes usable only when gates pass (0 silent errors, ≥99% observed accuracy, n≥300).
+
+## 4. Turn on the scheduled policy watcher (P2-12) — no secrets needed
+We added `fixtures/policy_pack/watchlist.verified.yaml` (22 citations across Amazon.in, Flipkart, BigBasket, Blinkit, Bajaj Electronics, Vijay Sales) + citation-mode monitor + updated `.github/workflows/policy-watch.yml` (durable cache/artifact).
+- [ ] On GitHub open **Actions** tab; if prompted, click **"I understand my workflows, go ahead and enable them"**.
+- [ ] Open workflow **"Policy watch (verified public sources)"** → **Run workflow** (main branch). Wait ~1–3 min; check the run log: all 22 should be `no_change` (or a `citation_missing` event if a merchant page changed wording — that creates a pending review item; investigate manually; never auto-apply).
+- [ ] Artifact **policy-watch-state** holds the DB + snapshots (30 days). If the run fails because GitHub Actions are disabled/billing, run locally:
+  ```bat
+  cover --db policy-watch.db init --pack fixtures/policy_pack/verified_public.yaml
+  cover --db policy-watch.db policy watch --watchlist fixtures/policy_pack/watchlist.verified.yaml
+  cover --db policy-watch.db policy events --pending
+  ```
+  Schedule it with Windows Task Scheduler (daily) if not using GitHub Actions.
+- Rendered/JS pages (Pai International, Reliance Digital, DMart Ready, Croma, Myntra product pages) are not watched by this static workflow; refresh them with `python scripts/capture_policy_dom.py ...` before TTL expiry (next due **2027-01-29/30**).
+
+## 5. Docker build smoke + PyPI (P3-10) — optional release packaging
+Docker Desktop's daemon was **not running** on this machine, so Docker image build could not be tested. To do it:
+- [ ] Start **Docker Desktop** and wait until `docker info` shows a Server section.
+- [ ] From `P:\projects\cover`:
+  ```bat
+  docker build -t cover:v0.1.0 .
+  docker run --rm cover:v0.1.0 --help
+  docker volume create cover-data
+  docker run --rm -v cover-data:/data cover:v0.1.0 init --pack fixtures/policy_pack/verified_public.yaml
+  docker run --rm -v cover-data:/data cover:v0.1.0 tags --merchant amazon_in
+  docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0.0.1:8765:8765 cover:v0.1.0 web --host 0.0.0.0 --port 8765
+  ```
+  If the container can't find `fixtures/...` or the bundled default pack, fix `Dockerfile` paths / use the bundled default pack (`cover init` with no `--pack` inside image) and record the result in `docs/COMPLETED.md` / `docs/DEPLOYMENT.md`.
+- [ ] Optional PyPI: `python -m build`, `twine check dist/*`, `twine upload dist/*` (needs PyPI token; never commit token).
+
+## 6. Live notification / intake channel smoke tests (P3-12 / P4-03 / P4-04) — needs your credentials
+These adapters exist and are fake-tested, but no live send/login has been exercised in this repo. Use test accounts; never commit tokens/passwords.
+
+**Telegram (5 min)**
+1. In Telegram, message **@BotFather** → `/newbot` → follow prompts → copy the bot token.
+2. Message your new bot (e.g. "hi") from your Telegram account.
+3. Open `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates` in a browser (replace `<YOUR_TOKEN>`) → copy `result[0].message.chat.id`.
+4. In cmd (current window only; not saved):
+   ```bat
+   set COVER_TELEGRAM_TOKEN=your-bot-token
+   set COVER_TELEGRAM_CHAT_ID=your-chat-id
+   cover --db telugu_beta.db reminder schedule
+   cover --db telugu_beta.db reminder list --state pending
+   cover --db telugu_beta.db reminder run --telegram-token-env COVER_TELEGRAM_TOKEN --telegram-chat-id %COVER_TELEGRAM_CHAT_ID%
+   ```
+   Verify the message arrives in Telegram; check `cover --db telugu_beta.db reminder list --state sent`; never commit the token.
+
+**Email SMTP (5–10 min)**
+- Use an app-specific password (Gmail: enable 2FA → Google Account → Security → App passwords; Outlook/other providers: app password).
+```bat
+set COVER_SMTP_HOST=smtp.gmail.com
+set COVER_SMTP_USER=you@gmail.com
+set COVER_SMTP_PASSWORD=your-app-password
+set COVER_SMTP_FROM=you@gmail.com
+set COVER_SMTP_TO=you@gmail.com
+cover --db telugu_beta.db reminder run --smtp-host %COVER_SMTP_HOST% --smtp-port 587 --smtp-user %COVER_SMTP_USER% --smtp-password %COVER_SMTP_PASSWORD% --smtp-from %COVER_SMTP_FROM% --smtp-to %COVER_SMTP_TO%
+```
+Verify delivery + Message-ID/idempotency; check `reminder list --state sent`.
+
+**IMAP (5–10 min)**
+- Same app password; read-only fetch.
+```bat
+set COVER_IMAP_PASSWORD=your-app-password
+cover --db telugu_beta.db ingest-imap --host imap.gmail.com --user you@gmail.com --search "SINCE 01-Dec-2026" --limit 5 --as-of 2026-12-31
+```
+Check review queue/deadlines; ensure no duplicate docs. If you want the AI to run these, set these env vars in a shell and tell it to run the smoke tests (don't paste secrets in chat; unset after).
+
+## 7. Decisions needed before hosted self-serve launch (Phase 4 / M2)
+Public self-serve hosting (auth, Postgres, TLS, multi-user data isolation, DPDP consent/export/delete) is **not built**; per `docs/DEPLOYMENT.md` it is Stage 3 and was deferred until the OpenCode Go monthly allowance resets (**Jan 1, 2027**) or a top-up. When you're ready, tell the AI which option you choose:
+- **Option A (cheapest, recommended first):** continue operator-assisted local beta until pilot results are in; no hosting account needed.
+- **Option B (private self-host):** run COVER on your own PC/VPS behind auth/TLS for yourself/friends. Needs: VPS/domain (optional), auth setup, and implementing P4-05 basics. (Current web UI has no auth — never expose it publicly.)
+- **Option C (public hosted):** needs you to decide/provide a hosting provider/domain + accounts (e.g. Render/Railway/Fly.io/Hetzner/VPS + managed Postgres/object storage + auth provider), then AI implements P4-05 (`DATABASE_URL`, auth, migration, workers, DPDP consent/export/delete) per `docs/DEPLOYMENT.md` §3 Mode C and §7. Rough sequence: decide hosting/budget → create accounts/domain → set secrets in provider dashboard (never git) → AI builds/deploys → staging smoke tests → pilot users → public.
+- **WhatsApp channel (P4-04):** requires Meta Business account + WhatsApp Business API number approval; tell the AI if you want to start this — it's separate from Telegram.
+- **OCR for paper bills (P4-01)** and **LLM fallback (P4-02)** are optional after real pilot shows the need; they require model packages/API keys and privacy review.
+
+## 8. Optional: help finish remaining Tier-2 policies (needs human browser)
+Some sites block scripted/headless capture (AJIO, Meesho, Nykaa, parts of Tata Cliq/JioMart/Zepto). If you can open them normally:
+1. In Chrome open the official policy page (e.g. AJIO Customer Care, Meesho Return Policy, Nykaa Return Policy, Tata CLiQ Returns Policy, JioMart policy, Zepto/Swiggy Instamart/Flipkart Minutes help pages, brand stores like Apple India/Samsung India).
+2. `Ctrl+S` → **Webpage, Complete** (or HTML only) → save to `P:\projects\cover\verification\snapshots\<name>.html` (or send it to the AI session).
+3. Also open one or two **product pages** for each category and save screenshots/DOM if they show return wording (e.g. "7 days return", "Non-returnable"). Tell the AI the URL + exact visible wording.
+4. AI will redact keys, update manifest, write the rule with verbatim citation + tests, or document it as pending if no explicit policy/anchor exists. Do not bypass logins/captchas.
+- Also useful: **Flipkart product-page "Non-Returnable" wording sample** (to add a Flipkart non-returnable tag similar to Amazon's done one) and **JioMart product-page return label** (policy rendered snapshot already archived; needs product-page tag/anchor mapping).
+
+## 9. Calendar reminders (put these on your phone)
+- **2027-01-01** — OpenCode Go monthly allowance resets; if you want Phase 4 hosted/OCR/WhatsApp work, start it then.
+- **Before 2027-01-29** — oldest verified snapshots expire (verified_on 2026-12-30/31 + 30 days; new rules expire 2027-01-30). Re-run `python scripts/fetch_policy_evidence.py` + re-capture rendered pages (`scripts/capture_policy_dom.py`) and add new policy versions (never edit old ones); docs/AI_HANDOVER §7.6.
+- **Beta Day 5–7 / Day 12–14** — feedback check-in / pilot report.
+
+## 10. One-command sanity check (before trusting any release)
+```bat
+cd /d P:\projects\cover
+python -m pytest -q
+cover policy validate fixtures/policy_pack/verified_public.yaml
+cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
+```
+Expected: **160 passed**; `OK: 32 versions across 32 policies (0 warning(s))`; all 5 demos pass.

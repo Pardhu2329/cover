@@ -51,6 +51,11 @@ _TOTAL_RE = re.compile(
     re.I,
 )
 _SELLER_RE = re.compile(r"Sold\s*by\s*[:\-]?\s*([^\n|]{2,80})", re.I)
+_FULFILMENT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("amazon_fulfilled", re.compile(r"\bFulfilled\s+by\s+Amazon(?:\.in)?\b", re.I)),
+    ("seller_fulfilled", re.compile(r"\bSeller\s+Fulfilled\b", re.I)),
+    ("flipkart_fulfilled", re.compile(r"\b(?:Fulfilled\s+by\s+Flipkart|Flipkart\s+Assured|F-?Assured)\b", re.I)),
+]
 
 _ITEM_RE_SKU = re.compile(
     r"^\s*(?:\d+\s*[\.\)]\s*)?(?P<name>.+?)\s*"
@@ -368,6 +373,20 @@ def extract_invoice(
 
     region = "IN" if merchant in SUPPORTED_MERCHANTS else None
 
+    # Fulfilment channel (used by Amazon/Flipkart replacement-eligibility rules).
+    # Only explicit labels count; conflicting labels are left unknown rather than guessed.
+    fulfilment_matches: list[tuple[str, re.Match[str]]] = []
+    for fval, frx in _FULFILMENT_PATTERNS:
+        fm = frx.search(text)
+        if fm:
+            fulfilment_matches.append((fval, fm))
+    fulfilment = None
+    if len({fv for fv, _ in fulfilment_matches}) == 1:
+        fv, fm = fulfilment_matches[0]
+        fulfilment = fv
+        evidenced["fulfilment"] = truncate(fm.group(0), 120)
+        confidences["fulfilment"] = 0.85
+
     email_kind = classify_email(subject, text, attachment_names)
     raw_items = extract_line_items(text)
     # Arithmetic check uses ALL charged lines (products + plans) before splitting.
@@ -412,6 +431,7 @@ def extract_invoice(
         "total_cents": total_cents,
         "currency": "INR" if merchant in SUPPORTED_MERCHANTS else None,
         "seller_type": seller_type,
+        "fulfilment": fulfilment,
         "region": region,
         "line_items": line_items,
         "entitlements": entitlements,

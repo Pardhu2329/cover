@@ -214,6 +214,7 @@ def compute_draft_deadlines(
         "merchant": order.get("merchant"),
         "category": line_item.get("category"),
         "seller_type": line_item.get("seller_type"),
+        "fulfilment": line_item.get("fulfilment"),
         "channel": "online",
         "region": line_item.get("region"),
         "promo_tag": line_item.get("promo_tag"),

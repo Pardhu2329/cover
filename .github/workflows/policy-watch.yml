@@ -1,9 +1,14 @@
-name: Policy watch (example scaffold)
+name: Policy watch (verified public sources)
 
-# Example scheduled policy-check workflow. The watchlist shipped in the repo is a
-# synthetic demo snapshot; replace it with verified live merchant URLs before relying
-# on this. The SQLite DB is recreated per run here — for durable history, store the DB
-# on a persistent volume or download/upload the saved artifact (see docs/POLICY_PACKS.md).
+# One scheduled pass over the static, cite-backed verified policy pages (Amazon.in,
+# Flipkart, BigBasket, Blinkit, Bajaj Electronics, Vijay Sales). Uses citation-mode
+# checks: if a policy's verbatim citation is still present -> no_change; if missing ->
+# a pending `citation_missing` event for human review (never auto-applied).
+#
+# The SQLite watch DB + captured snapshots are persisted via Actions cache
+# (restore most recent -> run -> save new key) and uploaded as an artifact.
+# Rendered/JS pages (Pai, Reliance Digital, DMart, Croma, Myntra product samples)
+# are refreshed manually with scripts/capture_policy_dom.py — see docs/AI_HANDOVER.md §7.6.
 
 on:
   schedule:
@@ -13,6 +18,8 @@ on:
 jobs:
   watch:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,13 +27,35 @@ jobs:
           python-version: "3.12"
       - name: Install
         run: pip install -e .
-      - name: Initialise watch database
-        run: cover --db policy-watch.db init --pack fixtures/policy_pack/core.yaml
-      - name: Run policy checks
-        run: cover --db policy-watch.db policy watch --watchlist fixtures/policy_pack/watchlist.example.yaml --snapshot-dir .cover_snapshots
+      - name: Restore durable watch state
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            policy-watch.db
+            policy-watch.db-wal
+            policy-watch.db-shm
+            .cover_snapshots
+          key: policy-watch-state-${{ github.run_id }}
+          restore-keys: |
+            policy-watch-state-
+      - name: Initialise verified watch database (idempotent)
+        run: cover --db policy-watch.db init --pack fixtures/policy_pack/verified_public.yaml
+      - name: Run verified policy checks
+        run: cover --db policy-watch.db policy watch --watchlist fixtures/policy_pack/watchlist.verified.yaml --snapshot-dir .cover_snapshots
       - name: Show pending policy change events
         run: cover --db policy-watch.db policy events --pending
+      - name: Save durable watch state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            policy-watch.db
+            policy-watch.db-wal
+            policy-watch.db-shm
+            .cover_snapshots
+          key: policy-watch-state-${{ github.run_id }}
       - name: Upload watch state (reviews/events/snapshots)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: policy-watch-state

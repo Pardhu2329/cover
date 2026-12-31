@@ -8,6 +8,7 @@ Existing deadlines are never rewritten by a policy change (pinning).
 """
 from __future__ import annotations
 
+import html as _html
 import os
 import re
 from datetime import date
@@ -104,6 +105,16 @@ def extract_semantic(html_text: str) -> dict[str, Any]:
     }
 
 
+def _full_page_text(html_text: str) -> str:
+    """Normalized full-page visible text (scripts/styles removed) for citation checks."""
+    soup = BeautifulSoup(html_text or "", "html.parser")
+    for tag in soup(["script", "style", "noscript", "template", "svg"]):
+        tag.decompose()
+    body = soup.body or soup
+    lines = [" ".join(ln.split()) for ln in body.get_text("\n").splitlines() if ln.strip()]
+    return normalize_text(_html.unescape(" ".join(lines)))
+
+
 def semantic_from_version(version: dict[str, Any]) -> dict[str, Any]:
     """Semantic model for an existing policy version (from its archived snapshot when possible)."""
     path = version.get("snapshot_path")
@@ -133,11 +144,18 @@ def semantic_from_version(version: dict[str, Any]) -> dict[str, Any]:
     return {"ok": bool(citation), "fields": {k: v for k, v in fields.items() if v is not None}, "citation": citation or None, "canonical_text": text, "title": None, "synthetic_from_row": True}
 
 
-def read_source(source: str, timeout: int = 10, max_bytes: int = 1_000_000) -> bytes:
+def read_source(source: str, timeout: int = 20, max_bytes: int = 10_000_000) -> bytes:
     """Read a local snapshot path or fetch an http(s) page (bounded)."""
     if source.startswith(("http://", "https://")):
         try:
-            resp = requests.get(source, timeout=timeout, headers={"User-Agent": "COVER-policy-monitor/0.1 (evidence snapshots)"})
+            resp = requests.get(
+                source,
+                timeout=timeout,
+                headers={
+                    "User-Agent": "COVER-policy-monitor/0.1 (evidence snapshots)",
+                    "Accept-Language": "en-IN,en;q=0.9",
+                },
+            )
         except requests.RequestException as exc:
             raise MonitorError(f"fetch failed: {exc}") from exc
         if resp.status_code >= 400:
@@ -222,12 +240,19 @@ def check_policy_source(
     effective_from: Any = None,
     actor: str = "monitor",
     snapshot_dir: str = ".cover_snapshots",
+    citation_fallback: bool = False,
 ) -> dict[str, Any]:
     """Monitor check one policy version against a new page snapshot.
 
     Never rewrites existing records. Material/editorial differences create a
     pending PolicyChangeEvent for human review; layout-only differences create no
     event; extraction failures become a review item (never a phantom change).
+
+    ``citation_fallback=True`` is for verified full-page policies whose snapshots
+    do not use the synthetic "return window: N days" markup. When the semantic
+    extractor finds no labelled fields, the monitor checks whether the policy's
+    verbatim citation still appears in the full page text: present → ``no_change``;
+    missing → pending ``citation_missing`` event for human review (never auto-applied).
     """
     base = get_policy_version(store, version_id)
     if not base:
@@ -245,6 +270,98 @@ def check_policy_source(
         "new_snapshot_sha256": new_sha,
         "base_snapshot_sha256": base_sha,
     }
+    if not new_sem.get("ok") and citation_fallback and base.get("citation"):
+        page_norm = _full_page_text(html_text)
+        cit_norm = normalize_text(_html.unescape(base["citation"]))
+        layout_changed = bool(base_sha and new_sha and base_sha != new_sha)
+        if cit_norm and cit_norm in page_norm:
+            store.audit(
+                actor,
+                "policy.monitor.citation_present",
+                "policy_version",
+                version_id,
+                {"new_sha256": new_sha, "layout_changed": layout_changed},
+            )
+            result.update(
+                {
+                    "classification": "no_change",
+                    "event_id": None,
+                    "layout_changed": layout_changed,
+                    "changes": [],
+                    "citation_present": True,
+                    "citation_fallback": True,
+                }
+            )
+            return result
+        # Citation missing: a human must review; never auto-apply anything.
+        existing_event = store.one(
+            "SELECT * FROM policy_change_events WHERE base_version_id=? AND new_snapshot_sha256=? AND review_state='pending' ORDER BY created_at LIMIT 1",
+            (version_id, new_sha),
+        )
+        if existing_event is not None:
+            result.update(
+                {
+                    "classification": "citation_missing",
+                    "event_id": existing_event["id"],
+                    "event": existing_event,
+                    "changes": [],
+                    "citation_present": False,
+                    "citation_fallback": True,
+                    "layout_changed": layout_changed,
+                    "deduplicated": True,
+                }
+            )
+            return result
+        snap_path = os.path.abspath(new_source) if os.path.exists(new_source) else _store_snapshot(data, new_source, snapshot_dir)
+        event_id = new_id("pce")
+        changes_payload = {
+            "rule_changes": [],
+            "citation_changed": True,
+            "old_citation": base["citation"],
+            "new_citation": None,
+            "citation_missing": True,
+            "layout_changed": layout_changed,
+        }
+        store.execute(
+            "INSERT INTO policy_change_events(id, created_at, policy_key, base_version_id, classification, changes, new_source, "
+            "new_snapshot_sha256, new_snapshot_path, new_citation, proposed_effective_from, review_state, note) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?, 'pending', ?)",
+            (
+                event_id,
+                utcnow(),
+                base["policy_key"],
+                version_id,
+                "citation_missing",
+                __import__("json").dumps(changes_payload, sort_keys=True),
+                new_source,
+                new_sha,
+                snap_path,
+                None,
+                None,
+                "Policy citation not found in monitored page — review manually (page may have changed wording/structure).",
+            ),
+        )
+        store.audit(
+            actor,
+            "policy.change.detected",
+            "policy_change_event",
+            event_id,
+            {"base_version_id": version_id, "classification": "citation_missing", "changes": [], "citation_present": False},
+        )
+        event = store.one("SELECT * FROM policy_change_events WHERE id=?", (event_id,))
+        result.update(
+            {
+                "classification": "citation_missing",
+                "event_id": event_id,
+                "event": event,
+                "changes": [],
+                "citation_present": False,
+                "citation_fallback": True,
+                "layout_changed": layout_changed,
+            }
+        )
+        return result
+
     if not new_sem.get("ok"):
         rid = store.add_review(
             "policy",
@@ -359,33 +476,45 @@ def run_watchlist(
     base_dir = os.path.dirname(os.path.abspath(watchlist_path))
     results: list[dict[str, Any]] = []
     for entry in entries:
-        version_id = entry.get("version_id")
+        version_ids = entry.get("version_ids")
+        if not isinstance(version_ids, list) or not version_ids:
+            version_ids = [entry.get("version_id")] if entry.get("version_id") else []
         source = entry.get("source")
-        if not version_id or not source:
-            results.append({"version_id": version_id, "source": source, "classification": "invalid_entry"})
+        if not version_ids or not source:
+            results.append({"version_id": entry.get("version_id"), "source": source, "classification": "invalid_entry"})
             continue
         src = str(source)
         if not src.startswith(("http://", "https://")) and not os.path.exists(src):
             alt = os.path.normpath(os.path.join(base_dir, src))
             if os.path.exists(alt):
                 src = alt
-        try:
-            res = check_policy_source(store, version_id, src, actor=actor, snapshot_dir=snapshot_dir)
-            results.append(
-                {
-                    "version_id": version_id,
-                    "source": source,
-                    "classification": res["classification"],
-                    "event_id": res.get("event_id"),
-                    "layout_changed": res.get("layout_changed"),
-                    "deduplicated": res.get("deduplicated", False),
-                    "changes": res.get("changes") or [],
-                }
-            )
-        except MonitorError as exc:
-            rid = store.add_review("policy", "monitor_fetch_failed", "policy_version", version_id, payload={"source": source, "error": str(exc)})
-            store.audit(actor, "policy.monitor.fetch_failed", "policy_version", version_id, {"source": source, "error": str(exc)})
-            results.append({"version_id": version_id, "source": source, "classification": "fetch_failed", "error": str(exc), "review_item_id": rid})
+        citation_fallback = bool(entry.get("citation_fallback") or entry.get("mode") == "citation")
+        for version_id in version_ids:
+            try:
+                res = check_policy_source(
+                    store,
+                    version_id,
+                    src,
+                    actor=actor,
+                    snapshot_dir=snapshot_dir,
+                    citation_fallback=citation_fallback,
+                )
+                results.append(
+                    {
+                        "version_id": version_id,
+                        "source": source,
+                        "classification": res["classification"],
+                        "event_id": res.get("event_id"),
+                        "layout_changed": res.get("layout_changed"),
+                        "deduplicated": res.get("deduplicated", False),
+                        "citation_present": res.get("citation_present"),
+                        "changes": res.get("changes") or [],
+                    }
+                )
+            except MonitorError as exc:
+                rid = store.add_review("policy", "monitor_fetch_failed", "policy_version", version_id, payload={"source": source, "error": str(exc)})
+                store.audit(actor, "policy.monitor.fetch_failed", "policy_version", version_id, {"source": source, "error": str(exc)})
+                results.append({"version_id": version_id, "source": source, "classification": "fetch_failed", "error": str(exc), "review_item_id": rid})
     return results
 
 
@@ -443,6 +572,7 @@ def review_policy_event(
         "merchant": base["merchant"],
         "category": base["category"],
         "seller_type": base["seller_type"],
+        "fulfilment": base.get("fulfilment") or "*",
         "channel": base["channel"],
         "region": base["region"],
         "promo_tag": base["promo_tag"],

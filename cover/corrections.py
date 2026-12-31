@@ -152,6 +152,7 @@ def _propose_corrected_version(store: Store, bad: dict[str, Any], changes: dict[
             "merchant",
             "category",
             "seller_type",
+            "fulfilment",
             "channel",
             "region",
             "promo_tag",

@@ -11,6 +11,7 @@ from cover.monitor.semantic import (
     check_policy_source,
     extract_semantic,
     review_policy_event,
+    run_watchlist,
 )
 from cover.orders import add_purchase_from_dict
 from cover.policies import get_policy_version, list_policy_versions, resolve_policy
@@ -307,6 +308,65 @@ def test_policy_pack_validation_catches_bad_contributions(tmp_path):
     assert r.exit_code == 0 and "OK: 7 versions across 6 policies" in r.output
     r = runner.invoke(cli, ["policy", "validate", str(bad_path)], catch_exceptions=False)
     assert r.exit_code == 1 and "INVALID:" in r.output and "ERROR: m1:cat@v1" in r.output
+
+
+def test_citation_fallback_monitor_and_watchlist_version_ids(store, tmp_path):
+    from cover.policies import insert_policy_version
+
+    vid = "shopx:tag_shopx_7@v1"
+    insert_policy_version(
+        store,
+        {
+            "policy_key": "shopx:tag_shopx_7",
+            "version": 1,
+            "merchant": "shopx",
+            "product_policy_tag": "shopx_7",
+            "precedence": 95,
+            "return_days": 7,
+            "return_type": "refund",
+            "start_anchor": "delivery_date",
+            "effective_from": "2026-12-31",
+            "source_url": "https://shopx.example/returns",
+            "citation": "Easy 7 days returns and exchanges",
+            "verified_on": "2026-12-31",
+            "ttl_days": 30,
+        },
+    )
+    ok_page = tmp_path / "ok.html"
+    ok_page.write_text("<html><body><h1>Returns</h1><p>Easy 7 days returns and exchanges</p></body></html>", encoding="utf-8")
+    gone_page = tmp_path / "gone.html"
+    gone_page.write_text("<html><body><p>Now 10 days returns only</p></body></html>", encoding="utf-8")
+
+    # Citation present -> no_change (no event, no review item).
+    res = check_policy_source(store, vid, str(ok_page), citation_fallback=True)
+    assert res["classification"] == "no_change" and res["citation_present"] is True and res["event_id"] is None
+    assert store.open_reviews("policy") == []
+    # Citation missing -> pending event for human review, deduped on repeat.
+    res2 = check_policy_source(store, vid, str(gone_page), citation_fallback=True)
+    assert res2["classification"] == "citation_missing" and res2["citation_present"] is False
+    ev_id = res2["event_id"]
+    assert ev_id and store.one("SELECT review_state, classification FROM policy_change_events WHERE id=?", (ev_id,))["classification"] == "citation_missing"
+    res3 = check_policy_source(store, vid, str(gone_page), citation_fallback=True)
+    assert res3["event_id"] == ev_id and res3["deduplicated"] is True
+    assert store.scalar("SELECT COUNT(*) FROM policy_change_events") == 1
+    # Without citation_fallback the old synthetic extraction-failure behaviour remains.
+    garbage = tmp_path / "garbage.html"
+    garbage.write_text("<html><body><p>hello</p></body></html>", encoding="utf-8")
+    res4 = check_policy_source(store, vid, str(garbage))
+    assert res4["classification"] == "extraction_failure"
+
+    # Watchlist supports `version_ids` list + `mode: citation`.
+    wl = tmp_path / "watch.yaml"
+    wl.write_text(
+        "watch:\n"
+        f"  - source: {ok_page.as_posix()}\n"
+        "    mode: citation\n"
+        "    version_ids:\n"
+        f"      - {vid}\n",
+        encoding="utf-8",
+    )
+    results = run_watchlist(store, str(wl), snapshot_dir=str(tmp_path / "snaps"))
+    assert len(results) == 1 and results[0]["version_id"] == vid and results[0]["classification"] == "no_change"
 
 
 def test_extract_semantic_failure_reason():

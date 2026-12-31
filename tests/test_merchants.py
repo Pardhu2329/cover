@@ -82,23 +82,25 @@ def test_registry_seeds_tier1_and_all_tier2(empty_store):
     vrows = list_merchants(vstore)
     verified = {m["slug"]: m["rule_count"] for m in vrows if m["verified"]}
     assert verified == {
-        "amazon_in": 5,
+        "amazon_in": 6,
         "flipkart": 8,
         "bigbasket": 2,
         "blinkit": 4,
-        "myntra": 4,
+        "myntra": 5,
         "paiinternational": 1,
         "reliancedigital": 1,
         "bajajelectronics": 1,
         "dmart_ready": 1,
         "vijaysales": 1,
-        "croma": 1,
+        "croma": 2,
     }
-    for slug in ("paiinternational", "reliancedigital", "bajajelectronics", "dmart_ready", "vijaysales", "croma"):
+    for slug in ("paiinternational", "reliancedigital", "bajajelectronics", "dmart_ready", "vijaysales"):
         m = [x for x in vrows if x["slug"] == slug][0]
         assert m["tag_count"] == 0 and m["rule_count"] == 1 and m["verified"] is True
+    croma = [x for x in vrows if x["slug"] == "croma"][0]
+    assert croma["verified"] is True and croma["tag_count"] == 1 and croma["rule_count"] == 2
     myntra = [m for m in vrows if m["slug"] == "myntra"][0]
-    assert myntra["verified"] is True and myntra["tag_count"] == 4 and myntra["rule_count"] == 4
+    assert myntra["verified"] is True and myntra["tag_count"] == 5 and myntra["rule_count"] == 5
     assert [m for m in vrows if m["slug"] == "ajio"][0]["verified"] is False
     assert len(vrows) == 27
     vs = coverage_summary(vstore)

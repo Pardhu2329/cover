@@ -1,0 +1,55 @@
+# COVER verified public watchlist — static, cite-backed merchant pages.
+#
+# Run one pass against a DB that has imported verified_public.yaml:
+#   cover --db policy-watch.db init --pack fixtures/policy_pack/verified_public.yaml
+#   cover --db policy-watch.db policy watch --watchlist fixtures/policy_pack/watchlist.verified.yaml
+#
+# `mode: citation` is used for real merchant pages that don't use the synthetic
+# "return window: N days" markup: the monitor checks that each policy version's
+# verbatim citation still appears in the full page text. Present -> no_change;
+# missing -> pending `citation_missing` event for human review (never auto-applied).
+#
+# Rendered/JS-only sources (Pai International, Reliance Digital, DMart Ready, Croma,
+# Myntra product-page descriptors) need periodic rendered capture instead — see
+# docs/AI_HANDOVER.md section 7.6 (capture_policy_dom.py) and docs/DEPLOYMENT.md.
+watch:
+  - source: "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910"
+    mode: citation
+    version_ids:
+      - amazon_in:tag_amazon_replacement_7@v1
+      - amazon_in:tag_amazon_replacement_10@v1
+      - amazon_in:tag_amazon_returnable_10@v1
+      - amazon_in:tag_amazon_returnable_30@v1
+      - amazon_in:tag_amazon_exchange_10@v1
+      - amazon_in:tag_amazon_non_returnable@v1
+  - source: "https://www.flipkart.com/pages/returnpolicy"
+    mode: citation
+    version_ids:
+      - flipkart:tag_flipkart_replacement_7@v1
+      - flipkart:tag_flipkart_replacement_10@v1
+      - flipkart:tag_flipkart_refund_replacement_10@v1
+      - flipkart:tag_flipkart_exchange_10@v1
+      - flipkart:tag_flipkart_refund_2@v1
+      - flipkart:tag_flipkart_refund_7@v1
+      - flipkart:tag_flipkart_refund_replacement_7@v1
+      - flipkart:tag_flipkart_service_centre_7@v1
+  - source: "https://www.bigbasket.com/faq/"
+    mode: citation
+    version_ids:
+      - bigbasket:tag_bigbasket_appliance_7d@v1
+      - bigbasket:tag_bigbasket_electronics_7d@v1
+  - source: "https://www.blinkit.com/faq"
+    mode: citation
+    version_ids:
+      - blinkit:tag_blinkit_consumable_3d@v1
+      - blinkit:tag_blinkit_general_1d@v1
+      - blinkit:tag_blinkit_freebie_missing_3d@v1
+      - blinkit:tag_blinkit_wrong_order_1d@v1
+  - source: "https://www.bajajelectronics.com/privacy-policy"
+    mode: citation
+    version_ids:
+      - bajajelectronics:general_replacement_7d@v1
+  - source: "https://www.vijaysales.com/faqs"
+    mode: citation
+    version_ids:
+      - vijaysales:general_non_returnable@v1

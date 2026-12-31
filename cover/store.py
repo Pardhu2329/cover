@@ -325,7 +325,12 @@ SCHEMA_V5 = r"""
 ALTER TABLE orders ADD COLUMN invoice_date TEXT;
 """
 
-MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1), (2, SCHEMA_V2), (3, SCHEMA_V3), (4, SCHEMA_V4), (5, SCHEMA_V5)]
+SCHEMA_V6 = r"""
+ALTER TABLE line_items ADD COLUMN fulfilment TEXT;
+ALTER TABLE policy_versions ADD COLUMN fulfilment TEXT NOT NULL DEFAULT '*';
+"""
+
+MIGRATIONS: list[tuple[int, str]] = [(1, SCHEMA_V1), (2, SCHEMA_V2), (3, SCHEMA_V3), (4, SCHEMA_V4), (5, SCHEMA_V5), (6, SCHEMA_V6)]
 
 
 class Store:

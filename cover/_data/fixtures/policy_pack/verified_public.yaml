@@ -20,7 +20,9 @@
 # Tag vocabulary (set with `cover product set-policy-tag --line-item ID --tag ...`
 # or `"product_policy_tag"` in purchase JSON):
 #   Amazon.in : amazon_replacement_7, amazon_replacement_10, amazon_returnable_10,
-#               amazon_returnable_30, amazon_exchange_10
+#               amazon_returnable_30, amazon_exchange_10, amazon_non_returnable
+#               (explicit non-returnable product-page tag -> NON_RETURNABLE; damaged/
+#               defective exception: contact within 5 days of delivery per Amazon page)
 #   Flipkart  : flipkart_replacement_7, flipkart_replacement_10,
 #               flipkart_refund_replacement_10, flipkart_exchange_10,
 #               flipkart_refund_2, flipkart_refund_7, flipkart_refund_replacement_7,
@@ -33,10 +35,11 @@
 #               myntra_exchange_7 ("Easy 7 days exchanges" — exchange-only, cannot be
 #               returned), myntra_return_14 ("Easy 14 days returns and exchanges"),
 #               myntra_exchange_14 ("Easy 14 days exchanges" — exchange-only, cannot be
-#               returned). Product-details page descriptor is authoritative; tags
-#               verified from live rendered product-page samples 2026-12-30. Product
-#               pages do not state a start event; anchor is delivery_date per Myntra
-#               FAQ wording. Any other Myntra descriptor stays untagged -> abstain.
+#               returned), myntra_return_30 ("Easy 30 days returns and exchanges").
+#               Product-details page descriptor is authoritative; tags verified from
+#               live rendered product-page samples 2026-12-30/31. Product pages do not
+#               state a start event; anchor is delivery_date per Myntra FAQ wording.
+#               Any other Myntra descriptor stays untagged -> abstain.
 #   Merchant-wide verified rules (no product_policy_tag required; precedence 95):
 #   Pai International : paiinternational:general_damaged_doa_4d — returns ONLY for
 #               damaged-on-delivery / dead-on-arrival items, initiated within 4 days
@@ -60,10 +63,13 @@
 #   Croma             : croma:general_damaged_replacement_2d — 48-hour (2-day) damaged
 #               product replacement window from order delivery ("within 48 hours of
 #               order delivery"). This is the explicit damaged-on-delivery clause only;
-#               Croma's 7-day category replacement table for defective/wrong items has
-#               no explicit start event on the page and is NOT encoded (pending). The
-#               encoded deadline is the conservative damaged-product window; verify
-#               with Croma support for defective/wrong items.
+#               untagged Croma line items use this conservative window.
+#               Product-page tag croma_brand_replacement_7 ("7 Days Brand Replacement",
+#               observed on live Croma product pages 2026-12-31) — 7-day replacement-only
+#               rule; delivery-date anchor documented as implicit (product page states
+#               duration only, like Myntra; Croma's 48h clause itself phrases delivery).
+#               Defective/wrong-item category-table details and exclusions documented in
+#               docs/POLICY_VERIFICATION.md.
 # (Non-returnable product-page tags are intentionally not encoded as deadlines.)
 pack_version: 1
 policies:
@@ -130,6 +136,21 @@ policies:
         citation: "This item is eligible for free return or replacement, within 10/ 30 days of delivery, in an unlikely event of damaged, defective or different item delivered to you. You can also return the item within 10/ 30 days of delivery for full refund."
         snapshot_path: ../policy_snapshots/verified/amazon_in_returns_policy.html
         verified_on: "2026-12-30"
+        ttl_days: 30
+
+  - key: amazon_in:tag_amazon_non_returnable
+    merchant: amazon_in
+    product_policy_tag: amazon_non_returnable
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-31"
+        return_type: none
+        start_anchor: delivery_date
+        source_url: "https://www.amazon.in/gp/help/customer/display.html?nodeId=202111910"
+        citation: "Products marked as \"non-returnable\" on the product detail page cannot be returned."
+        snapshot_path: ../policy_snapshots/verified/amazon_in_returns_policy.html
+        verified_on: "2026-12-31"
         ttl_days: 30
 
   - key: amazon_in:tag_amazon_exchange_10
@@ -502,6 +523,22 @@ policies:
         verified_on: "2026-12-30"
         ttl_days: 30
 
+  - key: myntra:tag_myntra_return_30
+    merchant: myntra
+    product_policy_tag: myntra_return_30
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-31"
+        return_days: 30
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.myntra.com/watch-straps/wamd/wamd-butterfly-watch-straps/48601904/buy"
+        citation: "Easy 30 days returns and exchanges"
+        snapshot_path: ../policy_snapshots/verified/myntra_product_watchstrap_return30.html
+        verified_on: "2026-12-31"
+        ttl_days: 30
+
   - key: myntra:tag_myntra_exchange_14
     merchant: myntra
     product_policy_tag: myntra_exchange_14
@@ -551,12 +588,33 @@ policies:
         ttl_days: 30
 
   # ------------------------------------------------------------------ Croma (electronics; Telugu states stores)
+  # Product-page tag verified from live Croma product pages (2026-12-31): descriptor
+  # "7 Days Brand Replacement". Replacement-only; delivery-date anchor documented as
+  # implicit (product page states duration; Croma's damaged clause references order
+  # delivery). Exclusions/caveats (defective certification, activation/software etc.)
+  # documented in docs/POLICY_VERIFICATION.md.
+  - key: croma:tag_croma_brand_replacement_7
+    merchant: croma
+    product_policy_tag: croma_brand_replacement_7
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-31"
+        return_days: 7
+        return_type: replacement_only
+        start_anchor: delivery_date
+        source_url: "https://www.croma.com/realme-pad-wi-fi+4g-android-tablet-10-4-inch-4gb-ram-64gb-rom-grey-/p/244447"
+        citation: "7 Days Brand Replacement"
+        snapshot_path: ../policy_snapshots/verified/croma_product_realme_pad_replacement7.html
+        verified_on: "2026-12-31"
+        ttl_days: 30
+
   # Merchant-wide verified rule (no product_policy_tag): explicit damaged-product
   # clause — replacement request within 48 hours of order delivery (2 days from
   # delivery). This is NOT the full Croma return policy: the 7-day category
   # replacement table for defective or wrong products does not state a start event
-  # on the page and stays pending. Apply conservatively; defective/wrong items may
-  # have a longer window under Croma's category table (verify with Croma support).
+  # on the page and stays pending. Untagged Croma items use this conservative window;
+  # defective/wrong items may have a longer window (verify with Croma support).
   - key: croma:general_damaged_replacement_2d
     merchant: croma
     precedence: 95

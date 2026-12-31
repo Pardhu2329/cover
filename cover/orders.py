@@ -96,6 +96,7 @@ def add_line_item(
     product_name: str | None = None,
     category: str | None = None,
     seller_type: str | None = "marketplace",
+    fulfilment: str | None = None,
     region: str | None = "IN",
     promo_tag: str | None = None,
     product_policy_tag: str | None = None,
@@ -120,10 +121,13 @@ def add_line_item(
     if position is None:
         position = int(store.scalar("SELECT COALESCE(MAX(position), -1) + 1 FROM line_items WHERE order_id=?", (order_id,)) or 0)
     lid = new_id("li")
+    fulfil_val = (fulfilment or "").strip().lower().replace("-", "_").replace(" ", "_") or None
+    if fulfil_val == "*":
+        fulfil_val = None
     store.execute(
         "INSERT INTO line_items(id, order_id, position, raw_name, product_name, model, sku, gtin, category, category_raw, "
-        "seller_type, promo_tag, product_policy_tag, region, quantity, unit_price_cents, currency, serial, match_method, match_confidence, "
-        "needs_review, review_reasons, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "seller_type, fulfilment, promo_tag, product_policy_tag, region, quantity, unit_price_cents, currency, serial, match_method, match_confidence, "
+        "needs_review, review_reasons, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             lid,
             order_id,
@@ -136,6 +140,7 @@ def add_line_item(
             category,
             category,
             seller_type,
+            fulfil_val,
             promo_tag,
             (product_policy_tag or "").strip() or None,
             region,
@@ -155,7 +160,14 @@ def add_line_item(
         "line_item.added",
         "line_item",
         lid,
-        {"order_id": order_id, "raw_name": raw_name, "category": category, "seller_type": seller_type, "needs_review": bool(needs_review)},
+        {
+            "order_id": order_id,
+            "raw_name": raw_name,
+            "category": category,
+            "seller_type": seller_type,
+            "fulfilment": fulfil_val,
+            "needs_review": bool(needs_review),
+        },
     )
     row = store.get_line_item(lid)
     assert row is not None
@@ -167,8 +179,9 @@ def add_purchase_from_dict(store: Store, payload: dict[str, Any], actor: str = "
 
     payload:
       merchant, order_ref, ordered_at, invoice_date (optional), currency, total_cents,
-      delivered_at (optional), items: [{name, product_name?, category?, seller_type?,
-      region?, promo_tag?, quantity?, price (major units), sku?, gtin?, model?, serial?,...}]
+      delivered_at (optional), fulfilment (optional), items: [{name, product_name?,
+      category?, seller_type?, fulfilment?, region?, promo_tag?, quantity?, price
+      (major units), sku?, gtin?, model?, serial?,...}]
     """
     order, _created = get_or_create_order(
         store,
@@ -203,6 +216,7 @@ def add_purchase_from_dict(store: Store, payload: dict[str, Any], actor: str = "
                 product_name=item.get("product_name"),
                 category=item.get("category"),
                 seller_type=item.get("seller_type", "marketplace"),
+                fulfilment=item.get("fulfilment", payload.get("fulfilment")),
                 region=item.get("region", payload.get("region", "IN")),
                 promo_tag=item.get("promo_tag", payload.get("promo_tag")),
                 product_policy_tag=item.get("product_policy_tag", payload.get("product_policy_tag")),
@@ -266,6 +280,53 @@ def set_policy_tag(
             (line_item_id,),
         ):
             store.resolve_review(rev["id"], f"product policy tag set to {tag}")
+    dl = recompute_line_item_deadlines(store, line_item_id, as_of=as_of_s, actor=actor)
+    return {"line_item": store.get_line_item(line_item_id), "deadlines": dl}
+
+
+def set_fulfilment(
+    store: Store,
+    line_item_id: str,
+    fulfilment: str,
+    *,
+    as_of: Any = None,
+    actor: str = "user",
+) -> dict[str, Any]:
+    """Set the fulfilment channel on a line item (e.g. ``amazon_fulfilled`` /
+    ``seller_fulfilled`` / ``flipkart_fulfilled``) and recompute its deadlines.
+
+    Some verified merchant policies (Amazon/Flipkart replacement eligibility) depend on
+    who fulfils the order. Changing the fact appends fresh deadline versions with old
+    history kept, pending reminders superseded, and audit recorded. ``*`` clears it.
+    """
+    from datetime import date
+
+    from .deadlines import recompute_line_item_deadlines
+
+    li = store.get_line_item(line_item_id)
+    if not li:
+        raise ValueError(f"line item not found: {line_item_id}")
+    val = (fulfilment or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if val == "*":
+        val = ""
+    if not val or len(val) > 80:
+        raise ValueError("fulfilment is required (e.g. amazon_fulfilled, seller_fulfilled); max 80 chars")
+    old = li.get("fulfilment")
+    as_of_s = str(as_of)[:10] if as_of else date.today().isoformat()
+    with store.tx():
+        store.execute("UPDATE line_items SET fulfilment=? WHERE id=?", (val, line_item_id))
+        store.audit(
+            actor,
+            "line_item.fulfilment.set",
+            "line_item",
+            line_item_id,
+            {"old": old, "new": val, "raw_name": li["raw_name"], "sku": li.get("sku")},
+        )
+        for rev in store.all(
+            "SELECT id FROM review_items WHERE state='open' AND kind='deadline' AND entity_id=? AND reason IN ('partial_match_missing_facts','fulfilment_unknown')",
+            (line_item_id,),
+        ):
+            store.resolve_review(rev["id"], f"fulfilment set to {val}")
     dl = recompute_line_item_deadlines(store, line_item_id, as_of=as_of_s, actor=actor)
     return {"line_item": store.get_line_item(line_item_id), "deadlines": dl}
 

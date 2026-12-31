@@ -1,7 +1,7 @@
 # COVER — Completion & Deployment Playbook
 
-**Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-30 · **Version:** `v0.1.0` reference implementation
-**Read with:** `docs/EXPLAINER.md` (what/how it works), `docs/AI_HANDOVER.md` (exact code playbooks), `docs/SECURITY.md` (secrets/incident response), `STATUS.md`, `docs/TODO.md`, `docs/BETA_PLAN.md`.
+**Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
+**Read with:** `docs/EXPLAINER.md` (what/how it works), `docs/AI_HANDOVER.md` (exact code playbooks), `docs/HUMAN_STEPS.md` (human-only checklist), `docs/SECURITY.md` (secrets/incident response), `STATUS.md`, `docs/TODO.md`, `docs/BETA_PLAN.md`.
 **Purpose:** what "the whole project is complete" means, the ordered path to get there, and how to deploy smoothly in each mode — from today's operator-assisted local beta to a hosted self-serve service.
 
 > **Honest framing:** COVER is **beta-ready today as a local, operator-assisted tool**. It is **not yet a public self-serve hosted product** (no auth/hosted DB, no WhatsApp/OCR intake, no live notification verification, no real-user accuracy evidence). This playbook separates "can deploy now" from "must build before public launch".
@@ -12,7 +12,7 @@
 
 | Milestone | Meaning | Required gates | Status today |
 |---|---|---|---|
-| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit exists, verified pack 29 rules / 11 verified merchants / 16 pending, 154 tests) |
+| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit + `docs/HUMAN_STEPS.md` exist, verified pack 32 rules / 26 tags / 11 verified merchants / 16 pending, schema v6 fulfilment, verified watchlist workflow, 160 tests) |
 | **M2 — Public self-serve launch** | Users sign up themselves on a hosted or installable app, ingest their own receipts, receive automatic reminders | All gates A–E below | **Not ready** — Phase 4 items open |
 
 ### Launch gates for M2 (all must be green before public self-serve)
@@ -30,13 +30,13 @@
 
 ## 1. What is done today (one-screen recap)
 
-- **Reference implementation v0.1.0**, 154 tests / 19 modules, 5 self-asserting demos, `cover policy validate` OK (29 rules, 0 warnings), 17 archived evidence snapshots.
-- **Verified public pack** (real snapshots/citations, verified_on 2026-12-30, TTL 30d): Amazon.in (5 tags), Flipkart (8 tags), BigBasket (2), Blinkit (4 complaint windows), Myntra (4 product-page descriptors), Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date anchor), Vijay Sales (explicit `NON_RETURNABLE`), Croma (48h damaged-product) = **29 rules across 11 verified merchants**; 16 Tier-2 merchants pending in the 27-app directory.
-- **Kernel:** versioned policies, resolver with abstention/conflicts, immutable deadline versions/traces, overrides, bitemporal corrections, entitlements + eligibility matrix, claim packets, reminders outbox (crash-safe), ICS/SMTP/Telegram adapters (fake-tested), semantic policy monitor runner, evaluation harness + gates, sandboxed PDF ingestion, deterministic parsers, catalogue/corrections, plan T&C draft parser.
+- **Reference implementation v0.1.0**, 160 tests / 20 modules, 5 self-asserting demos, `cover policy validate` OK (32 rules, 0 warnings), 20 archived evidence snapshots.
+- **Verified public pack** (real snapshots/citations, verified_on 2026-12-30/31, TTL 30d, schema v6): Amazon.in (6 tags incl. explicit non-returnable), Flipkart (8 tags), BigBasket (2), Blinkit (4 complaint windows), Myntra (5 product-page descriptors incl. 30-day), Croma (1 product-page 7-day brand replacement tag + 48h damaged merchant-wide rule), Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date anchor), Vijay Sales (explicit `NON_RETURNABLE`) = **32 rules (26 tags + 6 merchant-wide) across 11 verified merchants**; 16 Tier-2 merchants pending in the 27-app directory.
+- **Kernel:** versioned policies (incl. `product_policy_tag` + `fulfilment` dimensions), resolver with abstention/conflicts, immutable deadline versions/traces, overrides, bitemporal corrections, entitlements + eligibility matrix, claim packets, reminders outbox (crash-safe), ICS/SMTP/Telegram adapters (fake-tested), semantic policy monitor runner with citation-mode checks + real verified watchlist workflow, evaluation harness + gates, sandboxed PDF ingestion, deterministic parsers, catalogue/corrections, plan T&C draft parser.
 - **Web UI:** dashboard, review queue, deadline detail + override, policy library, audit, `/merchants` directory, `/requests`, dedicated wait pages (orange/red → green), added-merchant pop-up.
-- **Beta kit:** market brief, bilingual launch kit, shareable `docs/beta/index.html`, pilot/holdout kit, explainer, AI handover, rendered-capture helper.
+- **Beta kit:** market brief, bilingual launch kit, shareable `docs/beta/index.html`, pilot/holdout kit, explainer, AI handover, rendered-capture helper, **`docs/HUMAN_STEPS.md`** human-only checklist.
 
-**Not done:** real receipts/pilot, claim impact, live channels, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, Docker build smoke, real policy watcher, TTL refresh (stale after **2027-01-29**).
+**Not done:** real receipts/pilot, claim impact, live channels, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, Docker build smoke, scheduled workflow enablement on GitHub, Flipkart non-returnable wording not observed, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**).
 
 ---
 
@@ -50,13 +50,13 @@ Sizes are relative ("S" = hours, "M" = days, "L" = multiple days/weeks); no cale
 - **Why first:** everything below is easier with real user evidence; and it costs only your time, no hosted infra.
 
 ### Stage 1 — Evidence & coverage completion (AI-executable, S; see AI_HANDOVER §7)
-1. **Croma 7-day product-page tag** (currently only damaged 48h clause) — sample product pages showing "7 Days Brand Replacement", capture, encode descriptor tag + caveat.
-2. **Non-returnable marketplace tags** (Amazon/Flipkart "Non-Returnable") using existing snapshots → `return_type: none` tags (`NON_RETURNABLE` outcome; damaged exception documented).
-3. **Myntra extra descriptors** (sample more categories; encode only observed).
-4. **JioMart category annexure mapping** + product-page descriptor check; **Tata Cliq** product-page tag vocabulary; **Swiggy Instamart / Flipkart Minutes / Zepto** official policy capture; brand stores as feasible.
-5. **Seller/fulfilment dimension** (schema v6) for Amazon/Flipkart replacement eligibility; **product-page tag capture UX** support (operator already manual).
-6. **P2-12 policy watcher:** real watchlist (static verified URLs), durable DB, snapshot retention, scheduled workflow; extend to rendered pages or document manual cadence.
-7. **TTL refresh (deadline 2027-01-29):** re-fetch/re-capture every verified snapshot; if text unchanged refresh verified_on via new version? (policy versions immutable — add new version with refreshed snapshot/verified_on when required); if text changed add new rule version with new effective date; never edit old rows.
+1. **Croma product-page tag — DONE (2026-12-31):** `croma_brand_replacement_7` ("7 Days Brand Replacement") captured & encoded; policy-page 7-day table still has no stated start event (untagged Croma falls back to 48h damaged rule flagged `NEEDS_CONFIRMATION`).
+2. **Non-returnable marketplace tags — Amazon DONE (2026-12-31):** `amazon_non_returnable` from existing returns-policy quote → `NON_RETURNABLE`; Flipkart product-page Non-Returnable wording still needs an observed sample.
+3. **Myntra extra descriptors — expanded (2026-12-31):** `myntra_return_30` ("Easy 30 days returns and exchanges", watch straps) encoded; sample remaining categories and encode only observed wording.
+4. **JioMart category annexure mapping** (rendered snapshot captured 2026-12-31, no clear anchor yet; sample product-page tags) + **Tata Cliq** product-page tag vocabulary; **Swiggy Instamart / Flipkart Minutes / Zepto** official policy capture; brand stores as feasible.
+5. **Seller/fulfilment dimension — DONE (2026-12-31):** schema v6 + parser labels + purchase JSON + `cover product set-fulfilment` + tests; no verified rule uses it yet (add only with verbatim quotes). **Product-page tag capture UX** support (operator manual today).
+6. **P2-12 policy watcher — implemented (2026-12-31):** real verified watchlist (22 static cite-backed rules, citation-mode checks), durable cached DB/snapshots + scheduled workflow `.github/workflows/policy-watch.yml`; human must enable/run workflow on GitHub; rendered pages remain manual recapture.
+7. **TTL refresh (deadline 2027-01-29/30):** re-fetch/re-capture every verified snapshot; versions are immutable — add a new version with refreshed snapshot/verified_on when required; if text changed add new rule version with new effective date; never edit old rows.
 - **Exit:** top 15–20 Telugu-shopper apps covered or explicitly pending; `cover policy validate` clean; TTL fresh; watcher producing review events; full DoD green.
 
 ### Stage 2 — Real-world validation (human + AI, M–L)
@@ -146,7 +146,7 @@ Internet ──► reverse proxy (TLS/HSTS, WAF/rate limits, auth at edge option
 
 ## 4. CI/CD & release checklist
 
-**Existing:** `.github/workflows/ci.yml` — on push/PR: Python 3.11–3.13 matrix; `pytest -q`; `cover demo all`; synthetic `cover eval` (must report `insufficient_sample`). `.github/workflows/policy-watch.yml` — example scheduled watcher (currently demo watchlist; replace with real watchlist + durable state before relying on it).
+**Existing:** `.github/workflows/ci.yml` — on push/PR: Python 3.11–3.13 matrix; `pytest -q`; `cover demo all`; synthetic `cover eval` (must report `insufficient_sample`). `.github/workflows/policy-watch.yml` — daily/workflow_dispatch verified policy watch: restores cached watch DB/snapshots, imports `verified_public.yaml`, runs `fixtures/policy_pack/watchlist.verified.yaml` (22 static cite-backed rules, citation mode), prints pending events, saves cache + 30-day artifact. Enable/run it once on GitHub (human); rendered/JS pages need manual recapture via `scripts/capture_policy_dom.py`.
 
 **Before every release/commit:**
 ```bat
@@ -165,9 +165,9 @@ python -m pytest tests/test_packaging.py -q
 ## 5. Master completion checklist (copy into issue tracker)
 
 ### Evidence & policy
-- [ ] Tier-1 pack fresh (TTL < 30d, re-verified) + policy watcher deployed with durable DB/retention (P2-12)
-- [ ] Tier-2 coverage for top Telugu-shopper apps or documented pending; product-page descriptors (Croma 7-day/JioMart/Tata Cliq/Myntra) + merchant-wide rules (AI_HANDOVER §7)
-- [ ] Seller/fulfilment dimension + marketplace non-returnable product-page tags
+- [ ] Tier-1 pack fresh (TTL < 30d, re-verified); verified watchlist workflow enabled and producing review events with durable DB/retention (P2-12)
+- [ ] Tier-2 coverage for top Telugu-shopper apps or documented pending; product-page descriptors (Myntra 5 tags, Croma 7-day tag, JioMart/Tata Cliq remaining) + merchant-wide rules (AI_HANDOVER §7)
+- [ ] Schema v6 seller/fulfilment dimension DONE; Amazon `amazon_non_returnable` DONE; Flipkart non-returnable wording observed/encoded or explicitly pending
 - [ ] Snapshot/citation/hash/TTL rules enforced in CI (`cover policy validate`)
 ### Validation
 - [ ] Real holdout corpus (consented, anonymised) evaluated; gates/calibration usable or review-only (P2-11/P2-14)
@@ -216,12 +216,15 @@ If any is false: launch only the operator-assisted beta on a local verified DB, 
 
 ## 8. What the user can do right now (human-only steps)
 
-1. **Start the Telugu beta (Mode A)** — run the commands, send the invite, onboard 5–8 testers, collect feedback + consent for receipts.
-2. **Collect consented anonymised invoices** for the holdout corpus (P2-11) — even 20–50 gives honest directional numbers.
-3. **Provide credentials when ready** for live SMTP/Telegram/IMAP smoke tests (env vars; never paste into chat/repo).
-4. **Decide when to start Phase 4** — default after Go resets (Jan 1, 2027) or top-up; then follow Stage 3 order.
+**Complete human-only checklist with exact commands:** [`docs/HUMAN_STEPS.md`](HUMAN_STEPS.md).
+1. **GitHub secret alert:** dismiss/resolve the third-party Croma Google key alert and request GitHub Support purge of cached old commit `c80ae45f` if desired (`docs/SECURITY.md`).
+2. **Start the Telugu beta (Mode A)** — run the commands, send the invite, onboard 5–8 testers, collect feedback + consent for receipts.
+3. **Collect consented anonymised invoices** for the holdout corpus (P2-11) — even 20–50 gives honest directional numbers.
+4. **Enable/run `policy-watch.yml`** once on GitHub (Actions tab) or schedule locally.
+5. **Provide credentials when ready** for live SMTP/Telegram/IMAP smoke tests (env vars; never paste into chat/repo) and optionally run Docker smoke / PyPI publish.
+6. **Decide when to start Phase 4** — default after Go resets (Jan 1, 2027) or top-up; then follow Stage 3 order.
 
-**AI-only next steps** (see `docs/AI_HANDOVER.md` §7/§9): Croma 7-day product-page tag, non-returnable marketplace tags, Myntra extra descriptors, seller/fulfilment dimension, JioMart/Tata Cliq mapping, then TTL refresh before 2027-01-29, deployed watcher, CI Docker smoke. Commit each verified step.
+**AI-only next steps** (see `docs/AI_HANDOVER.md` §7/§9): remaining Myntra descriptors + Flipkart non-returnable wording observation, JioMart/Tata Cliq/quick-commerce mapping from archived/captured pages, TTL refresh before 2027-01-29/30, CI Docker smoke if daemon available. Commit each verified step.
 
 ---
 

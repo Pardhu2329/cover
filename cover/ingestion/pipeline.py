@@ -290,6 +290,7 @@ def _persist_extraction(
     # Line items (dedupe by SKU or normalized name inside the same order).
     existing_items = store.line_items(order_id)
     seller_type = extraction.get("seller_type")
+    fulfilment = extraction.get("fulfilment")
     region = extraction.get("region")
     for idx, item in enumerate(extraction.get("line_items") or []):
         sku = item.get("sku")
@@ -311,6 +312,7 @@ def _persist_extraction(
             product_name=norm.get("product_name") or item.get("product_name") or item["raw_name"],
             category=norm.get("category"),
             seller_type=seller_type,
+            fulfilment=fulfilment,
             region=region,
             quantity=item.get("quantity", 1),
             unit_price_cents=item.get("unit_price_cents"),

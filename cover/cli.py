@@ -35,7 +35,7 @@ from .merchants import (
     request_merchant,
 )
 from .monitor.semantic import MonitorError, check_policy_source, list_policy_events, review_policy_event, run_watchlist
-from .orders import add_purchase_from_dict, attach_serial, set_policy_tag
+from .orders import add_purchase_from_dict, attach_serial, set_fulfilment, set_policy_tag
 from .paths import default_catalog_path, default_eval_corpus, default_pack_path
 from .plan_parser import add_entitlement_from_document, confirm_entitlement
 from .policies import (
@@ -1134,6 +1134,28 @@ def product_set_policy_tag(ctx: click.Context, line_item_id: str, tag: str, as_o
         raise click.ClickException(str(exc)) from exc
     li = res["line_item"]
     click.echo(f"line item {li['id']} policy tag: {li.get('product_policy_tag')}")
+    for d in res["deadlines"]["deadlines"]:
+        click.echo(f"  {d['kind']:<11} {d['due_date']} [{d['status']}] {d['policy_version_id'] or '-'} seq={d['version_seq']}")
+    for issue in res["deadlines"]["issues"]:
+        click.echo(f"  FLAGGED: {issue['reason']}")
+    store.close()
+
+
+@product.command("set-fulfilment")
+@click.option("--line-item", "line_item_id", required=True)
+@click.option("--fulfilment", required=True, help="Fulfilment channel, e.g. amazon_fulfilled / seller_fulfilled / flipkart_fulfilled")
+@click.option("--as-of", default=None)
+@click.pass_context
+def product_set_fulfilment(ctx: click.Context, line_item_id: str, fulfilment: str, as_of: str | None) -> None:
+    """Set the fulfilment channel (Amazon/Flipkart fulfilment) and recompute deadlines."""
+    store = _get_store(ctx)
+    try:
+        res = set_fulfilment(store, line_item_id, fulfilment, as_of=_as_of(as_of), actor="cli")
+    except ValueError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    li = res["line_item"]
+    click.echo(f"line item {li['id']} fulfilment: {li.get('fulfilment')}")
     for d in res["deadlines"]["deadlines"]:
         click.echo(f"  {d['kind']:<11} {d['due_date']} [{d['status']}] {d['policy_version_id'] or '-'} seq={d['version_seq']}")
     for issue in res["deadlines"]["issues"]:

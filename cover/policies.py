@@ -35,6 +35,7 @@ RULE_FIELDS = (
 EDITABLE_POLICY_FIELDS = (
     "category",
     "seller_type",
+    "fulfilment",
     "channel",
     "region",
     "promo_tag",
@@ -131,6 +132,7 @@ def normalize_policy_row(data: dict[str, Any]) -> dict[str, Any]:
         "merchant": merchant,
         "category": dim("category"),
         "seller_type": dim("seller_type"),
+        "fulfilment": dim("fulfilment"),
         "channel": dim("channel"),
         "region": dim("region"),
         "promo_tag": promo_tag,
@@ -301,7 +303,7 @@ def validate_policy_pack(yaml_path: str) -> dict[str, Any]:
         if not isinstance(vers, list) or not vers:
             errors.append(f"policy {key}: versions must be a non-empty list")
             continue
-        defaults = {k: group[k] for k in ("category", "seller_type", "channel", "region", "promo_tag", "product_policy_tag", "precedence") if k in group}
+        defaults = {k: group[k] for k in ("category", "seller_type", "fulfilment", "channel", "region", "promo_tag", "product_policy_tag", "precedence") if k in group}
         for vi, ver in enumerate(vers):
             if not isinstance(ver, dict):
                 errors.append(f"policy {key}: versions[{vi}] is not a mapping")
@@ -441,7 +443,7 @@ def _effective_versions(store: Store, merchant: str, pin_date: str) -> list[dict
 
 
 def _dim_match(version: dict[str, Any], facts: dict[str, Any]) -> bool:
-    for dim in ("category", "seller_type", "channel", "region"):
+    for dim in ("category", "seller_type", "fulfilment", "channel", "region"):
         val = version.get(dim) or "*"
         fact = facts.get(dim)
         if val != "*" and fact != val:
@@ -461,6 +463,7 @@ def _specificity(version: dict[str, Any], facts: dict[str, Any]) -> dict[str, in
         "category_exact": 1 if facts.get("category") and version.get("category") == facts.get("category") else 0,
         "promo_exact": 1 if facts.get("promo_tag") and version.get("promo_tag") == facts.get("promo_tag") else 0,
         "seller_exact": 1 if facts.get("seller_type") and version.get("seller_type") == facts.get("seller_type") else 0,
+        "fulfilment_exact": 1 if facts.get("fulfilment") and version.get("fulfilment") == facts.get("fulfilment") else 0,
         "region_exact": 1 if facts.get("region") and version.get("region") == facts.get("region") else 0,
         "channel_exact": 1 if facts.get("channel") and version.get("channel") == facts.get("channel") else 0,
     }
@@ -473,6 +476,7 @@ def _rank_tuple(version: dict[str, Any], spec: dict[str, int]) -> tuple:
         spec["category_exact"],
         spec["promo_exact"],
         spec["seller_exact"],
+        spec["fulfilment_exact"],
         spec["region_exact"],
         spec["channel_exact"],
         version["effective_from"],
@@ -485,7 +489,7 @@ def _fingerprint(version: dict[str, Any]) -> tuple:
 
 
 def _compatible_ignoring(version: dict[str, Any], facts: dict[str, Any], ignore: str) -> bool:
-    for dim in ("category", "seller_type", "channel", "region"):
+    for dim in ("category", "seller_type", "fulfilment", "channel", "region"):
         if dim == ignore:
             continue
         val = version.get(dim) or "*"
@@ -504,8 +508,9 @@ def _compatible_ignoring(version: dict[str, Any], facts: dict[str, Any], ignore:
 def resolve_policy(store: Store, facts: dict[str, Any], as_of: Any) -> dict[str, Any]:
     """Resolve the applicable policy version for a purchase.
 
-    facts keys: merchant, category, seller_type, channel, region, promo_tag, pin_date
-    Returns a serializable resolution dict; see module docstring.
+    facts keys: merchant, category, seller_type, fulfilment, channel, region,
+    promo_tag, product_policy_tag, pin_date. Returns a serializable resolution dict; see
+    module docstring.
     """
     as_of_s = fmt_date(as_of)
     pin_date = facts.get("pin_date")
@@ -547,7 +552,7 @@ def resolve_policy(store: Store, facts: dict[str, Any], as_of: Any) -> dict[str,
     # Uncertainty: a wildcard matched while a known fact is missing and a more
     # specific applicable policy exists for this merchant.
     uncertainties: list[str] = []
-    for dim in ("product_policy_tag", "category", "seller_type", "channel"):
+    for dim in ("product_policy_tag", "category", "seller_type", "fulfilment", "channel"):
         if facts.get(dim) is None and (top.get(dim) in (None, "*")):
             more_specific = [
                 v
@@ -558,11 +563,11 @@ def resolve_policy(store: Store, facts: dict[str, Any], as_of: Any) -> dict[str,
                 uncertainties.append(f"{dim}_unknown")
 
     # Conflict: same precedence + same specificity bucket, different rule fingerprint.
-    bucket = top_rank[:6]
+    bucket = top_rank[:-2]
     conflict_versions = []
     distinct = {_fingerprint(top)}
     for rank, _spec, v in scored:
-        if rank[:6] == bucket and _fingerprint(v) not in {_fingerprint(top)}:
+        if rank[:-2] == bucket and _fingerprint(v) not in {_fingerprint(top)}:
             conflict_versions.append(v)
             distinct.add(_fingerprint(v))
     if conflict_versions:

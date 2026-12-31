@@ -150,6 +150,27 @@ RENDERED = [
         "label": "Croma Cancellation & Return Policies (browser-rendered DOM)",
         "file": "croma_cancellation_return_rendered.html",
     },
+    {
+        "slug": "croma_product_realme_pad_replacement7_rendered",
+        "url": "https://www.croma.com/realme-pad-wi-fi+4g-android-tablet-10-4-inch-4gb-ram-64gb-rom-grey-/p/244447",
+        "merchant": "croma",
+        "label": "Croma product page — 7 Days Brand Replacement descriptor (sample: realme Pad)",
+        "file": "croma_product_realme_pad_replacement7_rendered.html",
+    },
+    {
+        "slug": "myntra_product_watchstrap_return30_rendered",
+        "url": "https://www.myntra.com/watch-straps/wamd/wamd-butterfly-watch-straps/48601904/buy",
+        "merchant": "myntra",
+        "label": "Myntra product page — 30-day returns/exchanges descriptor (sample: WAMD butterfly watch straps)",
+        "file": "myntra_product_watchstrap_return30_rendered.html",
+    },
+    {
+        "slug": "jiomart_cancellation_return_rendered",
+        "url": "https://www.jiomart.com/page/cancellation-return-refund-policy",
+        "merchant": "jiomart",
+        "label": "JioMart Cancellation, Return & Refund Policy (browser-rendered DOM)",
+        "file": "jiomart_cancellation_return_rendered.html",
+    },
 ]
 
 
