@@ -5,6 +5,8 @@ Reliance Digital, DMart Ready, Croma, Myntra product pages). It drives system Ch
 or Edge through Playwright (headless), saves the rendered DOM + extracted text under
 ``verification/snapshots/``, upserts the entry in ``manifest.json`` and optionally
 copies the HTML into ``fixtures/policy_snapshots/verified/`` for a policy pack.
+Embedded third-party secrets in the page (e.g. Google Maps API keys) are redacted
+with ``REDACTED_SECRET_*`` placeholders automatically via ``scripts/redaction.py``.
 
 Requires the optional dev tool Playwright (``pip install playwright``); a system
 Chrome/Edge is used, so no ``playwright install`` browser download is needed.
@@ -36,6 +38,9 @@ import sys
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from redaction import redact_text  # noqa: E402
+
 SNAP_DIR = os.path.join(ROOT, "verification", "snapshots")
 VERIFIED_DIR = os.path.join(ROOT, "fixtures", "policy_snapshots", "verified")
 MANIFEST = os.path.join(SNAP_DIR, "manifest.json")
@@ -88,8 +93,13 @@ def _find_chrome(explicit: str | None) -> str | None:
     return None
 
 
-def capture(url: str, *, chrome: str | None = None, wait: float = 5.0) -> tuple[str, str, str | None, int | None]:
-    """Return (final_url, html, title, http_status). Raises RuntimeError on failure."""
+def capture(url: str, *, chrome: str | None = None, wait: float = 5.0) -> tuple[str, str, str | None, int | None, dict[str, int]]:
+    """Return (final_url, sanitized_html, title, http_status, redaction_counts). Raises RuntimeError on failure.
+
+    Secrets embedded by the merchant page (e.g. Google Maps JS API keys in script
+    URLs) are redacted before returning/saving so evidence snapshots never commit
+    live credentials.
+    """
     try:
         from playwright.sync_api import sync_playwright
     except Exception as exc:  # pragma: no cover - optional dev dependency
@@ -114,10 +124,11 @@ def capture(url: str, *, chrome: str | None = None, wait: float = 5.0) -> tuple[
             resp = page.goto(url, wait_until="domcontentloaded", timeout=45000)
             page.wait_for_timeout(int(wait * 1000))
             html = page.content()
+            html, redactions = redact_text(html)
             title = page.title()
             final_url = page.url
             status = resp.status if resp is not None else None
-            return final_url, html, title, status
+            return final_url, html, title, status, redactions
         finally:
             page.close()
             browser.close()
@@ -138,11 +149,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        final_url, html, title, status = capture(args.url, chrome=args.chrome, wait=args.wait)
+        final_url, html, title, status, redactions = capture(args.url, chrome=args.chrome, wait=args.wait)
     except Exception as exc:  # noqa: BLE001
         print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
     raw = html.encode("utf-8")
+    if redactions:
+        print(f"secrets_redacted={redactions} (embedded page secrets replaced with REDACTED_SECRET_* placeholders)")
     text = _clean_text(html)
     lines = text.splitlines()
     keyword_lines = sum(
@@ -174,8 +187,10 @@ def main(argv: list[str] | None = None) -> int:
 
     note = args.note or (
         "Browser-rendered DOM (headless Chrome/Playwright); scripted requests fetch may return a JS shell "
-        "or be blocked. Evidence only — quote verbatim from this snapshot."
+        "or be blocked. Evidence only — quote verbatim from this snapshot. Secrets embedded in the page are redacted."
     )
+    if redactions:
+        note += f" Redacted embedded page secrets: {redactions}."
     entry = {
         "slug": args.slug,
         "url": args.url,

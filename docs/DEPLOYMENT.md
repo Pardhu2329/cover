@@ -1,7 +1,7 @@
 # COVER — Completion & Deployment Playbook
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-30 · **Version:** `v0.1.0` reference implementation
-**Read with:** `docs/EXPLAINER.md` (what/how it works), `docs/AI_HANDOVER.md` (exact code playbooks), `STATUS.md`, `docs/TODO.md`, `docs/BETA_PLAN.md`.
+**Read with:** `docs/EXPLAINER.md` (what/how it works), `docs/AI_HANDOVER.md` (exact code playbooks), `docs/SECURITY.md` (secrets/incident response), `STATUS.md`, `docs/TODO.md`, `docs/BETA_PLAN.md`.
 **Purpose:** what "the whole project is complete" means, the ordered path to get there, and how to deploy smoothly in each mode — from today's operator-assisted local beta to a hosted self-serve service.
 
 > **Honest framing:** COVER is **beta-ready today as a local, operator-assisted tool**. It is **not yet a public self-serve hosted product** (no auth/hosted DB, no WhatsApp/OCR intake, no live notification verification, no real-user accuracy evidence). This playbook separates "can deploy now" from "must build before public launch".
@@ -12,7 +12,7 @@
 
 | Milestone | Meaning | Required gates | Status today |
 |---|---|---|---|
-| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit exists, verified pack 29 rules / 11 verified merchants / 16 pending, 152 tests) |
+| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit exists, verified pack 29 rules / 11 verified merchants / 16 pending, 154 tests) |
 | **M2 — Public self-serve launch** | Users sign up themselves on a hosted or installable app, ingest their own receipts, receive automatic reminders | All gates A–E below | **Not ready** — Phase 4 items open |
 
 ### Launch gates for M2 (all must be green before public self-serve)
@@ -30,7 +30,7 @@
 
 ## 1. What is done today (one-screen recap)
 
-- **Reference implementation v0.1.0**, 152 tests / 18 modules, 5 self-asserting demos, `cover policy validate` OK (29 rules, 0 warnings), 17 archived evidence snapshots.
+- **Reference implementation v0.1.0**, 154 tests / 19 modules, 5 self-asserting demos, `cover policy validate` OK (29 rules, 0 warnings), 17 archived evidence snapshots.
 - **Verified public pack** (real snapshots/citations, verified_on 2026-12-30, TTL 30d): Amazon.in (5 tags), Flipkart (8 tags), BigBasket (2), Blinkit (4 complaint windows), Myntra (4 product-page descriptors), Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date anchor), Vijay Sales (explicit `NON_RETURNABLE`), Croma (48h damaged-product) = **29 rules across 11 verified merchants**; 16 Tier-2 merchants pending in the 27-app directory.
 - **Kernel:** versioned policies, resolver with abstention/conflicts, immutable deadline versions/traces, overrides, bitemporal corrections, entitlements + eligibility matrix, claim packets, reminders outbox (crash-safe), ICS/SMTP/Telegram adapters (fake-tested), semantic policy monitor runner, evaluation harness + gates, sandboxed PDF ingestion, deterministic parsers, catalogue/corrections, plan T&C draft parser.
 - **Web UI:** dashboard, review queue, deadline detail + override, policy library, audit, `/merchants` directory, `/requests`, dedicated wait pages (orange/red → green), added-merchant pop-up.

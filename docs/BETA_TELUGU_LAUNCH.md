@@ -1,6 +1,6 @@
 # COVER Telugu Community Beta — launch kit
 
-**Version:** `v0.1.0` reference implementation (152 tests, verified public pack v1: 23 product-page tags for Amazon.in, Flipkart, BigBasket, Blinkit + 4 Myntra product-page descriptors + 6 merchant-wide rules for Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma; Tier-2 directory + waitlist pages + pop-up; 11 verified / 16 pending apps) · **Date:** 2026-12-30
+**Version:** `v0.1.0` reference implementation (154 tests, verified public pack v1: 23 product-page tags for Amazon.in, Flipkart, BigBasket, Blinkit + 4 Myntra product-page descriptors + 6 merchant-wide rules for Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma; Tier-2 directory + waitlist pages + pop-up; 11 verified / 16 pending apps) · **Date:** 2026-12-30
 **Companion docs:** `docs/MARKET_TELUGU.md` (what Telugu shoppers buy + platform coverage), `docs/POLICY_VERIFICATION.md` (verified tags + citations), `docs/BETA_PLAN.md` (pilot metrics + holdout kit).
 
 ---
@@ -22,7 +22,7 @@
 | Verified product-page tags for **Amazon.in (5), Flipkart (8), BigBasket (2), Blinkit (4), Myntra (4 observed descriptors: 7-day/14-day returns+exchanges and exchange-only)** = 23 tags + merchant-wide rules: **Pai International** (4-day damaged/DOA), **Reliance Digital** (5-day damage/defect/DOA return), **Bajaj Electronics** (7-day defective/damaged/DOA/wrong replacement), **DMart Ready** (7 days from invoice date, refund only), **Vijay Sales** (explicit non-returnable), **Croma** (48-hour damaged-product replacement request) = 29 rules | Remaining Tier-2 policies/descriptors: other Myntra descriptors, Ajio, Meesho, Nykaa, JioMart, Zepto, Swiggy Instamart, Flipkart Minutes, Croma's 7-day defective/wrong anchor, brand stores (all 23 Tier-2 apps seeded in `/merchants` — pending apps show orange/red and have request → wait page → added pop-up; **11 verified / 16 pending** with verified pack) |
 | Invoice/receipt ingestion: PDFs, `.eml`/`.mbox`, IMAP, manual entry; plan/warranty document drafts; catalogue normalization | Paper-bill OCR, WhatsApp receipt intake, automatic tag capture from product-page screenshots |
 | Rule-traced deadlines, review queue, manual override, reminders (`cover reminder ics`, Telegram/SMTP adapters, JSONL outbox) | Hosted public signup/login, live WhatsApp reminders, automatic SMTP/Telegram send without operator setup |
-| Local web UI + CLI (incl. `/merchants` directory, request wait page `/requests/<id>` with orange/red waiting component, green added state + added-merchant pop-up), 152 automated tests, 5 scripted demos | Telugu UI labels (guides are bilingual; UI is English), official mobile app |
+| Local web UI + CLI (incl. `/merchants` directory, request wait page `/requests/<id>` with orange/red waiting component, green added state + added-merchant pop-up), 154 automated tests, 5 scripted demos | Telugu UI labels (guides are bilingual; UI is English), official mobile app |
 
 **Beta mode:** **operator-assisted concierge beta** (recommended for the Telugu community) — users send receipts/screenshots on WhatsApp/Telegram; the operator runs COVER locally, sets product-page tags from the user's product-page screenshot, and sends reminders. Tech-savvy testers can also self-host (`pip install -e .` + `cover web`).
 

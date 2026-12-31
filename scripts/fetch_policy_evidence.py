@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 from datetime import datetime, timezone
 
 import requests
@@ -23,6 +24,8 @@ from bs4 import BeautifulSoup
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "verification", "snapshots")
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from redaction import redact_text  # noqa: E402
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36",
     "Accept-Language": "en-IN,en;q=0.9",
@@ -167,8 +170,14 @@ def main() -> None:
         try:
             resp = requests.get(src["url"], headers=HEADERS, timeout=25)
             raw = resp.content
-            entry.update({"http_status": resp.status_code, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
             html = raw.decode(resp.encoding or "utf-8", errors="replace")
+            html, redactions = redact_text(html)
+            if redactions:
+                raw = html.encode("utf-8", errors="replace")
+            entry.update({"http_status": resp.status_code, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+            if redactions:
+                entry["secrets_redacted"] = redactions
+                entry["note"] = "Embedded page secrets were redacted before archiving (REDACTED_SECRET_* placeholders)."
             m = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
             entry["title"] = " ".join(m.group(1).split()) if m else None
             text = clean_text(html)
@@ -178,9 +187,17 @@ def main() -> None:
             entry["text_lines"] = len(text.splitlines())
             entry["keyword_lines"] = entries_with_kw
             if entries_with_kw == 0 and src["slug"] == "myntra_faqs":
-                entry["note"] = "Visible text is a JS shell, but FAQ question/answer JSON is embedded in script tags; see docs/POLICY_VERIFICATION.md quote."
+                existing_note = entry.get("note", "")
+                entry["note"] = (
+                    (existing_note + " " if existing_note else "")
+                    + "Visible text is a JS shell, but FAQ question/answer JSON is embedded in script tags; see docs/POLICY_VERIFICATION.md quote."
+                )
             elif entries_with_kw == 0:
-                entry["note"] = "No policy text found in static HTML (likely JS-rendered). Needs browser-rendered capture / manual review."
+                existing_note = entry.get("note", "")
+                entry["note"] = (
+                    (existing_note + " " if existing_note else "")
+                    + "No policy text found in static HTML (likely JS-rendered). Needs browser-rendered capture / manual review."
+                )
             with gzip.open(os.path.join(OUT, src["slug"] + ".html.gz"), "wb") as fh:
                 fh.write(raw)
             with open(os.path.join(OUT, src["slug"] + ".txt"), "w", encoding="utf-8") as fh:
@@ -199,6 +216,13 @@ def main() -> None:
                 raise FileNotFoundError(rendered_path)
             raw = open(rendered_path, "rb").read()
             html = raw.decode("utf-8", errors="replace")
+            html, redactions = redact_text(html)
+            note = "Browser-rendered DOM (headless Chrome/Playwright); static requests fetch returns a JS shell. Evidence only."
+            if redactions:
+                raw = html.encode("utf-8", errors="replace")
+                with open(rendered_path, "wb") as fh:
+                    fh.write(raw)
+                note += f" Embedded page secrets redacted before archiving: {redactions}."
             entry.update(
                 {
                     "http_status": None,
@@ -207,10 +231,12 @@ def main() -> None:
                     "title": " ".join(BeautifulSoup(html, "html.parser").title.get_text().split())
                     if BeautifulSoup(html, "html.parser").title
                     else None,
-                    "note": "Browser-rendered DOM (headless Chrome/Playwright); static requests fetch returns a JS shell. Evidence only.",
+                    "note": note,
                     "rendered_html": f"verification/snapshots/{src['file']}",
                 }
             )
+            if redactions:
+                entry["secrets_redacted"] = redactions
             text = clean_text(html)
             keywords = ("return", "replacement", "refund", "exchange", "days", "warranty")
             entry["text_lines"] = len(text.splitlines())

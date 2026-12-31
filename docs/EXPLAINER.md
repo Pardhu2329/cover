@@ -50,7 +50,7 @@ The **Telugu-community beta** (Telangana & Andhra Pradesh) — operator-assisted
 ### What exists today (honest snapshot)
 | Thing | Status |
 |---|---|
-| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **152 tests** across 18 modules, 5 scripted demos pass |
+| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **154 tests** across 19 modules, 5 scripted demos pass |
 | Verified public policy pack (`fixtures/policy_pack/verified_public.yaml`) | **29 cited rules** across **11 verified merchants**; 16 Tier-2 apps pending in the directory; snapshots in `fixtures/policy_snapshots/verified/` |
 | Demo pack (`fixtures/policy_pack/core.yaml`) | **Synthetic** — only for deterministic tests/eval/demos; never mix into a real DB |
 | Real receipts / real-user pilot / claim-impact study | **Not collected yet** (user has no receipts; beta not run yet) |
@@ -281,7 +281,7 @@ This is the question people ask most. Three interpretations answered:
 | Pending merchant policy requests | **Workflow real; rules not verified yet** | 16 pending apps in `/merchants` (orange/red) → `/requests/<id>` → pop-up on add; no deadlines guessed |
 | Demo policy pack `core.yaml` | **Synthetic fake data** (7 rules across amazon_in/flipkart/myntra) | Used only for deterministic tests/demos/eval; do not import into a real DB |
 | Evaluation corpus / emails / screenshots | **Synthetic** (8 docs; `reports/eval_report.md`) | Gates correctly report `insufficient_sample`; no accuracy claim from synthetic data |
-| Tests / demos | **Real passing tests** — 152 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
+| Tests / demos | **Real passing tests** — 154 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
 | Real customer receipts / holdout | **None yet** | User has no receipts; pilot/holdout kit in `docs/BETA_PLAN.md`; deferred |
 | Real-user pilot / saved money / claim impact | **Unmeasured** | No claims of improvement; Q29 hypothesis untested |
 | SMTP / Telegram / IMAP live sends | **Fake-tested only** (no live credentials in repo) | `SmtpSender`, `TelegramSender`, `ingest_imap` tested with injected servers; live smoke tests pending (P3-12, P4-03, P4-04) |

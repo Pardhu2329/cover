@@ -35,7 +35,7 @@ Then tell it the target task (e.g. "Do 7.2 Croma product-page 7-day tag" or "Do 
 5. **Snapshots are required and hash-checked.** `cover policy validate <yaml>` must pass. Never write a fake `snapshot_sha256` (validator recomputes).
 6. **No bypassing access controls.** Only public pages reachable without login/captcha; respect robots/ToS. Sites returning 403/SSL/JS-only stay pending. Use headless Chrome on public pages only.
 7. **No unproven claims.** No real-world accuracy, saved-money, or claim-approval claims until real data exists; synthetic eval gates correctly report `insufficient_sample`. Do not present Phase 4 proposed items as implemented.
-8. **Local-first privacy.** No telemetry/cloud upload; no OTP/UPI PIN/card/password requests; local UI binds `127.0.0.1` by default and has **no auth** — do not expose it publicly; secrets only via env vars.
+8. **Local-first privacy & secret hygiene.** No telemetry/cloud upload; no OTP/UPI PIN/card/password requests; local UI binds `127.0.0.1` by default and has **no auth** — do not expose it publicly; secrets only via env vars. **Evidence snapshots are public: merchant HTML can embed third-party API keys (e.g. Croma's Google Maps JS key). `scripts/redaction.py` auto-redacts in `capture_policy_dom.py`/`fetch_policy_evidence.py`; `tests/test_no_secrets.py` fails the build if a key appears. Never paste a real key/token into git, docs, tests or chat; read `docs/SECURITY.md` before handling a leak (revoke/rotate if yours → redact → rewrite git history → force push → verify all commits clean).**
 9. **Append-only history.** Deadline versions, audit events, documents and policy versions are never UPDATE/DELETE; `current_deadlines` is a SQL view. Corrections/overrides append.
 10. **Keep docs in sync in the same commit.** Every change to counts (rules/tags/verified/pending/tests/snapshots) must be mirrored in the docs and test constants listed in section 5. Append a session entry to `docs/COMPLETED.md`.
 11. **Re-sync bundled data** after any fixture change: `python scripts/sync_bundled_data.py`; `tests/test_packaging.py` fails otherwise.
@@ -47,7 +47,7 @@ Then tell it the target task (e.g. "Do 7.2 Croma product-page 7-day tag" or "Do 
 ## 3. Current state (what is done)
 
 **Repo state at this handover:** branch `main`, last commit `dd01e65` (pushed to `origin/main`, replacing the remote's placeholder `# cover` initial commit with `--force-with-lease`), tag `v0.1.0`, clean tree.
-**Verification:** **152 tests pass** across 18 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 29 versions across 29 policies, 0 warnings**; evidence manifest has **17 snapshots**.
+**Verification:** **154 tests pass** across 19 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 29 versions across 29 policies, 0 warnings**; evidence manifest has **17 snapshots**.
 
 ### 3.1 Verified public policy pack (real evidence, 2026-12-30, TTL 30 days)
 
@@ -152,13 +152,14 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 - `scripts/fetch_policy_evidence.py` — static fetch + `SOURCES` + `RENDERED` list (reproducible manifest).
 - `scripts/capture_policy_dom.py` — headless Chrome/Playwright rendered capture for JS pages/product pages (see 7.2).
 - `fixtures/emails/`, `fixtures/eval_corpus/`, `fixtures/catalog/`, `reports/` — synthetic demo/eval/catalogue + committed synthetic report.
-- `docs/` — `EXPLAINER.md`, `AI_HANDOVER.md`, `DEPLOYMENT.md`, `STATUS.md` (root), `TODO.md`, `COMPLETED.md`, `POLICY_VERIFICATION.md`, `POLICY_PACKS.md`, `MARKET_TELUGU.md`, `BETA_TELUGU_LAUNCH.md`, `BETA_PLAN.md`, `DESIGN_QA.md`, `ROADMAP.md`, `beta/index.html`, `screenshots/`.
-- Tests: `tests/` 18 files, 152 tests. Counts are hardcoded in `tests/test_verified_pack.py` (rows 29, validate 29, tagged 23, generic 6, myntra_tags dict, CLI tags 23, "Imported 29 policy versions") and `tests/test_merchants.py` (verified dict counts, 11 verified / 16 pending).
+- `docs/` — `EXPLAINER.md`, `AI_HANDOVER.md`, `DEPLOYMENT.md`, `SECURITY.md`, `STATUS.md` (root), `TODO.md`, `COMPLETED.md`, `POLICY_VERIFICATION.md`, `POLICY_PACKS.md`, `MARKET_TELUGU.md`, `BETA_TELUGU_LAUNCH.md`, `BETA_PLAN.md`, `DESIGN_QA.md`, `ROADMAP.md`, `beta/index.html`, `screenshots/`.
+- `scripts/redaction.py` — auto-redacts embedded keys/tokens in captured HTML; used by capture/fetch scripts; `tests/test_no_secrets.py` scans repo for secrets (2 tests).
+- Tests: `tests/` 18 files, 154 tests. Counts are hardcoded in `tests/test_verified_pack.py` (rows 29, validate 29, tagged 23, generic 6, myntra_tags dict, CLI tags 23, "Imported 29 policy versions") and `tests/test_merchants.py` (verified dict counts, 11 verified / 16 pending).
 - Scripts: `build_fixtures.py`, `fetch_policy_evidence.py`, `capture_policy_dom.py`, `make_demo_gif.py`, `sync_bundled_data.py`.
 - Workflows: `.github/workflows/ci.yml` (tests/demos/eval), `.github/workflows/policy-watch.yml` (demo watchlist scaffold — not real URLs).
 
 ### 5.3 Where the numbers must be updated
-Search for these strings after any change: `29 rules`, `29 cited`, `23 product-page`, `23 tags`, `11 verified`, `16 pending`, `152 tests` (or `152 passed`), `17 snapshots`, and specific counts in tests.
+Search for these strings after any change: `29 rules`, `29 cited`, `23 product-page`, `23 tags`, `11 verified`, `16 pending`, `154 tests` (or `154 passed`), `17 snapshots`, and specific counts in tests.
 
 | File | What mentions current state |
 |---|---|
@@ -343,6 +344,7 @@ Order in `docs/BETA_PLAN.md` / `TODO.md`:
 - **Unicode output:** `cover` reconfigures stdout to utf-8; `python -c` on Windows may default cp1252 → use `sys.stdout.reconfigure(encoding='utf-8', errors='replace')`.
 - **Playwright/Chrome for rendered captures:** Playwright Python is installed locally; no bundled Chromium binary, so pass system Chrome path (`C:\Program Files\Google\Chrome\Application\chrome.exe` or Edge) — `scripts/capture_policy_dom.py` auto-detects. If running elsewhere: `pip install playwright`, pass `--chrome` or install browsers (`playwright install chromium`).
 - **Sites block scripted fetch** (403/SSL/JS) — don't retry aggressively; use rendered capture or leave pending.
+- **Never commit raw merchant HTML without redaction** — pages embed API keys/analytics tokens. Use `scripts/capture_policy_dom.py` / `scripts/fetch_policy_evidence.py` (both call `scripts/redaction.py`); run `python -m pytest tests/test_no_secrets.py -q`. If a key already leaked into commits, follow `docs/SECURITY.md` (rotate if yours, redact, rewrite history, force push, verify every commit with `git grep` across `git rev-list --all`).
 - **Line endings:** git warns LF→CRLF on Windows; harmless. Don't reformat whole files.
 - **Tests with hardcoded counts:** adding a rule/merchant flips several assertions in `test_verified_pack.py` (rows, validate, tagged/generic, Myntra dict, `Imported N policy versions`, `tags --json` length) and `test_merchants.py` (verified dict counts, coverage summary). Update them all and docs counts.
 - **Bundled fixtures:** any change under `fixtures/` must be followed by `python scripts/sync_bundled_data.py`; `test_packaging.py` compares byte-for-byte.
