@@ -13,7 +13,7 @@ Rows marked `[claim: Qn]` refer to questions in `DESIGN_QA.md`.
 3. **Eval before scale.** The holdout evaluation harness and safety gates land before OCR, LLM fallback, or more merchants.
 4. **Never silent.** Any segment that cannot meet the accuracy gates ships in review-only / manual-confirmation mode.
 5. **Actions key on immutable versions.** Reminders and claims are only built after immutable `deadline_version` rows, overrides and audit exist — idempotency keys depend on them.
-6. **Convenience last.** OCR, LLM extraction, Gmail API, WhatsApp, hosted mode and sync stay proposed until MVP gates pass.
+6. **Convenience last.** OCR, LLM extraction, Gmail API, WhatsApp, hosted mode and sync stay proposed until MVP gates pass. *(Historical sequencing rule: on 2026-12-31 the user explicitly asked to complete Phase 4 early, so these were implemented as opt-in/self-hostable code; real-user MVP gates and live external credentials/ops remain open.)*
 
 ---
 
@@ -94,7 +94,7 @@ Order of work:
 - **P4-08** Deep plan T&C understanding *(heuristic + optional validated LLM fallback implemented 2026-12-31; always draft; live provider credentials needed)* (strict schema, prompt-injection defenses, cross-checks)
 - **P4-03** Gmail API OAuth / forwarding-address ingestion *(installed-app OAuth loopback + read-only Gmail API client + `cover gmail-auth`/`cover ingest-gmail` implemented 2026-12-31; live OAuth needs Google Cloud client ID/secret; forwarding-address ingestion not built)*
 - **P4-04** WhatsApp notification channel + live Telegram Bot API smoke test *(Telegram live-verified 2026-12-31; WhatsApp Cloud API notification adapter `WhatsAppSender` built + fake-tested 2026-12-31; live WhatsApp needs Meta credentials; receipt-intake bot not built)*
-- **P4-05** Hosted multi-user mode (Postgres, auth, TLS) — SQLite stays local-first *(2026-12-31: `cover web --hosted` auth/PBKDF2 sessions/per-user isolated SQLite DBs/TLS `--tls-cert/--tls-key`/same-origin check/admin `cover auth` CLI implemented; shared Postgres adapter not built)*
+- **P4-05** Hosted multi-user mode (Postgres, auth, TLS) — SQLite stays local-first *(2026-12-31: `cover web --hosted` auth/PBKDF2 sessions/per-user isolated `<users-dir>/<user-id>/{cover.db,documents/}`/TLS `--tls-cert/--tls-key`/same-origin check/admin `cover auth` CLI with selective `delete-user --delete-db` implemented; shared Postgres adapter not built)*
 - **P4-06** Multi-device sync (`Q9`): append-only content-addressed file bundles, deterministic recompute, single-sender lease *(implemented 2026-12-31: `cover sync export/import`; file-bundle transport only, no cloud relay; peers need same policy pack)*
 - **P4-07** Manufacturer serial/IMEI lookup adapters (best-effort) *(offline Luhn/format validation + generic HTTP lookup adapter implemented 2026-12-31; live provider credentials needed)*
 - **P4-08** Deep plan T&C understanding / LLM extraction *(heuristic draft parser + optional validated LLM fallback implemented 2026-12-31; always draft/needs_review; live provider credentials needed)*
@@ -136,7 +136,7 @@ Order of work:
 |---|---|---|
 | SQLAlchemy 2 + Alembic | stdlib `sqlite3` + explicit `MIGRATIONS` list + `schema_migrations` + repository-style `Store` | fewer runtime deps, transparent append-only guarantees; SQL isolated for a future Postgres adapter |
 | Typer CLI | Click CLI | already available |
-| FastAPI + Jinja/HTMX | stdlib `http.server` + Jinja2 forms | zero extra deps; local reference UI only (no auth) |
+| FastAPI + Jinja/HTMX | stdlib `http.server` + Jinja2 forms | zero extra deps; local UI no auth, hosted mode adds auth/sessions/per-user isolation on the same stack |
 | Policy version + Git commit | immutable `PolicyVersion` rows + snapshot path + SHA-256 (operator commits) | no side-effect git calls from library code |
 | WeasyPrint/ReportLab packets | PyMuPDF packet builder | appends original invoice PDF bytes unchanged and hashes them |
 | Live scheduled monitor | semantic diff + review + single-pass `cover policy watch` watchlist runner; bounded HTTP(S) or local snapshot fetch | deployed scheduling against real verified URLs remains P2-12 |

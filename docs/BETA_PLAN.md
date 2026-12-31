@@ -1,7 +1,7 @@
-# Beta launch plan, pilot/holdout kit, and deferred Phase 4 queue
+# Beta launch plan, pilot/holdout kit, and Phase 4 status
 
 **Whole-project completion & deployment:** see [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) (gates A–E, ordered stages, operator-assisted beta / self-host / hosted production deployment, CI/CD & rollback).
-**Status agreed 2026-12-30, updated 2026-12-31:** the reference implementation (`v0.1.0`, 197 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
+**Status agreed 2026-12-30, updated 2026-12-31:** the reference implementation (`v0.1.0`, 198 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. All **Phase 4 code items (P4-01..P4-11)** were implemented and tested on 2026-12-31 at the user's request; live external credentials/engines, a WhatsApp receipt-intake bot, shared Postgres scale adapter and production hosting/DPDP operations remain open as listed below.
 
 ## What "beta" still needs (in order)
 
@@ -11,7 +11,7 @@
 2. **Product-page tag capture UX** — user enters/selects the product-page policy tag (e.g. "7 days replacement", "10 days returnable", Myntra "Easy 7 days returns and exchanges") or stores a product-page screenshot; resolver prefers it over category rules and abstains when missing. `cover tags --merchant myntra` lists the 5 verified Myntra descriptor tags; other descriptors stay untagged → abstain until verified. Merchants with verified merchant-wide rules (Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged, Nykaa return 15d) need no tag (Croma also has a verified product-page 7-day tag that outranks its 48h wildcard); remaining Tier-2 apps wait in `/merchants` → `/requests/<id>` until verified policy coverage is added (pop-up on addition). Optional `fulfilment` fact on Amazon/Flipkart orders can be set via purchase JSON or `cover product set-fulfilment`.
 3. **Pilot/holdout kit** — consent text, anonymisation checklist, labelled manifest schema, evaluation runbook (below).
 4. **Beta packaging** — `v0.2.0-beta` version, changelog, install instructions, Docker build smoke (**done 2026-12-31**: `cover:v0.1.0`, container `intelligent_shaw`), optional private PyPI/wheel distribution.
-5. **Privacy note** — local-first DB + `documents/` archive; no telemetry; how to export/delete; no auth on local web UI.
+5. **Privacy note** — local-first DB + `documents/` archive; no telemetry; how to export/delete; local web UI has no auth by design (hosted mode `cover web --hosted` adds auth/sessions/per-user isolated DB+documents and `cover auth delete-user --delete-db`).
 
 ## Holdout corpus kit (for when real receipts exist)
 
@@ -23,19 +23,17 @@ Target: consented, anonymised invoices kept **out of parser tuning**; gate minim
 - **Run:** `cover eval --corpus path/to/holdout --out reports/holdout --as-of YYYY-MM-DD`; publish the generated report and calibration artifact (`usable_for_auto_accept` only flips true at n ≥ 300, 0 silent errors, ≥ 99% observed accuracy).
 - **Pilot metrics:** confirmed saves vs self-reported prevented misses (never merged), missed-deadline incidents, review-queue rate, user overrides and reasons, time saved.
 
-## Deferred Phase 4 queue (start after Go reset / top-up)
-
-Pick in this order unless a job target says otherwise:
+## Phase 4 status (code implemented 2026-12-31; external/live residuals below)
 
 1. **P2-13 residual** — remaining Tier-2 policies (additional Myntra product-page descriptors, JioMart anchor/category/tag mapping from rendered snapshot, Ajio, Meesho, Tira/Purplle, Zepto, Instamart, Flipkart Minutes, Tata Cliq product-page vocabulary, brand stores), fulfilment-specific rule values only if a verbatim quote supports them, refresh verified snapshots before 30-day TTL (including browser-rendered Pai, Reliance Digital, DMart Ready, Croma and Myntra product-page snapshots).
-2. **LLM fallback extraction** behind a strict JSON schema with prompt-injection defenses and deterministic cross-checks (P4-02).
-3. **OCR for paper bills** in the sandboxed worker (P4-01).
-4. **Live channel smoke tests** — SMTP, Telegram (already adapter-tested), IMAP with a real app password (P3-12, P4-03, P4-04).
-5. **Hosted mode skeleton** — auth + Postgres adapter behind the repository layer (P4-05) if beta users need multi-device/web access.
-6. **Remaining external/live items**: WhatsApp receipt-intake bot + live Meta credentials, serial provider live credentials, OCR engine install, live LLM/Gmail OAuth credentials, shared Postgres scale adapter (P4-06 file-bundle sync, P4-10 capture extension, P4-11 Docker sandbox, P4-05 hosted auth/per-user SQLite/TLS, P4-01/02/03/04/07/08/09/10/11 code implemented 2026-12-31).
+2. **LLM fallback extraction (P4-02/P4-08)** — implemented as opt-in `--llm-fallback` with strict JSON schema, prompt-injection defenses, deterministic cross-checks, confidence cap and mandatory review; live provider credentials/endpoint are not configured.
+3. **OCR for paper bills (P4-01)** — sandboxed adapter + `cover ingest receipt.png` implemented; optional PaddleOCR or Tesseract engine extra must be installed, and no engine is live-verified in this repo.
+4. **Live channels** — SMTP, Telegram and IMAP live-verified 2026-12-31; Gmail API OAuth/ingest (P4-03) and WhatsApp Cloud API sender (P4-04) code implemented + fake-tested; live Google Cloud/Meta credentials pending. WhatsApp receipt-intake bot and bounce handling remain unbuilt.
+5. **Hosted mode (P4-05)** — auth/sessions/per-user isolated `<users-dir>/<user-id>/{cover.db,documents/}`/TLS implemented (`cover web --hosted`, `cover auth` CLI); shared Postgres scale adapter, automated backups/restore test, DPDP consent/export/delete UI and production monitoring remain future/operator work.
+6. **Remaining external/live + code-complete items** — serial provider live credentials (P4-07), live LLM/Gmail OAuth/OCR credentials/engines, shared Postgres scale adapter, production hosted deployment; file-bundle sync (P4-06), community portal (P4-09), browser capture extension (P4-10), Docker PDF sandbox (P4-11) are code implemented 2026-12-31 and tested.
 
 ## Billing guardrails for the next session
 
 - Go plan: 5-hour / weekly / monthly windows with resets; `Credits $0.00` is the pay-as-you-go wallet, separate from Go allowance.
 - Keep work within Go allowance; when a window runs out, either wait for the reset (monthly renews Jan 1, 2027) or add credits + enable "Use balance"/auto-recharge.
-- Prefer small, scoped prompts for Phase 4 features and commit after each verified step so an allowance cut-off never loses work.
+- Prefer small, scoped prompts for Phase 4 features and commit after each verified step; Phase 4 code is now implemented, so apply this to external-credential/live verification and production hardening increments.

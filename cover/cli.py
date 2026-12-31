@@ -65,7 +65,7 @@ from .reminders import (
     schedule_reminders,
 )
 from .serial_lookup import verify_line_item_serial
-from .auth import AuthError, AuthStore
+from .auth import AuthError, AuthStore, hosted_user_dir
 from .store import Store
 from .sync import SyncError, export_sync_bundle, import_sync_bundle, read_sync_bundle, sync_lease, write_sync_bundle
 from .util import pretty_json
@@ -1555,7 +1555,7 @@ def demo_cmd(which: str, out_dir: str) -> None:
 @click.option("--port", default=8765, type=int, show_default=True)
 @click.option("--hosted", is_flag=True, help="Multi-user hosted mode: login/register + per-user isolated SQLite DBs")
 @click.option("--auth-db", default=None, envvar="COVER_AUTH_DB", help="Auth DB path in hosted mode (default cover_auth.db)")
-@click.option("--users-dir", default=None, envvar="COVER_USERS_DIR", help="Per-user DB directory in hosted mode (default cover_users)")
+@click.option("--users-dir", default=None, envvar="COVER_USERS_DIR", help="Per-user data directory in hosted mode (default cover_users; each account gets <users-dir>/<user-id>/cover.db + documents/)")
 @click.option("--no-registration", is_flag=True, help="Disable self-registration in hosted mode")
 @click.option("--tls-cert", default=None, envvar="COVER_TLS_CERT", type=click.Path(exists=True, dir_okay=False), help="TLS certificate PEM for HTTPS")
 @click.option("--tls-key", default=None, envvar="COVER_TLS_KEY", type=click.Path(exists=True, dir_okay=False), help="TLS private key PEM for HTTPS")
@@ -1639,6 +1639,16 @@ def auth_delete_user(email: str, auth_db: str, delete_db: bool, users_dir: str) 
     ok = store.delete_user(row["id"])
     store.close()
     if delete_db:
+        import shutil
+
+        # Per-user layout: <users_dir>/<user_id>/{cover.db, documents/}.
+        try:
+            user_dir = hosted_user_dir(users_dir, row["id"])
+            if user_dir.is_dir():
+                shutil.rmtree(user_dir, ignore_errors=True)
+        except (AuthError, OSError):
+            pass
+        # Clean up any legacy flat-layout DB files for this user only.
         base = os.path.join(users_dir, f"{row['id']}.db")
         for path in (base, base + "-wal", base + "-shm"):
             try:
@@ -1646,14 +1656,6 @@ def auth_delete_user(email: str, auth_db: str, delete_db: bool, users_dir: str) 
                     os.remove(path)
             except OSError:
                 pass
-        docs = os.path.join(users_dir, "documents")
-        try:
-            import shutil
-
-            if os.path.isdir(users_dir) and not store.list_users():
-                shutil.rmtree(users_dir, ignore_errors=True)
-        except Exception:  # noqa: BLE001
-            pass
     click.echo(f"deleted user {row['id']} {row['email']}" if ok else "user not found")
 
 

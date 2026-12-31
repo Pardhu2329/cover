@@ -18,7 +18,7 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 - **COVER = Coverage Obligations, Versioned Evidence & Reminders.**
 - Local-first tool that turns online-shopping invoices/emails into **return / replacement / warranty deadlines** backed by **real merchant policies** (verbatim citation + archived snapshot HTML + SHA-256 + verified date + TTL), reminds the user before deadlines close, and builds claim evidence packets.
 - **One core rule: no silent guessing.** Missing/unknown/stale/conflicting policy or missing facts → abstain / review item / flagged conservative estimate, never a made-up date.
-- **Not** an LLM wrapper, not legal advice, not a merchant/insurer, not a hosted service yet.
+- **Not** an LLM wrapper, not legal advice, not a merchant/insurer, not a public hosted service yet (self-hostable hosted mode code exists via `cover web --hosted`, but production hosting/ops are not built).
 - **Runtime stack:** Python 3.11+ (tested 3.13), stdlib `sqlite3` (schema v6, hand-written migrations), Click CLI, Jinja2 + stdlib `http.server` local UI, PyMuPDF, PyYAML, requests + BeautifulSoup. **No runtime LLM, no JS build step, no telemetry.**
 - **Verified public pack today:** 34 cite-backed rules across **12 verified merchants** (Amazon.in 6 tags, Flipkart 9 tags incl. explicit no-returns, BigBasket 2, Blinkit 4, Myntra 5 product-page descriptor tags, Croma 1 product-page tag = 27 tags; plus 7 merchant-wide rules: Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma, Nykaa) · **15 Tier-2 apps pending** in the 27-app merchant registry.
 - **Latest model/ops additions:** schema v6 seller/fulfilment dimension (`fulfilment` on line items + policies, parser labels, `cover product set-fulfilment`, uncertainty flagging — no verified rule uses it yet); real verified watchlist (`fixtures/policy_pack/watchlist.verified.yaml`, 22 static cite-backed rules, citation-mode checks) + scheduled `.github/workflows/policy-watch.yml` with durable cached DB/snapshots/artifacts; `docs/HUMAN_STEPS.md` for human-only work.
@@ -36,19 +36,19 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 5. **Snapshots are required and hash-checked.** `cover policy validate <yaml>` must pass. Never write a fake `snapshot_sha256` (validator recomputes).
 6. **No bypassing access controls.** Only public pages reachable without login/captcha; respect robots/ToS. Sites returning 403/SSL/JS-only stay pending. Use headless Chrome on public pages only.
 7. **No unproven claims.** No real-world accuracy, saved-money, or claim-approval claims until real data exists; synthetic eval gates correctly report `insufficient_sample`. Do not present Phase 4 proposed items as implemented.
-8. **Local-first privacy & secret hygiene.** No telemetry/cloud upload; no OTP/UPI PIN/card/password requests; local UI binds `127.0.0.1` by default and has **no auth** — do not expose it publicly; secrets only via env vars. **Evidence snapshots are public: merchant HTML can embed third-party API keys (e.g. Croma's Google Maps JS key). `scripts/redaction.py` auto-redacts in `capture_policy_dom.py`/`fetch_policy_evidence.py`; `tests/test_no_secrets.py` fails the build if a key appears. Never paste a real key/token into git, docs, tests or chat; read `docs/SECURITY.md` before handling a leak (revoke/rotate if yours → redact → rewrite git history → force push → verify all commits clean).**
+8. **Local-first privacy & secret hygiene.** No telemetry/cloud upload; no OTP/UPI PIN/card/password requests; local UI binds `127.0.0.1` by default and has **no auth** — do not expose it publicly; hosted mode adds auth/TLS/per-user isolation but production hardening is still required; secrets only via env vars. **Evidence snapshots are public: merchant HTML can embed third-party API keys (e.g. Croma's Google Maps JS key). `scripts/redaction.py` auto-redacts in `capture_policy_dom.py`/`fetch_policy_evidence.py`; `tests/test_no_secrets.py` fails the build if a key appears. Never paste a real key/token into git, docs, tests or chat; read `docs/SECURITY.md` before handling a leak (revoke/rotate if yours → redact → rewrite git history → force push → verify all commits clean).**
 9. **Append-only history.** Deadline versions, audit events, documents and policy versions are never UPDATE/DELETE; `current_deadlines` is a SQL view. Corrections/overrides append.
 10. **Keep docs in sync in the same commit.** Every change to counts (rules/tags/verified/pending/tests/snapshots) must be mirrored in the docs and test constants listed in section 5. Append a session entry to `docs/COMPLETED.md`.
 11. **Re-sync bundled data** after any fixture change: `python scripts/sync_bundled_data.py`; `tests/test_packaging.py` fails otherwise.
 12. **Windows/cmd ergonomics.** The user runs commands in `cmd.exe` (`cd /d P:\projects\cover`, no `<placeholder>` angle brackets in runnable examples). Use `python -m pytest -q` etc. Do not commit DBs/PDF archives (`.gitignore` covers `*.db`, `documents/`, `demo_output/`, etc.).
-13. **Commit after each verified step.** The user's Go allowance can run out; small committed increments lose nothing. Before Jan 1, 2027 user deferred major Phase 4 work until Go resets/top-up.
+13. **Commit after each verified step.** The user's Go allowance can run out; small committed increments lose nothing. On 2026-12-31 the user explicitly asked to complete Phase 4; all P4-01..P4-11 code items were implemented, with external credential/engine/production residuals tracked in `STATUS.md`/`TODO.md`.
 
 ---
 
 ## 3. Current state (what is done)
 
-**Repo state at this handover:** branch `main`, all work through Session 16 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
-**Verification:** **197 tests pass** across 29 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
+**Repo state at this handover:** branch `main`, all work through Session 31 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
+**Verification:** **198 tests pass** across 29 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
 
 ### 3.1 Verified public policy pack (real evidence, verified_on 2026-12-30/31, TTL 30 days)
 
@@ -82,18 +82,18 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 - **Policy monitor:** semantic HTML diff (redesign-with-same-text → no event; editorial/material → pending `PolicyChangeEvent`; extraction failure → review item), approve/reject → new immutable version; single-pass watchlist runner `cover policy watch` (no daemon) with `version_ids` lists and citation-mode full-page citation checks (`citation_present` → `no_change`; `citation_missing` → pending event, deduped, never auto-applied); real verified watchlist `fixtures/policy_pack/watchlist.verified.yaml` (22 static cite-backed rules) and scheduled `.github/workflows/policy-watch.yml` with durable cached DB/snapshots/artifacts. Rendered/JS pages still need periodic `scripts/capture_policy_dom.py` recapture.
 - **Evaluation:** labelled corpus harness, per-doc buckets, field precision + Wilson lower bound, confidence calibration bins/isotonic calibrator, gates (`insufficient_sample` on synthetic n=8), `reports/eval_report.md/json`, `reports/calibration.json` (preview `usable_for_auto_accept=false`).
 - **Packaging:** self-contained wheel + sdist with bundled fixtures (`cover/_data/fixtures`, synced by `scripts/sync_bundled_data.py`), fresh-venv smoke tested; browser UI screenshots + demo GIF; friendly 404/stale-link page; Docker image `cover:v0.1.0` built and smoke-verified (container `intelligent_shaw`: web HTTP 200, CLI tags + validate inside container) 2026-12-31.
-- **Telugu beta kit:** `docs/MARKET_TELUGU.md` (market/category research + sources), `docs/BETA_TELUGU_LAUNCH.md` (bilingual invite, onboarding, tag cheat-sheet, feedback form, 2-week plan), `docs/beta/index.html` static shareable page, `docs/BETA_PLAN.md` (pilot/holdout kit + deferred Phase 4 queue).
+- **Telugu beta kit:** `docs/MARKET_TELUGU.md` (market/category research + sources), `docs/BETA_TELUGU_LAUNCH.md` (bilingual invite, onboarding, tag cheat-sheet, feedback form, 2-week plan), `docs/beta/index.html` static shareable page, `docs/BETA_PLAN.md` (pilot/holdout kit + Phase 4 status/residuals).
 - **Explainer + handover:** `docs/EXPLAINER.md` (what/why/Q&A bank), `docs/AI_HANDOVER.md` (this), `scripts/capture_policy_dom.py` (rendered-DOM evidence capture helper).
 
 ### 3.3 Explicitly NOT done / do not claim
 
 - No real receipts/holdout corpus (`P2-11`); evaluation is synthetic; accuracy/dollar-savings/claim-approval impact unmeasured (`P2-14`, `P3-06`, `P3-08`, `P3-09`).
 - Telugu community beta not started (`P3-14`): kit ready; needs a human operator to share/onboard (`docs/HUMAN_STEPS.md`).
-- Live SMTP/Telegram/IMAP delivery: **SMTP send, Telegram delivery and IMAP fetch all live-verified 2026-12-31**; bounce handling and invoice-specific IMAP search confirmation remain untested; WhatsApp channel not built.
+- Live SMTP/Telegram/IMAP delivery: **SMTP send, Telegram delivery and IMAP fetch all live-verified 2026-12-31**; Gmail API OAuth/ingest and WhatsApp Cloud API sender code implemented + fake-HTTP tested (live Google Cloud/Meta credentials pending); WhatsApp receipt-intake bot, bounce handling and invoice-specific IMAP search confirmation remain unbuilt/untested.
 - Scheduled verified watchlist workflow is in the repo but has not been enabled/run on GitHub yet; rendered/JS pages are not auto-watched (manual recapture cadence); no built-in daemon.
 - No verified rule uses the new seller/fulfilment dimension yet (schema/model/tests ready; needs evidence-backed quotes).
 - Phase 4 code items implemented 2026-12-31: OCR, LLM fallback, Gmail API OAuth/ingest, WhatsApp Cloud API notification adapter, hosted multi-user auth/sessions/per-user isolated SQLite/TLS, multi-device file-bundle sync, serial/IMEI validation + HTTP lookup adapter, community policy portal, browser capture extension, Docker locked-down PDF sandbox (live Meta/Google/provider/LLM/OCR credentials/engines pending; shared Postgres adapter not built; PyPI publish optional).
-- No auth on local web UI; binds 127.0.0.1 by default.
+- Local web UI has no auth and binds 127.0.0.1 (never expose local mode publicly); hosted mode (`cover web --hosted`) adds auth/sessions/TLS/per-user isolated directories (`<users-dir>/<user-id>/{cover.db,documents/}`).
 
 ---
 
@@ -110,7 +110,7 @@ python -m pytest tests/test_packaging.py -q
 ```
 
 Checklist:
-- [ ] All tests pass (currently **197**); update counts if you added tests.
+- [ ] All tests pass (currently **198**); update counts if you added tests.
 - [ ] `cover policy validate` → **OK: 34 versions across 34 policies, 0 warnings** (your change may raise counts; update).
 - [ ] Bundled data synced; packaging test passes.
 - [ ] All 5 demos still pass.
@@ -137,7 +137,7 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 | `cover/llm_fallback.py` | Optional OpenAI-compatible LLM fallback for invoice fields (P4-02) + plan T&C terms (P4-08): strict JSON validation, prompt-injection-resistant untrusted-data prompt, no tools, date/bounds/arithmetic/quote-substring cross-checks, deterministic values never overwritten, 0.55 confidence cap, always human-reviewed; plan docs stay draft |
 | `cover/ingestion/ocr.py` + `_ocr_worker.py` | Sandboxed receipt-image OCR (P4-01; PNG/JPEG/WEBP validation, isolated subprocess timeout/stripped env, optional PaddleOCR/Tesseract engines, injectable engine for tests) |
 | `cover/ingestion/gmail_api.py` | Gmail API OAuth loopback + refresh-token read-only client + `ingest_gmail` (raw messages through .eml pipeline; token file gitignored) |
-| `cover/auth.py` | Hosted auth store: PBKDF2 password hashing, hashed session tokens/expiry, user CRUD (separate SQLite auth DB) |
+| `cover/auth.py` | Hosted auth store: PBKDF2 password hashing, hashed session tokens/expiry, user CRUD (separate SQLite auth DB), isolated per-user path helpers (`hosted_user_dir`/`hosted_user_db_path` → `<users-dir>/<user-id>/cover.db` + `documents/`) |
 | `cover/sync.py` | Append-only fact sync bundles (export/import, idempotence/tamper checks), deterministic deadline recompute, override propagation, single-sender TTL lease |
 | `cover/policy_portal.py` | Policy-pack submission validation/copy, pending-review queue, human approve/reject + optional import/audit |
 | `extension/` | Manifest V3 Chrome/Edge policy-page capture extension (local JSON download; no network calls) |
@@ -167,12 +167,12 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 - `docs/` — `EXPLAINER.md`, `AI_HANDOVER.md`, `DEPLOYMENT.md`, `SECURITY.md`, `HUMAN_STEPS.md`, `STATUS.md` (root), `TODO.md`, `COMPLETED.md`, `POLICY_VERIFICATION.md`, `POLICY_PACKS.md`, `MARKET_TELUGU.md`, `BETA_TELUGU_LAUNCH.md`, `BETA_PLAN.md`, `DESIGN_QA.md`, `ROADMAP.md`, `beta/index.html`, `screenshots/`.
 - `fixtures/policy_pack/watchlist.verified.yaml` — real static verified watchlist (22 rules; citation mode); `watchlist.example.yaml` remains the synthetic example.
 - `scripts/redaction.py` — auto-redacts embedded keys/tokens in captured HTML; used by capture/fetch scripts; `tests/test_no_secrets.py` scans repo for secrets (2 tests).
-- Tests: `tests/` 20 files, 197 tests. Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
+- Tests: `tests/` 29 files, 198 tests (including `tests/test_hosted.py` 4 tests and `tests/test_sync.py` 4 tests). Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
 - Scripts: `build_fixtures.py`, `fetch_policy_evidence.py`, `capture_policy_dom.py`, `make_demo_gif.py`, `sync_bundled_data.py`.
 - Workflows: `.github/workflows/ci.yml` (tests/demos/eval), `.github/workflows/policy-watch.yml` (real verified watchlist, citation mode, durable cached DB/snapshots + artifact).
 
 ### 5.3 Where the numbers must be updated
-Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `197 tests` (or `197 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
+Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `198 tests` (or `198 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
 
 | File | What mentions current state |
 |---|---|
@@ -209,10 +209,10 @@ Search for these strings after any change: `34 rules`, `34 cited`, `27 product-p
 | P2 (AI/ops) | **P2-12** | **Real verified policy watcher** — DONE in code: `watchlist.verified.yaml` (22 static cite-backed rules), citation-mode monitor checks, `.github/workflows/policy-watch.yml` daily with durable cached DB/snapshots/artifact. Remaining human: enable/run workflow on GitHub; rendered product pages need manual recapture cadence | AI done + human enable/ops | `docs/HUMAN_STEPS.md` §4 |
 | P2 (time) | **TTL refresh** | Verified snapshots `verified_on` 2026-12-30/31, `ttl_days 30` → earliest stale **2027-01-29** (new rules 2027-01-30). Re-fetch/re-capture, diff hashes; if text material changed add **new version** (not edit); update docs | AI, live web | See 7.6; `cover policy watch` handles static citation presence, JS pages need rendered capture |
 | P2 (data) | **P2-14** | Usable calibration artifact from real holdout → auto-accept routing | Needs P2-11 | Currently synthetic preview unusable by design |
-| P2 (creds) | **P3-12 / P4-03 / P4-04** | Live **SMTP** (T-3/T-1 sent ledger, 2026-12-31), **Telegram** (T-3 delivered, 2026-12-31) and **IMAP fetch** (5 emails; non-invoice flagged `needs_review`, 2026-12-31) **verified**; WhatsApp not built; Gmail OAuth not built; bounce handling untested | Done except WhatsApp/OAuth/bounce | SMTP/IMAP/Telegram adapters live-smoke done |
+| P2 (creds) | **P3-12 / P4-03 / P4-04** | Live **SMTP** (T-3/T-1 sent ledger, 2026-12-31), **Telegram** (T-3 delivered, 2026-12-31) and **IMAP fetch** (5 emails; non-invoice flagged `needs_review`, 2026-12-31) **verified**; **WhatsApp Cloud API sender adapter** and **Gmail API OAuth/ingest** code implemented + fake-HTTP tested (`WhatsAppSender`, `cover gmail-auth`/`ingest-gmail`); live WhatsApp needs Meta credentials, live Gmail OAuth needs Google Cloud client ID/secret; bounce handling untested | Done except live WhatsApp/Gmail OAuth/bounce | SMTP/IMAP/Telegram adapters live-smoke done; WhatsApp/Gmail fake-tested |
 | P3 (human) | **P3-06 / P3-08 / P3-09** | Real pilot metrics, retrospective, claim-workflow outcome study | Human pilot | Don't claim until data exists |
 | P3 (ops) | **P3-10** | **Docker build smoke DONE (2026-12-31)** — image `cover:v0.1.0`, container `intelligent_shaw` serves web HTTP 200, tags + validate pass inside; remaining only optional PyPI publish | Done / optional PyPI | Wheel/sdist built + fresh-venv smoke passed |
-| P4 (now in progress) | **P4-01..11** | **ALL P4 code items implemented 2026-12-31: P4-01 OCR adapter, P4-02/08 LLM fallback, P4-03 Gmail OAuth/ingest, P4-04 WhatsApp adapter, P4-05 hosted auth/per-user SQLite/TLS, P4-06 file-bundle sync, P4-07 serial lookup adapters, P4-09 community portal, P4-10 browser extension, P4-11 Docker PDF sandbox** | Live Meta/Google/provider/LLM/OCR credentials/engines and shared Postgres adapter remain external/future | See 7.11 and `STATUS.md` |
+| P4 (code complete 2026-12-31; live/ops residuals) | **P4-01..11** | **ALL P4 code items implemented 2026-12-31: P4-01 OCR adapter, P4-02/08 LLM fallback, P4-03 Gmail OAuth/ingest, P4-04 WhatsApp adapter, P4-05 hosted auth/per-user isolated SQLite+documents/TLS, P4-06 file-bundle sync, P4-07 serial lookup adapters, P4-09 community portal, P4-10 browser extension, P4-11 Docker PDF sandbox** | Live Meta/Google/provider/LLM/OCR credentials/engines and shared Postgres adapter remain external/future | See 7.11 and `STATUS.md` |
 
 Also unclaimed small UX task from earlier planning: product-page screenshot → tag suggestion/capture UI; Telugu UI labels (UI English today); bilingual reminder templates.
 
@@ -327,7 +327,7 @@ All pages are public; use static fetch when it works, rendered capture when not.
 - `.ics` export is offline; `cover reminder run` supports JSONL, SMTP (`--smtp-host ... --smtp-user ... --smtp-password` etc. — check `cover reminder run --help`), Telegram (`--telegram-token-env VAR --telegram-chat-id ID`).
 - Live SMTP **verified 2026-12-31** with Gmail App Password/STARTTLS: ledger `sent` for T-3 (attempts=1) and T-1 (attempts=2, succeeded on retry); never commit creds. Bounce handling not exercised.
 - Telegram **verified 2026-12-31**; BotFather token + chat ID via env; real T-3 delivered. Note Telegram has no idempotency key (retry duplicate risk).
-- IMAP **verified 2026-12-31**: authenticated and fetched 5 messages (matched 58 for `SINCE 01-Dec-2026`); all 5 were ordinary inbox emails and correctly flagged `needs_review`. For invoice extraction test use `--search "FROM amazon.in"` or `"SUBJECT invoice"`; OAuth/forwarding still not built.
+- IMAP **verified 2026-12-31**: authenticated and fetched 5 messages (matched 58 for `SINCE 01-Dec-2026`); all 5 were ordinary inbox emails and correctly flagged `needs_review`. For invoice extraction test use `--search "FROM amazon.in"` or `"SUBJECT invoice"`; Gmail API OAuth/ingest code exists (fake-HTTP tested) but live consent needs Google Cloud credentials; forwarding-address ingestion remains unbuilt.
 
 ### 7.10 P3-14 Telugu beta run (human + AI support)
 
@@ -336,7 +336,7 @@ All pages are public; use static fetch when it works, rendered capture when not.
 - Operator flow: collect invoice/screenshot + product page tag; `cover --db telugu_beta.db tags --merchant X`; `purchase add --json ...`; `cover product set-policy-tag --line-item ID --tag TAG`; `cover reminder ics --out user.ics` or reminders; missing app → `/merchants` request wait page; feedback form; track confirmed saves vs would-have-missed (separate); write `docs/PILOT_REPORT.md`.
 - AI can help prepare order JSONs, review pilots, summarize feedback; cannot send invites/onboard people.
 
-### 7.11 Phase 4 (deferred — only after Go reset/top-up or explicit user request; pilot gates first)
+### 7.11 Phase 4 (code implemented 2026-12-31; live credentials/engines/production ops remain)
 
 **Whole-project completion stages and smooth deployment (operator-assisted beta today → self-host → hosted production with auth/Postgres/TLS/workers/backups/DPDP checklist, CI/CD + rollback, go/no-go gates): see [`docs/DEPLOYMENT.md`](DEPLOYMENT.md).** Stage order there: Stage 0 operator beta now → Stage 1 evidence/model completion → Stage 2 real-world validation → Stage 3 self-serve readiness → Stage 4 launch & operate.
 
@@ -345,7 +345,7 @@ Order in `docs/BETA_PLAN.md` / `TODO.md`:
 2. **P4-02 LLM fallback extraction** — strict JSON schema, no tools/side effects, prompt-injection defenses, deterministic cross-checks (totals, labels), everything confidence-flagged + reviewable; never source of policy/deadline; privacy/consent for sending invoices to model.
 3. **P4-01 OCR** — sandboxed worker (PaddleOCR), page/size limits, review/confidence; no direct trust of OCR numbers.
 4. **Live channel tests** (SMTP/Telegram/IMAP) — user credentials.
-5. **P4-05 hosted mode** — auth, TLS, **per-user isolated SQLite DBs** implemented 2026-12-31 (`cover web --hosted` + `/login`/`/register`/`/logout`, `cover auth` admin CLI, optional `--tls-cert/--tls-key` or reverse-proxy `--secure-cookies`, same-origin POST check); local mode remains no-auth on loopback. Shared Postgres adapter behind `Store`/repository layer, DPDP export/delete UI and hosted backups/production deploy remain future.
+5. **P4-05 hosted mode** — auth, TLS, **per-user isolated SQLite DB + per-user `documents/`** implemented 2026-12-31 (`cover web --hosted` + `/login`/`/register`/`/logout`, `cover auth` admin CLI, optional `--tls-cert/--tls-key` or reverse-proxy `--secure-cookies`, same-origin POST check); each account lives in `<users-dir>/<user-id>/cover.db` + `documents/` and `auth delete-user <email> --delete-db` removes only that user's directory; local mode remains no-auth on loopback. Shared Postgres adapter behind `Store`/repository layer, DPDP export/delete UI and hosted backups/production deploy remain future.
 6. **P4-06 sync** (append-only events, deterministic recompute, single-sender lease) **DONE 2026-12-31** as file-bundle sync (`cover sync export/import`; content-addressed idempotent events + lease; no cloud relay/server), **P4-04 WhatsApp notification adapter DONE (live needs Meta credentials; receipt-intake bot not built)**, **P4-07 serial/IMEI lookup DONE**, **P4-09 community portal DONE**, **P4-10 browser extension DONE**, **P4-11 Docker PDF sandbox DONE**, **P4-03 Gmail OAuth/ingest DONE (live Google creds needed)**.
 
 ---

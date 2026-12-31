@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from .auth import SESSION_TTL_SECONDS, AuthError, AuthStore
+from .auth import SESSION_TTL_SECONDS, AuthError, AuthStore, hosted_user_db_path
 from .corrections import override_deadline
 from .paths import verified_pack_path
 from .policies import import_policy_pack
@@ -316,9 +316,8 @@ class CoverRequestHandler(BaseHTTPRequestHandler):
         user = self._hosted_user()
         if not user:
             return None
-        users_dir = Path(self.server.users_dir)
-        users_dir.mkdir(parents=True, exist_ok=True)
-        db_path = users_dir / f"{user['id']}.db"
+        db_path = hosted_user_db_path(self.server.users_dir, user["id"])
+        db_path.parent.mkdir(parents=True, exist_ok=True)
         s = Store(str(db_path))
         if (s.scalar("SELECT COUNT(*) FROM policy_versions") or 0) == 0:
             try:

@@ -9,7 +9,7 @@
    - Both `scripts/capture_policy_dom.py` and `scripts/fetch_policy_evidence.py` run redaction automatically before writing snapshots/fixtures or manifest hashes.
    - If a new kind of embedded secret is encountered, add a pattern to `scripts/redaction.py` and a test to `tests/test_no_secrets.py`.
 3. **Secrets only via environment variables** at runtime (`COVER_IMAP_*`, `COVER_SMTP_*`, `COVER_TELEGRAM_CHAT_ID` + token env var named by `--telegram-token-env`, `COVER_CHROME_PATH` for local capture). Never print or paste real credentials into chat/issues/docs.
-4. **Local web UI has no auth** — keep `cover web` on `127.0.0.1`. Do not expose port 8765 publicly; hosted mode requires auth + TLS + Postgres + tenant isolation (`docs/DEPLOYMENT.md`, P4-05).
+4. **Local web UI has no auth** — keep `cover web` on `127.0.0.1`. Do not expose port 8765 publicly. Hosted mode (`cover web --hosted`) adds auth/sessions/TLS/per-user isolated SQLite+documents directories (P4-05), but production hosting still requires backups/restore test, rate limits/CSP, DPDP export/delete UI and monitoring (`docs/DEPLOYMENT.md`).
 5. **No OTP/UPI PIN/card/password requests**, no telemetry; processed PDFs are isolated in a subprocess with limits (not a full OS sandbox yet — P4-11).
 
 ## If GitHub secret scanning / a user reports an exposed secret

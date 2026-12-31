@@ -14,6 +14,7 @@ import re
 import secrets
 import sqlite3
 import time
+from pathlib import Path
 from typing import Any
 
 from .util import new_id, utcnow
@@ -50,6 +51,19 @@ def verify_password(password: str, stored: str) -> bool:
 
 def normalize_email(email: str) -> str:
     return str(email or "").strip().lower()
+
+
+def hosted_user_dir(users_dir: str, user_id: str) -> Path:
+    """Return the isolated data directory for a hosted account."""
+    uid = str(user_id or "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", uid):
+        raise AuthError("invalid user id")
+    return Path(users_dir) / uid
+
+
+def hosted_user_db_path(users_dir: str, user_id: str) -> Path:
+    """Each hosted account keeps its DB and documents archive in its own directory."""
+    return hosted_user_dir(users_dir, user_id) / "cover.db"
 
 
 class AuthStore:

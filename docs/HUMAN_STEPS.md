@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 197 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 198 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -170,17 +170,17 @@ cover --db C:\Users\PARDHU\AppData\Local\Temp\opencode\imap_test.db ingest-imap 
 Check review queue/deadlines; ensure no duplicate docs. Never paste tokens/passwords in chat; unset after: `set COVER_IMAP_PASSWORD=` / `set COVER_SMTP_PASSWORD=` / `set COVER_TELEGRAM_TOKEN=` / `set COVER_GMAIL_CLIENT_SECRET=`.
 
 ## 7. Decisions needed before hosted self-serve launch (Phase 4 / M2)
-**Decision 2026-12-31: you chose Option A** — continue operator-assisted local beta until pilot results are in; no hosted build now. Phase 4 work remains deferred until you say go / Go allowance resets (**Jan 1, 2027**).
-Public self-serve **production deployment** (domain/TLS operations, shared Postgres scale adapter, automated backups/restore test, DPDP export/delete UI, monitoring, support) is **not built**; hosted mode code exists (`cover web --hosted` with auth/sessions/per-user isolated SQLite/TLS), and full production operations remain Stage 3 / per `docs/DEPLOYMENT.md`. Phase 4 code items were implemented 2026-12-31 per your request. When you're ready to go hosted, pick an option:
+**Earlier decision 2026-12-31: you chose Option A** for production rollout (operator-assisted local beta until pilot results are in). Later the same day you explicitly asked to complete Phase 4, so **all P4-01..P4-11 code items were implemented and tested on 2026-12-31**.
+Public self-serve **production deployment** (domain/TLS operations, shared Postgres scale adapter, automated backups/restore test, DPDP export/delete UI, monitoring, support) is **not built**; hosted mode code exists (`cover web --hosted` with auth/sessions/per-user isolated SQLite/TLS), and full production operations remain Stage 3 / per `docs/DEPLOYMENT.md`. When you're ready to go hosted, pick an option:
 - **Option A (cheapest, recommended first):** continue operator-assisted local beta until pilot results are in; no hosting account needed.
 - **Option B (private self-host, hosted mode implemented):** run COVER on your PC/VPS with auth per-user accounts and isolated DBs:
   ```bat
   cover --db unused.db web --hosted --host 127.0.0.1 --port 8765 --auth-db cover_auth.db --users-dir cover_users
   ```
-  Open `http://127.0.0.1:8765` → create account → per-user DB auto-initialized with 34 verified rules. Put behind TLS reverse proxy (`--secure-cookies`) or pass `--tls-cert cert.pem --tls-key key.pem`; disable signup with `--no-registration` and create users via `cover auth create-user --email ...`. Shared Postgres is not built (per-user SQLite storage); back up auth DB + users dir. Never expose local non-hosted mode.
-- **Option C (public hosted):** needs you to decide/provide a hosting provider/domain + accounts (e.g. Render/Railway/Fly.io/Hetzner/VPS + managed Postgres/object storage + auth provider), then AI implements P4-05 (`DATABASE_URL`, auth, migration, workers, DPDP consent/export/delete) per `docs/DEPLOYMENT.md` §3 Mode C and §7. Rough sequence: decide hosting/budget → create accounts/domain → set secrets in provider dashboard (never git) → AI builds/deploys → staging smoke tests → pilot users → public.
+  Open `http://127.0.0.1:8765` → create account → per-user DB auto-initialized with 34 verified rules under `<users-dir>/<user-id>/cover.db` (+ `documents/`). Put behind TLS reverse proxy (`--secure-cookies`) or pass `--tls-cert cert.pem --tls-key key.pem`; disable signup with `--no-registration` and create users via `cover auth create-user --email you@example.com --password ...`. Delete an account and its data (not other users/backups) with `cover auth delete-user you@example.com --users-dir cover_users --delete-db`. Shared Postgres is not built (per-user SQLite storage); back up auth DB + users dir. Never expose local non-hosted mode.
+- **Option C (public hosted):** hosted code exists (auth/sessions/per-user SQLite/TLS, `--hosted`); production still needs you to provide a hosting provider/domain + accounts (e.g. Render/Railway/Fly.io/Hetzner/VPS + storage/backups + optionally managed Postgres for scale) and operator hardening (automated backups/restore test, DPDP export/delete UI, monitoring, rate limits, workers) before public signup. Rough sequence: decide hosting/budget → create accounts/domain → set secrets in provider dashboard (never git) → AI deploys/hardens per `docs/DEPLOYMENT.md` §3 Mode C and §7 → staging smoke tests → pilot users → public.
 - **WhatsApp notification channel (P4-04):** adapter implemented — requires Meta Business account + WhatsApp Business Cloud API phone number/access token approval for live send; tell the AI if you want to configure live credentials. Receipt-intake bot not built.
-- **OCR for paper bills (P4-01)** and **LLM fallback (P4-02)** are optional after real pilot shows the need; they require model packages/API keys and privacy review.
+- **OCR for paper bills (P4-01)** and **LLM fallback (P4-02/08)** adapters are implemented and opt-in; live use requires installing an OCR engine extra (`pip install ".[ocr]"`/`"[ocr-paddle]"` + Tesseract) or configuring your own OpenAI-compatible endpoint/key (`COVER_LLM_API_URL`/`COVER_LLM_MODEL`), plus privacy review. Defaults remain deterministic/no-LLM/no-engine.
 
 ## 8. Optional: help finish remaining Tier-2 policies (needs human browser)
 **Browser capture extension (P4-10):** load `extension/` unpacked in Chrome (`chrome://extensions` → Developer mode → Load unpacked), open a public product/policy page, click the icon → **Capture page as JSON** to download URL/title/visible text/candidate policy lines locally. Send that JSON/content to the AI — do not commit raw captures; AI re-captures with `scripts/capture_policy_dom.py` for redacted evidence.
@@ -193,7 +193,7 @@ Some sites block scripted/headless capture (AJIO, Meesho, Tira, parts of Tata Cl
 - Also useful: **JioMart product-page return label** (policy rendered snapshot already archived; needs product-page tag/anchor mapping) and quick-commerce product pages (Zepto / Swiggy Instamart / Flipkart Minutes) or Tata Cliq product pages if you can open them normally. (Nykaa is now encoded via a clean rendered capture; raw browser-saved pages you placed in `verification/snapshots/` were moved to temp quarantine because they contained embedded third-party keys — don't commit raw Save-Complete files; let the AI re-capture with `scripts/capture_policy_dom.py` and redaction instead.)
 
 ## 9. Calendar reminders (put these on your phone)
-- **2027-01-01** — OpenCode Go monthly allowance resets; if you want Phase 4 hosted/OCR/WhatsApp work, start it then.
+- **2027-01-01** — OpenCode Go monthly allowance resets. (Phase 4 code was already implemented 2026-12-31; no action needed unless you decide to configure live hosted/OCR/WhatsApp/LLM/Gmail credentials with the AI.)
 - **Before 2027-01-29** — oldest verified snapshots expire (verified_on 2026-12-30/31 + 30 days; new rules expire 2027-01-30). Re-run `python scripts/fetch_policy_evidence.py` + re-capture rendered pages (`scripts/capture_policy_dom.py`) and add new policy versions (never edit old ones); docs/AI_HANDOVER §7.6.
 - **Beta Day 5–7 / Day 12–14** — feedback check-in / pilot report.
 
@@ -204,4 +204,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **197 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **198 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

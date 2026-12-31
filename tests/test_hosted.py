@@ -83,9 +83,11 @@ def test_hosted_register_login_isolation_and_logout(tmp_path):
         users = {u["email"]: u for u in a.list_users()}
         a.close()
         alice = users["alice@example.com"]
-        alice_db = users_dir / f"{alice['id']}.db"
+        alice_db = users_dir / alice["id"] / "cover.db"
         assert alice_db.is_file()
         sa = Store(str(alice_db))
+        assert sa.document_dir == str(users_dir / alice["id"] / "documents")
+        assert not (users_dir / "documents").exists()
         assert sa.scalar("SELECT COUNT(*) FROM policy_versions") == 34
         out = add_purchase_from_dict(
             sa,
@@ -108,6 +110,11 @@ def test_hosted_register_login_isolation_and_logout(tmp_path):
         dash_b = opener_b.open(urllib.request.Request(base + "/register", data=data_b, method="POST"), timeout=10).read().decode("utf-8")
         assert "bob@example.com" in dash_b and "AlicePrivateProduct" not in dash_b
         assert "No deadlines yet" in dash_b
+        a = AuthStore(str(auth_db))
+        bob = next(u for u in a.list_users() if u["email"] == "bob@example.com")
+        a.close()
+        assert (users_dir / bob["id"] / "cover.db").is_file()
+        assert not (users_dir / "documents").exists()
 
         # duplicate registration -> 400; wrong login -> 401
         with pytest.raises(urllib.error.HTTPError) as e:
@@ -167,5 +174,26 @@ def test_hosted_cli_flags_and_auth_commands(tmp_path):
     assert r1.exit_code == 0 and "created user" in r1.output
     r2 = runner.invoke(cli, ["auth", "list-users", "--auth-db", str(auth_db)], catch_exceptions=False)
     assert r2.exit_code == 0 and "cli@example.com" in r2.output
-    r3 = runner.invoke(cli, ["auth", "delete-user", "cli@example.com", "--auth-db", str(auth_db), "--users-dir", str(tmp_path / "users"), "--delete-db"], catch_exceptions=False)
+    r_keep = runner.invoke(cli, ["auth", "create-user", "--email", "keep@example.com", "--password", "password2", "--auth-db", str(auth_db)], catch_exceptions=False)
+    assert r_keep.exit_code == 0 and "created user" in r_keep.output
+    a = AuthStore(str(auth_db))
+    ids = {u["email"]: u["id"] for u in a.list_users()}
+    a.close()
+    users_dir = tmp_path / "users"
+    (users_dir / ids["cli@example.com"] / "documents").mkdir(parents=True)
+    (users_dir / ids["cli@example.com"] / "cover.db").write_bytes(b"cli")
+    (users_dir / ids["cli@example.com"] / "documents" / "receipt.txt").write_text("private", encoding="utf-8")
+    (users_dir / ids["keep@example.com"] / "documents").mkdir(parents=True)
+    (users_dir / ids["keep@example.com"] / "cover.db").write_bytes(b"keep")
+    (users_dir / ids["keep@example.com"] / "documents" / "keep.txt").write_text("keep", encoding="utf-8")
+    (users_dir / "documents").mkdir(parents=True)
+    (users_dir / "documents" / "shared.txt").write_text("legacy", encoding="utf-8")
+    r3 = runner.invoke(cli, ["auth", "delete-user", "cli@example.com", "--auth-db", str(auth_db), "--users-dir", str(users_dir), "--delete-db"], catch_exceptions=False)
     assert r3.exit_code == 0 and "deleted user" in r3.output
+    assert not (users_dir / ids["cli@example.com"]).exists()
+    assert (users_dir / ids["keep@example.com"] / "cover.db").is_file()
+    assert (users_dir / ids["keep@example.com"] / "documents" / "keep.txt").read_text(encoding="utf-8") == "keep"
+    assert (users_dir / "documents" / "shared.txt").read_text(encoding="utf-8") == "legacy"
+    a = AuthStore(str(auth_db))
+    assert [u["email"] for u in a.list_users()] == ["keep@example.com"]
+    a.close()
