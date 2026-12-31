@@ -36,7 +36,7 @@
 - **Web UI:** dashboard, review queue, deadline detail + override, policy library, audit, `/merchants` directory, `/requests`, dedicated wait pages (orange/red → green), added-merchant pop-up.
 - **Beta kit:** market brief, bilingual launch kit, shareable `docs/beta/index.html`, pilot/holdout kit, explainer, AI handover, rendered-capture helper, **`docs/HUMAN_STEPS.md`** human-only checklist.
 
-**Not done:** real receipts/pilot, claim impact, live channels, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, Docker build smoke, scheduled workflow enablement on GitHub, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**).
+**Not done:** real receipts/pilot, claim impact, live channels, OCR/LLM/WhatsApp/hosted auth/Postgres/sync/extension/serial/OS sandbox, scheduled workflow enablement on GitHub, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**). **Docker build smoke done 2026-12-31** (image `cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200).
 
 ---
 
@@ -72,7 +72,7 @@ Sizes are relative ("S" = hours, "M" = days, "L" = multiple days/weeks); no cale
 3. **Notifications:** live SMTP + Telegram (real smoke tests), automatic outbox worker (cron/worker/queue), WhatsApp messages if promised, Telugu reminder templates/UI.
 4. **Optional LLM fallback (P4-02):** strict JSON schema, no tools/side effects, prompt-injection defenses, deterministic cross-checks; never the source of policy/deadline or an unreviewed auto-accept.
 5. **UX/polish:** self-serve onboarding, Telugu UI labels, product-page screenshot tag helper, help/FAQ, privacy notice/consent screens, support contact, pricing/terms if charging.
-6. **Packaging (P3-10):** Docker build smoke, image registry, compose deployment (app + Postgres + worker + reverse proxy + volumes), PyPI/private package if needed, release checklist.
+6. **Packaging (P3-10):** Docker build smoke DONE (`cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200, CLI tags/validate inside); remaining: image registry, compose deployment (app + Postgres + worker + reverse proxy + volumes), PyPI/private package if needed, release checklist.
 - **Exit:** all M2 gates A–E green.
 
 ### Stage 4 — Launch & operate (ongoing)
@@ -104,7 +104,7 @@ cover --db telugu_beta.db web --host 127.0.0.1 --port 8765
 - `python -m venv .venv && .venv\Scripts\activate` (cmd) → `pip install -e .` → `cover init --pack fixtures/policy_pack/verified_public.yaml` → `cover web` (127.0.0.1).
 - **Remote access?** Not built-in auth. If absolutely needed, put it behind a TLS reverse proxy with strong auth (Caddy/Nginx + OAuth/basic auth/mTLS), bind app to 127.0.0.1 still, limit uploads, and understand this is your own perimeter — not a supported multi-user service.
 - Environment variables (built today): `COVER_DB` (DB path), `COVER_IMAP_HOST`, `COVER_IMAP_USER`, `COVER_IMAP_PASSWORD` (for `cover ingest-imap`), `COVER_SMTP_HOST`, `COVER_SMTP_USER`, `COVER_SMTP_PASSWORD`, `COVER_SMTP_FROM`, `COVER_SMTP_TO` (for `cover reminder run --smtp-*`), `COVER_TELEGRAM_CHAT_ID` + any env var named by `--telegram-token-env` (e.g. `COVER_TELEGRAM_TOKEN`) for `cover reminder run --telegram-*`; `COVER_CHROME_PATH` for `scripts/capture_policy_dom.py`.
-- **Docker (not yet build-smoked, P3-10):** `docker build -t cover .`; `docker run --rm -v cover-data:/data cover init --pack fixtures/policy_pack/verified_public.yaml`; `docker run --rm -v cover-data:/data -p 127.0.0.1:8765:8765 cover web --host 0.0.0.0 --port 8765` (0.0.0.0 inside container; host publish restricted to loopback). The Dockerfile currently copies the repo `fixtures/`/`scripts/` — verify paths inside image when building; fix and record results before relying on it.
+- **Docker (smoke verified 2026-12-31):** `docker build -t cover:v0.1.0 .`; `docker run --rm -v cover-data:/data cover:v0.1.0 init --pack fixtures/policy_pack/verified_public.yaml`; `docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0.0.1:8765:8765 cover:v0.1.0 web --host 0.0.0.0 --port 8765` (0.0.0.0 inside container; host publish restricted to loopback). Verified: container `intelligent_shaw` serving HTTP 200, tags + validate pass inside; container includes repo `fixtures/`/`scripts/` and mounted fixtures.
 - **Wind-down / data export:** copy DB + `documents/`; no telemetry is sent anywhere.
 
 ### Mode C — Hosted multi-user production (future; Gate D — not built)
@@ -183,7 +183,7 @@ python -m pytest tests/test_packaging.py -q
 - [ ] Consent/export/delete endpoints + privacy notice (EN+TE); DPDP-style retention policy
 - [ ] Backups with restore test; monitoring/alerts; rate limits/CSP/CSRF; secrets management; rollback runbook
 ### Release & operations
-- [ ] Docker build smoke + compose deploy; PyPI/wheel optional; CI/CD deploy gates (P3-10)
+- [x] Docker build smoke DONE (image `cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200, CLI tags/validate inside); compose deploy + CI/CD deploy gates + optional PyPI still optional (P3-10)
 - [ ] Support contact + incident runbook + feedback loop; pricing/terms if any
 - [ ] Launch go/no-go review signed; post-launch roadmap (sync P4-06, serial P4-07, community portal P4-09, extension P4-10, OS sandbox P4-11)
 
@@ -221,10 +221,10 @@ If any is false: launch only the operator-assisted beta on a local verified DB, 
 2. **Start the Telugu beta (Mode A)** — run the commands, send the invite, onboard 5–8 testers, collect feedback + consent for receipts.
 3. **Collect consented anonymised invoices** for the holdout corpus (P2-11) — even 20–50 gives honest directional numbers.
 4. **Enable/run `policy-watch.yml`** once on GitHub (Actions tab) or schedule locally.
-5. **Provide credentials when ready** for live SMTP/Telegram/IMAP smoke tests (env vars; never paste into chat/repo) and optionally run Docker smoke / PyPI publish.
+5. **Provide credentials when ready** for live SMTP/Telegram/IMAP smoke tests (env vars; never paste into chat/repo) and optionally run PyPI publish. Docker smoke is already verified.
 6. **Decide when to start Phase 4** — default after Go resets (Jan 1, 2027) or top-up; then follow Stage 3 order.
 
-**AI-only next steps** (see `docs/AI_HANDOVER.md` §7/§9): remaining Myntra descriptors, JioMart/Tata Cliq/quick-commerce mapping from archived/captured pages, TTL refresh before 2027-01-29/30, CI Docker smoke if daemon available. Commit each verified step.
+**AI-only next steps** (see `docs/AI_HANDOVER.md` §7/§9): remaining Myntra descriptors, JioMart/Tata Cliq/quick-commerce mapping from archived/captured pages, TTL refresh before 2027-01-29/30. Commit each verified step.
 
 ---
 

@@ -180,7 +180,7 @@ The **review queue** is therefore a feature, not an error bin. `cover reviews`, 
 | Evaluation | **Custom harness** with buckets, Wilson lower bounds, calibration bins/isotonic, gates | Small pure-Python metrics; no pandas/sklearn; gates honestly report `insufficient_sample` on synthetic data | Real holdout corpus P2-11; usable calibration P2-14 |
 | Merchant coverage | **Code-seeded registry + DB waitlist** (`cover/merchants.py`, schema v4) | 27 known apps + custom websites; deterministic and offline; waiting requests flip to added when a verified policy is imported | A CMS would add ops overhead without value now |
 | Secrets | Env vars (`COVER_IMAP_PASSWORD`, Telegram token env, SMTP args) | Never store passwords/tokens in the repo or DB | Secret manager/OS keyring optional later |
-| Packaging | **Self-contained wheel + sdist** with bundled `cover/_data/fixtures` | `pip install .` then `cover init/demo/eval` work from any directory; fresh-venv smoke tested | Docker build smoke P3-10 (Docker daemon not running); optional PyPI publish |
+| Packaging | **Self-contained wheel + sdist** with bundled `cover/_data/fixtures`; **Docker image `cover:v0.1.0` built & smoke-verified** (container `intelligent_shaw`: web HTTP 200, tags + validate inside) | `pip install .` then `cover init/demo/eval` work from any directory; fresh-venv smoke tested; Docker web/CLI smoke verified 2026-12-31 | Optional PyPI publish |
 
 ### Why no LLM (AI model) at runtime?
 This is the question people ask most. Three interpretations answered:
@@ -286,7 +286,7 @@ This is the question people ask most. Three interpretations answered:
 | Real-user pilot / saved money / claim impact | **Unmeasured** | No claims of improvement; Q29 hypothesis untested |
 | SMTP / Telegram / IMAP live sends | **Fake-tested only** (no live credentials in repo) | `SmtpSender`, `TelegramSender`, `ingest_imap` tested with injected servers; live smoke tests pending (P3-12, P4-03, P4-04) |
 | OCR / WhatsApp / LLM extraction / hosted mode / sync / serial lookup / browser extension | **Proposed only (Phase 4)** | Listed in `docs/TODO.md` / `STATUS.md`; do not present as implemented |
-| Docker image / PyPI | **Not done** (Docker daemon not running; optional) | Sdist/wheel built, fresh-venv smoke passed |
+| Docker image / PyPI | **Docker done** (image `cover:v0.1.0`, container `intelligent_shaw` web HTTP 200, CLI tags/validate verified 2026-12-31); **PyPI not done** (optional) | Sdist/wheel built, fresh-venv smoke passed |
 
 ---
 
@@ -341,7 +341,7 @@ This is the question people ask most. Three interpretations answered:
 - **"Why does the pop-up appear on every page?"** → A user may be anywhere in the app when coverage is added; the modal guarantees they see it once until dismissed.
 - **"Why is there no auth on the web UI?"** → It binds `127.0.0.1` and is a local reference UI; exposing it to a network without auth would be unsafe. Hosted mode is Phase 4.
 - **"Why no live SMTP/Telegram/IMAP?"** → No real credentials in the repo; adapters are tested with injected fakes; live smoke tests need own credentials (pending).
-- **"Why no Docker?"** → Docker daemon wasn't running on the build machine; wheel/sdist + fresh-venv smoke done; Dockerfile exists (P3-10).
+- **"Why no Docker earlier?"** → Docker daemon wasn't running on the original build machine; it is now built and smoke-verified (`cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200, tags/validate pass inside), alongside wheel/sdist + fresh-venv smoke. Only optional PyPI publish remains (P3-10).
 - **"Why no OCR for paper bills?"** → Deferred P4-01; beta uses PDF/email/manual JSON and screenshots; safe OCR is a larger work item.
 - **"Why no WhatsApp bot?"** → Requires Meta Business API/consent and ops; beta is operator-assisted; Telegram adapter exists; WhatsApp deferred P4-04.
 - **"Why is the monitor a runner, not a service?"** → Cron/Task Scheduler/GitHub Actions call `cover policy watch`; the real verified watchlist (`watchlist.verified.yaml`, 22 static rules in citation mode) + scheduled workflow with durable cached DB/snapshots exist, but there is no always-on daemon and rendered/JS pages still need manual periodic capture.

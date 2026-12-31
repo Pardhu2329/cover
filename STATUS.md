@@ -60,7 +60,7 @@ Legend: **Implemented** = working code covered by tests/CLI/web · **Prototype/m
 | SMTP live verification | `SmtpSender` is unit-tested with an injected fake SMTP factory; no live mailbox/provider send, bounce handling, or real provider idempotency-API behaviour has been exercised | P3-12 |
 | IMAP live verification | IMAP client is tested with an injected fake server only; no live Gmail/other mailbox login has been exercised in this repo (needs user app password + network), no Gmail API OAuth flow | P4-03 |
 | Telegram live verification | `TelegramSender` is tested with an injected HTTP post callable only; no live bot token/chat delivery has been exercised; Telegram has no idempotency key (retry duplicate risk documented) | P4-04 residual |
-| Packaging residuals | Wheel + sdist bundle fixtures/catalogue/eval corpus; fresh-venv install outside the repo ran `cover init`, `cover demo all` (all pass) and `cover eval`; demo GIF generated (`docs/screenshots/demo.gif`, script `scripts/make_demo_gif.py`). Remaining: Docker image build (Docker daemon unavailable on this machine), optional PyPI publish | P3-10 |
+| Packaging residuals | **Docker build smoke done 2026-12-31** (image `cover:v0.1.0`; running container `intelligent_shaw` serves web HTTP 200; CLI tags + validate pass inside container). Wheel + sdist bundle fixtures/catalogue/eval corpus; fresh-venv install outside the repo ran `cover init`, `cover demo all` (all pass) and `cover eval`; demo GIF generated (`docs/screenshots/demo.gif`, script `scripts/make_demo_gif.py`). Remaining: optional PyPI publish | P3-10 optional |
 
 ## Proposed only (design in docs/DESIGN_QA.md, no code)
 

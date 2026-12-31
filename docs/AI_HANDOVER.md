@@ -80,7 +80,7 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 - **Claims:** evidence packet PDF with cover pages + original invoice/warranty docs appended unchanged + SHA-256 manifest + email draft + checklist + refusal appeal draft.
 - **Policy monitor:** semantic HTML diff (redesign-with-same-text → no event; editorial/material → pending `PolicyChangeEvent`; extraction failure → review item), approve/reject → new immutable version; single-pass watchlist runner `cover policy watch` (no daemon) with `version_ids` lists and citation-mode full-page citation checks (`citation_present` → `no_change`; `citation_missing` → pending event, deduped, never auto-applied); real verified watchlist `fixtures/policy_pack/watchlist.verified.yaml` (22 static cite-backed rules) and scheduled `.github/workflows/policy-watch.yml` with durable cached DB/snapshots/artifacts. Rendered/JS pages still need periodic `scripts/capture_policy_dom.py` recapture.
 - **Evaluation:** labelled corpus harness, per-doc buckets, field precision + Wilson lower bound, confidence calibration bins/isotonic calibrator, gates (`insufficient_sample` on synthetic n=8), `reports/eval_report.md/json`, `reports/calibration.json` (preview `usable_for_auto_accept=false`).
-- **Packaging:** self-contained wheel + sdist with bundled fixtures (`cover/_data/fixtures`, synced by `scripts/sync_bundled_data.py`), fresh-venv smoke tested; browser UI screenshots + demo GIF; friendly 404/stale-link page; Dockerfile present (build smoke pending).
+- **Packaging:** self-contained wheel + sdist with bundled fixtures (`cover/_data/fixtures`, synced by `scripts/sync_bundled_data.py`), fresh-venv smoke tested; browser UI screenshots + demo GIF; friendly 404/stale-link page; Docker image `cover:v0.1.0` built and smoke-verified (container `intelligent_shaw`: web HTTP 200, CLI tags + validate inside container) 2026-12-31.
 - **Telugu beta kit:** `docs/MARKET_TELUGU.md` (market/category research + sources), `docs/BETA_TELUGU_LAUNCH.md` (bilingual invite, onboarding, tag cheat-sheet, feedback form, 2-week plan), `docs/beta/index.html` static shareable page, `docs/BETA_PLAN.md` (pilot/holdout kit + deferred Phase 4 queue).
 - **Explainer + handover:** `docs/EXPLAINER.md` (what/why/Q&A bank), `docs/AI_HANDOVER.md` (this), `scripts/capture_policy_dom.py` (rendered-DOM evidence capture helper).
 
@@ -91,7 +91,7 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 - Live SMTP/Telegram/IMAP delivery not exercised (fake-tested only; need user credentials); WhatsApp channel not built.
 - Scheduled verified watchlist workflow is in the repo but has not been enabled/run on GitHub yet; rendered/JS pages are not auto-watched (manual recapture cadence); no built-in daemon.
 - No verified rule uses the new seller/fulfilment dimension yet (schema/model/tests ready; needs evidence-backed quotes).
-- Phase 4 not built: OCR, LLM fallback extraction, Gmail API OAuth, WhatsApp, hosted multi-user/auth/Postgres/TLS, multi-device sync, serial lookup, browser extension, OS-level sandbox; Docker build smoke + PyPI publish optional.
+- Phase 4 not built: OCR, LLM fallback extraction, Gmail API OAuth, WhatsApp, hosted multi-user/auth/Postgres/TLS, multi-device sync, serial lookup, browser extension, OS-level sandbox; PyPI publish optional.
 - No auth on local web UI; binds 127.0.0.1 by default.
 
 ---
@@ -202,7 +202,7 @@ Search for these strings after any change: `33 rules`, `33 cited`, `27 product-p
 | P2 (data) | **P2-14** | Usable calibration artifact from real holdout → auto-accept routing | Needs P2-11 | Currently synthetic preview unusable by design |
 | P2 (creds) | **P3-12 / P4-03 / P4-04** | Live SMTP/Telegram/IMAP smoke tests | Needs user secrets/env vars | Adapters fake-tested only |
 | P3 (human) | **P3-06 / P3-08 / P3-09** | Real pilot metrics, retrospective, claim-workflow outcome study | Human pilot | Don't claim until data exists |
-| P3 (ops) | **P3-10** | Docker build smoke (Docker daemon unavailable at build time), optional PyPI publish | Needs Docker | Wheel/sdist built + fresh-venv smoke passed |
+| P3 (ops) | **P3-10** | **Docker build smoke DONE (2026-12-31)** — image `cover:v0.1.0`, container `intelligent_shaw` serves web HTTP 200, tags + validate pass inside; remaining only optional PyPI publish | Done / optional PyPI | Wheel/sdist built + fresh-venv smoke passed |
 | P4 (deferred) | **P4-01..11** | OCR; LLM fallback; Gmail OAuth; WhatsApp; hosted mode (auth/TLS/Postgres); sync; serial lookup; deep T&C; community portal; browser extension; OS sandbox | Only after Go reset/top-up or user says go; pilot gates | See 7.11 and `STATUS.md` |
 
 Also unclaimed small UX task from earlier planning: product-page screenshot → tag suggestion/capture UI; Telugu UI labels (UI English today); bilingual reminder templates.

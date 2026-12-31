@@ -79,7 +79,7 @@ Order of work:
 4. **P3-04 Claim packet generator (`Q15`, `Q28`, `Q29`)** — evidence manifest PDF (original invoice unchanged + quoted terms with page refs + serial/photo slots + drafted claim email + portal checklist); entitlement selection rationale; refusal → appeal draft + escalation guide; claim outcome log. Do not claim improved approval rate without pilot evidence.
 5. **P3-05 End-to-end claim demo (`Q15`)** — real consented product documentation with overlapping entitlements (manufacturer + extended + ADP + seller).
 6. **P3-06 Pilot with 3–5 users** — onboarding baseline survey; metrics: confirmed saves vs self-reported prevented misses (kept separate), missed-deadline incidents, review-queue rate, override reasons.
-7. **P3-07 Packaging & polish** — Dockerfile, seeded demo fixtures, README with screenshots + demo GIF + architecture diagram, `STATUS.md` implemented/prototype/proposed matrix, self-contained wheel + sdist (bundled fixtures via `cover/paths.py` + `scripts/sync_bundled_data.py`), fresh-venv smoke outside repo. *(Docker image build smoke and PyPI publish remain TODO P3-10.)*
+7. **P3-07 Packaging & polish** — Dockerfile, seeded demo fixtures, README with screenshots + demo GIF + architecture diagram, `STATUS.md` implemented/prototype/proposed matrix, self-contained wheel + sdist (bundled fixtures via `cover/paths.py` + `scripts/sync_bundled_data.py`), fresh-venv smoke outside repo. *(Docker image build + web/CLI smoke DONE 2026-12-31: `cover:v0.1.0`, container `intelligent_shaw`, HTTP 200; optional PyPI publish remains TODO P3-10.)*
 8. **P3-08 Pilot evaluation + retrospective** — update gates/policy pack, prioritize Phase 4.
 
 **Exit gate Phase 3**

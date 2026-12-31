@@ -282,6 +282,18 @@ Suite after session 16: **161 tests pass** across 20 test modules. Bundled data 
 
 ---
 
+## 2026-12-31 — Session 17: Docker smoke verified + calendar-file ignore
+
+| ID | Item | Evidence |
+|---|---|---|
+| Docker build & container smoke (P3-10) | User's Docker Desktop came up; image `cover:v0.1.0` built and container **`intelligent_shaw`** running `cover web --host 0.0.0.0 --port 8765` with `127.0.0.1:8765->8765`; logs `COVER web UI on http://0.0.0.0:8765 (db: /data/cover.db)`; `http://127.0.0.1:8765/` returned **HTTP 200** (41,038 bytes); `docker exec intelligent_shaw cover tags --merchant amazon_in` listed verified tags; `cover policy validate fixtures/policy_pack/verified_public.yaml` inside container → `OK: 33 versions across 33 policies (0 warning(s))`; mounts: `cover-data` volume → `/data`, repo `fixtures` bind → `/app/fixtures`. Docker build smoke DONE; only optional PyPI publish remains. | `docker logs`, `docker inspect`, `Invoke-WebRequest`, `docker exec` output; docs updated (`HUMAN_STEPS`, `TODO`, `STATUS`, `README`, `EXPLAINER`, `DEPLOYMENT`, `AI_HANDOVER`, `ROADMAP`, `BETA_PLAN`) |
+| Calendar/privacy hygiene | Added `user_name.ics` + `*.ics` to `.gitignore` so locally exported personal deadline calendars cannot be accidentally committed (an untracked `user_name.ics` existed in repo root; left untouched on disk, not committed). User opted to skip the optional GitHub Support cached-commit purge; beta will be shared one-to-one with friends (no WhatsApp/Telegram group required). Telegram bot token validated (`getUpdates` → `{"ok":true,"result":[]}` means valid token with no messages yet; send `/start` to the bot first), live send smoke pending chat id. | `.gitignore`, git status, user-provided `getUpdates` response |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 161 tests pass, validate OK 33 versions 0 warnings, demos/packaging pass, clean tree. | git log |
+
+Suite after session 17: **161 tests pass** across 20 test modules (docs/.gitignore changes only).
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

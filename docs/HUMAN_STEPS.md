@@ -29,9 +29,9 @@ cover --db telugu_beta.db web --host 127.0.0.1 --port 8765
 ```
 Open `http://127.0.0.1:8765` (leave it running). **Do not expose port 8765 to the internet** (local UI has no auth; keep it on your machine).
 
-**B. Invite 5–8 people (Day 0–1)**
+**B. Invite 5–8 people (Day 0–1)** (no group required — share the beta page and invite directly one-to-one with friends)
 - Open `docs\beta\index.html` in Chrome → you can share the file, or enable GitHub Pages: repo **Settings → Pages → Deploy from a branch → main / `/docs`** → page becomes `https://pardhu2329.github.io/cover/beta/` (only public marketing copy; no personal data).
-- Create WhatsApp/Telegram group **"COVER Telugu Beta"**. Copy-paste the Telugu invite from `docs/BETA_TELUGU_LAUNCH.md` §3 (or a short one: "Send your Amazon/Flipkart/BigBasket/Blinkit/Myntra/Pai/Reliance Digital/Bajaj/DMart Ready/Vijay Sales/Croma order invoice or screenshot + the product-page return line; we'll track your return/warranty deadline and remind you. Reply JOIN.").
+- Share individually with friends (WhatsApp/Telegram DM/SMS) and copy-paste the invite from `docs/BETA_TELUGU_LAUNCH.md` §3 (or a short one: "Send your Amazon/Flipkart/BigBasket/Blinkit/Myntra/Pai/Reliance Digital/Bajaj/DMart Ready/Vijay Sales/Croma order invoice or screenshot + the product-page return line; we'll track your return/warranty deadline and remind you. Reply JOIN."). A WhatsApp/Telegram group is optional — one-to-one sharing works for a 5–8 person beta.
 - Pick a mix: Amazon/Flipkart phone or earbuds, BigBasket appliance/electronics, Blinkit grocery, Myntra fashion, Pai/Reliance/Bajaj/Croma electronics, DMart grocery, Vijay Sales.
 
 **C. Onboard each user (~3 min; 1–2 orders each)**
@@ -89,19 +89,21 @@ We added `fixtures/policy_pack/watchlist.verified.yaml` (22 citations across Ama
   Schedule it with Windows Task Scheduler (daily) if not using GitHub Actions.
 - Rendered/JS pages (Pai International, Reliance Digital, DMart Ready, Croma, Myntra product pages, Flipkart product-page descriptors like "No returns") are not watched by this static workflow; refresh them with `python scripts/capture_policy_dom.py ...` before TTL expiry (next due **2027-01-29/30**).
 
-## 5. Docker build smoke + PyPI (P3-10) — optional release packaging
-Docker Desktop's daemon was **not running** on this machine, so Docker image build could not be tested. To do it:
-- [ ] Start **Docker Desktop** and wait until `docker info` shows a Server section.
-- [ ] From `P:\projects\cover`:
-  ```bat
-  docker build -t cover:v0.1.0 .
-  docker run --rm cover:v0.1.0 --help
-  docker volume create cover-data
-  docker run --rm -v cover-data:/data cover:v0.1.0 init --pack fixtures/policy_pack/verified_public.yaml
-  docker run --rm -v cover-data:/data cover:v0.1.0 tags --merchant amazon_in
-  docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0.0.1:8765:8765 cover:v0.1.0 web --host 0.0.0.0 --port 8765
-  ```
-  If the container can't find `fixtures/...` or the bundled default pack, fix `Dockerfile` paths / use the bundled default pack (`cover init` with no `--pack` inside image) and record the result in `docs/COMPLETED.md` / `docs/DEPLOYMENT.md`.
+## 5. Docker build smoke — DONE (verified 2026-12-31) · PyPI optional
+
+Docker image `cover:v0.1.0` is built and **verified working** (running container `intelligent_shaw`, logs: `COVER web UI on http://0.0.0.0:8765 (db: /data/cover.db)`, `http://127.0.0.1:8765/` returns HTTP 200, `cover tags --merchant amazon_in` and `cover policy validate` pass inside the container). Reference commands:
+
+```bat
+cd /d P:\projects\cover
+docker build -t cover:v0.1.0 .
+docker run --rm cover:v0.1.0 --help
+docker volume create cover-data
+docker run --rm -v cover-data:/data cover:v0.1.0 init --pack fixtures/policy_pack/verified_public.yaml
+docker run --rm -v cover-data:/data cover:v0.1.0 tags --merchant amazon_in
+docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0.0.1:8765:8765 cover:v0.1.0 web --host 0.0.0.0 --port 8765
+```
+
+- [x] Docker image build + web/CLI smoke verified (keep `127.0.0.1` binding; the container serves on `0.0.0.0` internally only).
 - [ ] Optional PyPI: `python -m build`, `twine check dist/*`, `twine upload dist/*` (needs PyPI token; never commit token).
 
 ## 6. Live notification / intake channel smoke tests (P3-12 / P4-03 / P4-04) — needs your credentials
