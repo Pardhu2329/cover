@@ -12,7 +12,7 @@
 
 | Milestone | Meaning | Required gates | Status today |
 |---|---|---|---|
-| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit + `docs/HUMAN_STEPS.md` exist, verified pack 34 rules / 27 tags / 12 verified merchants / 15 pending, schema v6 fulfilment, verified watchlist workflow, 205 tests) |
+| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit + `docs/HUMAN_STEPS.md` exist, verified pack 34 rules / 27 tags / 12 verified merchants / 15 pending, schema v6 fulfilment, verified watchlist workflow, 211 tests) |
 | **M2 — Public self-serve launch** | Users sign up themselves on a hosted or installable app, ingest their own receipts, receive automatic reminders | All gates A–E below | **Not ready** — Phase 4 code implemented 2026-12-31; launch gates A–E (real evidence, live credentials, production ops/compliance) remain open |
 
 ### Launch gates for M2 (all must be green before public self-serve)
@@ -30,7 +30,7 @@
 
 ## 1. What is done today (one-screen recap)
 
-- **Reference implementation v0.1.0**, 205 tests / 30 modules, 5 self-asserting demos, `cover policy validate` OK (34 rules, 0 warnings), 22 archived evidence snapshots.
+- **Reference implementation v0.1.0**, 211 tests / 31 modules, 5 self-asserting demos, `cover policy validate` OK (34 rules, 0 warnings), 22 archived evidence snapshots.
 - **Verified public pack** (real snapshots/citations, verified_on 2026-12-30/31, TTL 30d, schema v6): Amazon.in (6 tags incl. explicit non-returnable), Flipkart (9 tags incl. explicit no-returns), BigBasket (2), Blinkit (4 complaint windows), Myntra (5 product-page descriptors incl. 30-day), Croma (1 product-page 7-day brand replacement tag + 48h damaged merchant-wide rule), Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date anchor), Vijay Sales (explicit `NON_RETURNABLE`), Nykaa (15-day return/exchange merchant-wide; caveats) = **34 rules (27 tags + 7 merchant-wide) across 12 verified merchants**; 15 Tier-2 merchants pending in the 27-app directory.
 - **Kernel:** versioned policies (incl. `product_policy_tag` + `fulfilment` dimensions), resolver with abstention/conflicts, immutable deadline versions/traces, overrides, bitemporal corrections, entitlements + eligibility matrix, claim packets, reminders outbox (crash-safe), ICS/SMTP/Telegram adapters (fake-tested), semantic policy monitor runner with citation-mode checks + real verified watchlist workflow, evaluation harness + gates, sandboxed PDF ingestion, deterministic parsers, catalogue/corrections, plan T&C draft parser.
 - **Web UI:** dashboard, review queue, deadline detail + override, policy library, audit, `/merchants` directory, `/requests`, dedicated wait pages (orange/red → green), added-merchant pop-up.
@@ -91,9 +91,9 @@ python -m pip install -e ".[dev]"          :: or: pip install dist\cover-0.1.0-p
 python -m pytest -q
 cover --db telugu_beta.db init --pack fixtures/policy_pack/verified_public.yaml
 cover --db telugu_beta.db tags
-cover --db telugu_beta.db web --host 127.0.0.1 --port 8765
+cover app --db telugu_beta.db --port 8765
 ```
-- Open `http://127.0.0.1:8765`; share `docs/beta/index.html` (file or GitHub Pages) + invite copy from `docs/BETA_TELUGU_LAUNCH.md`.
+- A standalone **COVER app window** opens (Edge/Chrome `--app`, no tabs/address bar; `COVER.cmd` double-click launches default `cover.db`). Share `docs/beta/index.html` (file or GitHub Pages) + invite copy from `docs/BETA_TELUGU_LAUNCH.md`. Browser-tab mode remains `cover --db telugu_beta.db web --host 127.0.0.1 --port 8765`.
 - Operator onboarding per user: consent → invoice/screenshot + product-page tag → `cover purchase add --json ...` or ingest → `cover product set-policy-tag --line-item ID --tag TAG` → `cover reminder ics --out user.ics` / reminder text → route missing apps to `/merchants` → feedback.
 - **Safety rules:** local UI has **no auth** — keep it on `127.0.0.1`; **never port-forward/expose 8765** publicly. Keep `telugu_beta.db` + `documents/` private; never commit (gitignored). Use one DB per operator (or per tester for easy deletion); in local mode there is no per-user delete command — deleting a tester's data = remove their dedicated DB + `documents/` manually (hosted mode adds `cover auth delete-user <email> --delete-db`, which removes only that account's `<users-dir>/<user-id>/` directory; production DPDP export/delete UI is still Gate D).
 - **Backups:** stop writes or use SQLite backup; copy `telugu_beta.db` (+ `-wal`/`-shm` if present) and `documents/` folder to a safe offline location; test restore by opening a copy.
@@ -101,7 +101,7 @@ cover --db telugu_beta.db web --host 127.0.0.1 --port 8765
 - **Exit/offboard:** delete DB + `documents/` + `.cover_snapshots/` if policy snapshots stored locally; remove WhatsApp group data on request.
 
 ### Mode B — Single-user self-host (available today, tech-savvy testers)
-- `python -m venv .venv && .venv\Scripts\activate` (cmd) → `pip install -e .` → `cover init --pack fixtures/policy_pack/verified_public.yaml` → `cover web` (127.0.0.1).
+- `python -m venv .venv && .venv\Scripts\activate` (cmd) → `pip install -e .` → `cover init --pack fixtures/policy_pack/verified_public.yaml` → **`cover app`** (standalone desktop-style app window; or double-click `COVER.cmd`; optional `pip install ".[desktop]"` for native pywebview) or `cover web` for browser-tab mode on `127.0.0.1`.
 - **Remote access?** Local mode has no auth and is loopback-only. For multi-user self-host use `cover web --hosted` with auth/per-user isolated SQLite DBs and either native TLS (`--tls-cert/--tls-key`) or a TLS reverse proxy (`--secure-cookies`); change defaults, restrict registration or disable it, back up auth DB + users dir, and do not expose local mode. Shared Postgres/backups/DPDP UI/monitoring production hardening still needs an operator deployment.
 - Environment variables (built today): `COVER_DB` (DB path), `COVER_IMAP_HOST`, `COVER_IMAP_USER`, `COVER_IMAP_PASSWORD` (for `cover ingest-imap`), `COVER_SMTP_HOST`, `COVER_SMTP_USER`, `COVER_SMTP_PASSWORD`, `COVER_SMTP_FROM`, `COVER_SMTP_TO` (for `cover reminder run --smtp-*`), `COVER_TELEGRAM_CHAT_ID` + any env var named by `--telegram-token-env` (e.g. `COVER_TELEGRAM_TOKEN`) for `cover reminder run --telegram-*`; `COVER_CHROME_PATH` for `scripts/capture_policy_dom.py`.
 - **Docker (smoke verified 2026-12-31):** `docker build -t cover:v0.1.0 .`; `docker run --rm -v cover-data:/data cover:v0.1.0 init --pack fixtures/policy_pack/verified_public.yaml`; `docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0.0.1:8765:8765 cover:v0.1.0 web --host 0.0.0.0 --port 8765 --allow-insecure-bind` (0.0.0.0 inside container; host publish restricted to loopback; `--allow-insecure-bind` is required because the local UI has no auth). Verified: container `intelligent_shaw` serving HTTP 200, tags + validate pass inside; container includes repo `fixtures/`/`scripts/` and mounted fixtures.

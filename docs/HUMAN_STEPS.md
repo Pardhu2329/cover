@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 205 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 211 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -36,9 +36,9 @@ python -m pytest -q
 cover --db telugu_beta.db init --pack fixtures/policy_pack/verified_public.yaml
 cover --db telugu_beta.db merchants
 cover --db telugu_beta.db tags
-cover --db telugu_beta.db web --host 127.0.0.1 --port 8765
+cover app --db telugu_beta.db --port 8765
 ```
-Open `http://127.0.0.1:8765` (leave it running). **Do not expose port 8765 to the internet** (local UI has no auth; keep it on your machine).
+A standalone **COVER app window** opens (Edge/Chrome `--app`, no tabs/address bar) backed by a loopback-only server; on Windows you can also double-click `COVER.cmd` for the default `cover.db` app. Leave it running. **Do not expose port 8765 to the internet** (local UI has no auth; keep it on your machine). Browser-tab mode remains `cover --db telugu_beta.db web --host 127.0.0.1 --port 8765` if you prefer it.
 
 **B. Invite 5–8 people (Day 0–1)** (no group required — share the beta page and invite directly one-to-one with friends)
 - Open `docs\beta\index.html` in Chrome → you can share the file, or enable GitHub Pages: repo **Settings → Pages → Deploy from a branch → main / `/docs`** → page becomes `https://pardhu2329.github.io/cover/beta/` (only public marketing copy; no personal data).
@@ -175,7 +175,7 @@ Check review queue/deadlines; ensure no duplicate docs. Never paste tokens/passw
 **Earlier decision 2026-12-31: you chose Option A** for production rollout (operator-assisted local beta until pilot results are in). Later the same day you explicitly asked to complete Phase 4, so **all P4-01..P4-11 code items were implemented and tested on 2026-12-31**.
 Public self-serve **production deployment** (domain/TLS operations, shared Postgres scale adapter, automated backups/restore test, DPDP export/delete UI, monitoring, support) is **not built**; hosted mode code exists (`cover web --hosted` with auth/sessions/per-user isolated SQLite/TLS), and full production operations remain Stage 3 / per `docs/DEPLOYMENT.md`. When you're ready to go hosted, pick an option:
 - **Option A (cheapest, recommended first):** continue operator-assisted local beta until pilot results are in; no hosting account needed.
-- **Option B (private self-host, hosted mode implemented):** run COVER on your PC/VPS with auth per-user accounts and isolated DBs:
+- **Option B (private self-host, hosted mode implemented):** for single-user local use on your PC run `cover app` (or double-click `COVER.cmd`); for multi-user accounts run COVER on your PC/VPS with auth per-user accounts and isolated DBs:
   ```bat
   cover --db unused.db web --hosted --host 127.0.0.1 --port 8765 --auth-db cover_auth.db --users-dir cover_users
   ```
@@ -206,4 +206,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **205 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **211 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

@@ -8,6 +8,7 @@ import json
 import os
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any
 
 
@@ -43,6 +44,28 @@ def add_months(value: Any, months: int) -> date:
     month = month_index + 1
     day = min(d.day, calendar.monthrange(year, month)[1])
     return date(year, month, day)
+
+
+def money_to_cents(value: Any) -> int | None:
+    """Convert a rupee amount (int/float/str, commas allowed) to exact integer paise/cents.
+
+    Uses Decimal so values like 19.99 never suffer binary-float rounding drift.
+    Returns None for missing/invalid/non-finite input.
+    """
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        return None
+    cleaned = str(value).replace(",", "").strip()
+    if not cleaned:
+        return None
+    try:
+        amount = Decimal(cleaned)
+    except (InvalidOperation, ValueError):
+        return None
+    if not amount.is_finite():
+        return None
+    return int((amount * Decimal(100)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def new_id(prefix: str) -> str:

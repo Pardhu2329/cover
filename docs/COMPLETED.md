@@ -482,6 +482,19 @@ Suite after session 32: **205 tests pass** across 30 test modules.
 
 ---
 
+## 2026-12-31 — Session 33: Desktop app mode + speed/accuracy hardening
+
+| ID | Item | Evidence |
+|---|---|---|
+| Desktop app mode | New `cover/app.py` + CLI `cover app [--db ... --port ... --browser ... --profile-dir ... --no-window]` + Windows `COVER.cmd` launcher. App mode starts a loopback-only (`127.0.0.1`) server (free-port fallback if busy), auto-initializes an empty app DB with verified public pack, and opens COVER in a standalone Edge/Chrome `--app=` window with isolated profile and no tabs/address bar (`--disable-background-mode`, `--disable-extensions`); optional `pip install ".[desktop]"` native `pywebview` window; default browser only as last resort. `cover app --no-window`/`cover web` remain for server/browser use; hosted remains `cover web --hosted`. | `cover/app.py`, `cover/cli.py`, `pyproject.toml`, `COVER.cmd`, `tests/test_app.py` |
+| Performance (no lag) | `merchants.ensure_registry` reads existing slugs once and inserts only missing rows; `list_merchants` uses aggregate `GROUP BY` queries for tag/rule/waiting counts (removed per-merchant N+1: ~108 queries → 4); `Store.migrate` seeds registry only when empty; `Store.close` no longer checkpoints WAL per request; `render_dashboard` computes coverage summary once and passes it into `_base_ctx`; `render_merchants` fetches merchants once. Local benchmark: ~14-30 ms per HTTP page request (100 orders; dashboard 26 ms avg, audit 22 ms avg); test budget asserts dashboard median < 0.5 s and 100-order render < 1.5 s. | `cover/merchants.py`, `cover/store.py`, `cover/web.py`, `tests/test_app.py` |
+| Calculation accuracy | `util.money_to_cents` uses `Decimal` ROUND_HALF_UP to exact integer paise/cents; `orders.add_purchase_from_dict` and `ingestion.parsers.parse_money_to_cents` use it (removed binary-float rounding); exact calendar month-end/leap-year clamping verified; deterministic deadline recomputation verified; decimal invoice totals no longer risk false `total_mismatch` (19.99+0.29+1.15=21.43 tested). | `cover/util.py`, `cover/orders.py`, `cover/ingestion/parsers.py`, `tests/test_app.py` (6 tests: exact money/date math, decimal invoice arithmetic, 100-order aggregate counts + dashboard speed + deterministic recompute, app server verified-pack init, standalone window command/launcher, run_app/CLI) |
+| Docs + wrap | README/EXPLAINER/STATUS/TODO/AI_HANDOVER/DEPLOYMENT/HUMAN_STEPS/COMPLETED/ROADMAP/related docs updated for `cover app`/`COVER.cmd` (app window, optional pywebview), speed optimizations, exact money/date math and test count **211 across 31 test modules**. Validate OK 34 versions 0 warnings; demos pass. Committed & pushed to `main`. | docs, git log |
+
+Suite after session 33: **211 tests pass** across 31 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

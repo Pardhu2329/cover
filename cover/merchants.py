@@ -111,14 +111,22 @@ def clean_website(website: str | None) -> str | None:
 
 
 def ensure_registry(store: Any) -> None:
-    """Seed Tier-1 + Tier-2 merchants (idempotent)."""
+    """Seed Tier-1 + Tier-2 merchants (idempotent, single read + only missing inserts)."""
+    try:
+        existing = {r["slug"] for r in store.all("SELECT slug FROM merchant_registry")}
+    except Exception:  # noqa: BLE001 - table may not exist during very early migration
+        existing = set()
     now = utcnow()
     for order, (slug, name, cat, site, note) in enumerate(TIER1, start=1):
+        if slug in existing:
+            continue
         store.execute(
             "INSERT OR IGNORE INTO merchant_registry(slug, name, tier, category, website, note, sort_order, created_at) VALUES (?,?,?,?,?,?,?,?)",
             (slug, name, 1, cat, site, note, order, now),
         )
     for order, (slug, name, cat, site, note) in enumerate(TIER2, start=100):
+        if slug in existing:
+            continue
         store.execute(
             "INSERT OR IGNORE INTO merchant_registry(slug, name, tier, category, website, note, sort_order, created_at) VALUES (?,?,?,?,?,?,?,?)",
             (slug, name, 2, cat, site, note, order, now),
@@ -167,28 +175,47 @@ def has_verified_coverage(store: Any, slug: str) -> bool:
 
 
 def list_merchants(store: Any, *, tier: int | None = None, status: str | None = None) -> list[dict[str, Any]]:
-    """Registry with computed policy status: verified | pending_policy, rule/tag counts and waitlist state."""
+    """Registry with computed policy status: verified | pending_policy, rule/tag counts and waitlist state.
+
+    Uses aggregate queries (not per-merchant N+1 queries) so dashboard/merchants pages stay fast.
+    """
     ensure_registry(store)
     sync_requests(store)
     rows = store.all("SELECT * FROM merchant_registry ORDER BY sort_order, name")
+    tag_counts = {
+        r["merchant"]: int(r["c"] or 0)
+        for r in store.all(
+            "SELECT merchant, COUNT(DISTINCT product_policy_tag) AS c FROM policy_versions "
+            "WHERE product_policy_tag IS NOT NULL AND product_policy_tag != '*' GROUP BY merchant"
+        )
+    }
+    rule_counts = {
+        r["merchant"]: int(r["c"] or 0)
+        for r in store.all(
+            "SELECT merchant, COUNT(DISTINCT policy_key) AS c FROM policy_versions "
+            "WHERE (product_policy_tag IS NOT NULL AND product_policy_tag != '*') OR precedence >= 95 GROUP BY merchant"
+        )
+    }
+    waiting_counts: dict[str, int] = {}
+    first_wait: dict[str, str] = {}
+    for wr in store.all("SELECT id, merchant_slug FROM merchant_requests WHERE state='waiting' ORDER BY requested_at, id"):
+        slug = wr["merchant_slug"]
+        waiting_counts[slug] = waiting_counts.get(slug, 0) + 1
+        first_wait.setdefault(slug, wr["id"])
     out: list[dict[str, Any]] = []
     for r in rows:
-        tag_count = _verified_tag_count(store, r["slug"])
-        rule_count = _verified_rule_count(store, r["slug"])
+        slug = r["slug"]
+        tag_count = tag_counts.get(slug, 0)
+        rule_count = rule_counts.get(slug, 0)
         verified = rule_count > 0
-        waiting = int(store.scalar("SELECT COUNT(*) FROM merchant_requests WHERE merchant_slug=? AND state='waiting'", (r["slug"],)) or 0)
-        first_wait = store.one(
-            "SELECT id FROM merchant_requests WHERE merchant_slug=? AND state='waiting' ORDER BY requested_at LIMIT 1",
-            (r["slug"],),
-        )
         rec = {
             **r,
             "status": "verified" if verified else "pending_policy",
             "verified": verified,
             "tag_count": tag_count,
             "rule_count": rule_count,
-            "waiting_requests": waiting,
-            "waiting_request_id": first_wait["id"] if first_wait else None,
+            "waiting_requests": waiting_counts.get(slug, 0),
+            "waiting_request_id": first_wait.get(slug),
         }
         if tier is not None and int(r["tier"]) != int(tier):
             continue

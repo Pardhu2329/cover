@@ -67,8 +67,8 @@ def _today(as_of: Any = None) -> date:
     return date.fromisoformat(str(as_of)[:10])
 
 
-def _base_ctx(store: Store, active: str = "") -> dict[str, Any]:
-    summary = coverage_summary(store)
+def _base_ctx(store: Store, active: str = "", *, coverage: dict[str, Any] | None = None) -> dict[str, Any]:
+    summary = coverage if coverage is not None else coverage_summary(store)
     return {
         "nav_open_reviews": store.scalar("SELECT COUNT(*) FROM review_items WHERE state='open'") or 0,
         "nav_waiting_requests": summary["waiting_requests"],
@@ -113,7 +113,7 @@ def render_dashboard(store: Store, *, as_of: Any = None) -> str:
     claims = store.all("SELECT * FROM claims ORDER BY created_at DESC LIMIT 5")
     tpl = _env.get_template("dashboard.html")
     return tpl.render(
-        **_base_ctx(store, "dashboard"),
+        **_base_ctx(store, "dashboard", coverage=coverage),
         counts=counts,
         deadlines=deadlines,
         claims=claims,
@@ -148,8 +148,9 @@ def render_merchants(
     notice: str | None = None,
     notice_merchant: str | None = None,
 ) -> str:
-    verified = list_merchants(store, status="verified")
-    pending = list_merchants(store, status="pending")
+    all_merchants = list_merchants(store)
+    verified = [m for m in all_merchants if m["verified"]]
+    pending = [m for m in all_merchants if not m["verified"]]
     requests = list_requests(store)
     notice_info = merchant_status(store, notice_merchant) if notice_merchant else None
     tpl = _env.get_template("merchants.html")

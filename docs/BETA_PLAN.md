@@ -1,7 +1,7 @@
 # Beta launch plan, pilot/holdout kit, and Phase 4 status
 
 **Whole-project completion & deployment:** see [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) (gates A–E, ordered stages, operator-assisted beta / self-host / hosted production deployment, CI/CD & rollback).
-**Status agreed 2026-12-30, updated 2026-12-31:** the reference implementation (`v0.1.0`, 205 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. All **Phase 4 code items (P4-01..P4-11)** were implemented and tested on 2026-12-31 at the user's request; live external credentials/engines, a WhatsApp receipt-intake bot, shared Postgres scale adapter and production hosting/DPDP operations remain open as listed below.
+**Status agreed 2026-12-30, updated 2026-12-31:** the reference implementation (`v0.1.0`, 211 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. All **Phase 4 code items (P4-01..P4-11)** were implemented and tested on 2026-12-31 at the user's request; live external credentials/engines, a WhatsApp receipt-intake bot, shared Postgres scale adapter and production hosting/DPDP operations remain open as listed below.
 
 ## What "beta" still needs (in order)
 

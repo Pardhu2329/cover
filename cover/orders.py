@@ -207,7 +207,9 @@ def add_purchase_from_dict(store: Store, payload: dict[str, Any], actor: str = "
         price = item.get("price")
         cents = item.get("unit_price_cents")
         if cents is None and price is not None:
-            cents = int(round(float(price) * 100))
+            from .util import money_to_cents
+
+            cents = money_to_cents(price)
         created.append(
             add_line_item(
                 store,

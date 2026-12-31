@@ -47,8 +47,8 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 
 ## 3. Current state (what is done)
 
-**Repo state at this handover:** branch `main`, all work through Session 32 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
-**Verification:** **205 tests pass** across 30 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
+**Repo state at this handover:** branch `main`, all work through Session 33 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
+**Verification:** **211 tests pass** across 31 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
 
 ### 3.1 Verified public policy pack (real evidence, verified_on 2026-12-30/31, TTL 30 days)
 
@@ -111,7 +111,7 @@ python -m pytest tests/test_packaging.py -q
 ```
 
 Checklist:
-- [ ] All tests pass (currently **205**); update counts if you added tests.
+- [ ] All tests pass (currently **211**); update counts if you added tests.
 - [ ] `cover policy validate` → **OK: 34 versions across 34 policies, 0 warnings** (your change may raise counts; update).
 - [ ] Bundled data synced; packaging test passes.
 - [ ] All 5 demos still pass.
@@ -138,6 +138,7 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 | `cover/llm_fallback.py` | Optional OpenAI-compatible LLM fallback for invoice fields (P4-02) + plan T&C terms (P4-08): strict JSON validation, prompt-injection-resistant untrusted-data prompt, no tools, date/bounds/arithmetic/quote-substring cross-checks, deterministic values never overwritten, 0.55 confidence cap, always human-reviewed; plan docs stay draft |
 | `cover/ingestion/ocr.py` + `_ocr_worker.py` | Sandboxed receipt-image OCR (P4-01; PNG/JPEG/WEBP validation, isolated subprocess timeout/stripped env, optional PaddleOCR/Tesseract engines, injectable engine for tests) |
 | `cover/ingestion/gmail_api.py` | Gmail API OAuth loopback + refresh-token read-only client + `ingest_gmail` (raw messages through .eml pipeline; token file gitignored) |
+| `cover/app.py` | Desktop-style app mode: starts loopback-only server, auto-initializes empty DB with verified pack, opens standalone Edge/Chrome `--app` window with isolated profile (optional pywebview native window / default-browser fallback), free-port fallback | `COVER.cmd` | Windows double-click launcher for `cover app --db cover.db` |
 | `cover/auth.py` | Hosted auth store: PBKDF2-SHA256 600k password hashing, dummy-hash timing defense, hashed session tokens/expiry, user CRUD (separate SQLite auth DB), `AttemptThrottle`, isolated per-user path helpers (`hosted_user_dir`/`hosted_user_db_path` → `<users-dir>/<user-id>/cover.db` + private `documents/`/`policy_submissions/`) |
 | `cover/sync.py` | Append-only fact sync bundles (export/import, idempotence/tamper checks), deterministic deadline recompute, override propagation, single-sender TTL lease |
 | `cover/policy_portal.py` | Policy-pack submission validation/copy, pending-review queue, human approve/reject + optional import/audit |
@@ -168,12 +169,12 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 - `docs/` — `EXPLAINER.md`, `AI_HANDOVER.md`, `DEPLOYMENT.md`, `SECURITY.md`, `HUMAN_STEPS.md`, `STATUS.md` (root), `TODO.md`, `COMPLETED.md`, `POLICY_VERIFICATION.md`, `POLICY_PACKS.md`, `MARKET_TELUGU.md`, `BETA_TELUGU_LAUNCH.md`, `BETA_PLAN.md`, `DESIGN_QA.md`, `ROADMAP.md`, `beta/index.html`, `screenshots/`.
 - `fixtures/policy_pack/watchlist.verified.yaml` — real static verified watchlist (22 rules; citation mode); `watchlist.example.yaml` remains the synthetic example.
 - `scripts/redaction.py` — auto-redacts embedded keys/tokens in captured HTML; used by capture/fetch scripts; `tests/test_no_secrets.py` scans repo for secrets (2 tests).
-- Tests: `tests/` 30 files, 205 tests (including `tests/test_hosted.py` 4 tests, `tests/test_security.py` 7 tests and `tests/test_sync.py` 4 tests). Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
+- Tests: `tests/` 31 files, 211 tests (including `tests/test_hosted.py` 4 tests, `tests/test_security.py` 7 tests, `tests/test_app.py` 6 tests and `tests/test_sync.py` 4 tests). Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
 - Scripts: `build_fixtures.py`, `fetch_policy_evidence.py`, `capture_policy_dom.py`, `make_demo_gif.py`, `sync_bundled_data.py`.
 - Workflows: `.github/workflows/ci.yml` (tests/demos/eval), `.github/workflows/policy-watch.yml` (real verified watchlist, citation mode, durable cached DB/snapshots + artifact).
 
 ### 5.3 Where the numbers must be updated
-Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `205 tests` (or `205 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
+Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `211 tests` (or `211 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
 
 | File | What mentions current state |
 |---|---|
@@ -356,6 +357,12 @@ Order in `docs/BETA_PLAN.md` / `TODO.md`:
 - **HTTP:** `cover/web.py` security headers/CSP (`end_headers`), no Python version, Origin/Referer + `Sec-Fetch-Site` check, 1 MB body cap/413, 30s timeout, generic hosted 500s. Templates autoescape and contain no JavaScript.
 - **Files/network:** `cover/util.py:harden_private_dir/harden_private_file` (0600/0700 best effort POSIX); applied to Store DB/WAL/documents/archive, AuthStore DB, hosted user dirs, Gmail token, sync bundles/logs/leases, reminder JSONL sink, claims outputs, `.ics`, policy submissions. `Store.archive_document` validates hash/ext/exclusive create/symlink. Remote LLM/serial endpoints require HTTPS unless loopback and default HTTP helpers disable redirects. Local no-auth web refuses non-loopback binds unless `--allow-insecure-bind`.
 - **Tests:** `tests/test_security.py` (7 tests) + `tests/test_hosted.py` (4). Full-hosted production hardening (OS ACLs/disk encryption, RBAC/MFA/password reset, encrypted backups/restore drills, DPDP UI, edge rate limits/WAF, monitoring, dependency scan, independent pen test) is tracked in `docs/SECURITY.md` and `docs/TODO.md`; do not claim production-grade hosted security without them.
+
+### 7.13 Desktop app mode + performance/accuracy (2026-12-31)
+
+- **App experience:** `cover app` / `COVER.cmd` → `cover/app.py:run_app` → `start_app_server` (always `127.0.0.1`, verified pack auto-init if DB empty, free-port fallback) + `launch_app_window` (Edge/Chrome `--app=URL`, isolated profile, no tabs/address bar, `--disable-background-mode`, `--disable-extensions`; optional `.[desktop]` pywebview; default browser only fallback). CLI: `cover app [--db ... --port ... --browser ... --profile-dir ... --no-window]`.
+- **Performance:** `merchants.ensure_registry` reads existing slugs once and inserts only missing rows; `list_merchants` uses aggregate `GROUP BY` queries instead of per-merchant N+1 queries; `Store.migrate` seeds registry only when empty and `Store.close` no longer runs a WAL checkpoint per request; `render_dashboard` passes one `coverage_summary` into `_base_ctx`. Benchmark: ~14-30 ms local HTTP page requests in this workspace.
+- **Accuracy:** `util.money_to_cents` uses `Decimal` ROUND_HALF_UP to integer paise; `orders.add_purchase_from_dict` and `ingestion.parsers.parse_money_to_cents` use it; add_months clamps month-end/leap-year; `tests/test_app.py` (6 tests) covers exact money/date math, decimal invoice totals, 100-order aggregate counts + dashboard speed + deterministic recompute, app server verified-pack init, standalone window command/launcher, CLI/app launcher. Do not revert exact money/date math to floats.
 
 ---
 

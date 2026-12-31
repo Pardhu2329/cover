@@ -174,10 +174,9 @@ def parse_money_to_cents(value: str | None) -> int | None:
     if not value:
         return None
     cleaned = value.replace(",", "").strip()
-    try:
-        return int(round(float(cleaned) * 100))
-    except ValueError:
-        return None
+    from ..util import money_to_cents
+
+    return money_to_cents(cleaned)
 
 
 def classify_category(name: str) -> tuple[str | None, float, str | None]:

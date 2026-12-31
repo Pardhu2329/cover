@@ -379,11 +379,12 @@ class Store:
                 (version, utcnow()),
             )
             applied.append(version)
-        # Seed Tier-1/Tier-2 merchant registry (idempotent; table exists from v4).
+        # Seed Tier-1/Tier-2 merchant registry (idempotent; quickly skips when already present).
         try:
             from .merchants import ensure_registry
 
-            ensure_registry(self)
+            if not self.scalar("SELECT COUNT(*) FROM merchant_registry"):
+                ensure_registry(self)
         except Exception:  # pragma: no cover - registry is additive; never block Store init
             pass
         return applied
@@ -425,10 +426,6 @@ class Store:
             raise
 
     def close(self) -> None:
-        try:
-            self.conn.execute("PRAGMA wal_checkpoint(PASSIVE)")
-        except sqlite3.Error:
-            pass
         try:
             self.conn.close()
         except sqlite3.Error:

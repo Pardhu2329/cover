@@ -1604,6 +1604,32 @@ def web_cmd(ctx: click.Context, host: str, port: int, hosted: bool, auth_db: str
         )
 
 
+@cli.command("app")
+@click.option("--db", "db_opt", default=None, type=click.Path(dir_okay=False), help="Local DB path (default: global --db or cover.db)")
+@click.option("--port", default=8765, type=int, show_default=True, help="Loopback port (falls back to a free port if busy)")
+@click.option("--browser", "browser_path", default=None, type=click.Path(exists=True, dir_okay=False), help="Edge/Chrome/Chromium executable for the standalone app window")
+@click.option("--profile-dir", default=None, type=click.Path(file_okay=False), help="Isolated browser profile directory for the app window")
+@click.option("--no-window", is_flag=True, help="Start only the loopback app server; do not open an app window")
+@click.pass_context
+def app_cmd(ctx: click.Context, db_opt: str | None, port: int, browser_path: str | None, profile_dir: str | None, no_window: bool) -> None:
+    """Open COVER as a standalone desktop-style app window (no tabs/address bar)."""
+    from .app import AppError, run_app
+
+    db_path = os.path.abspath(db_opt or ctx.obj["db"])
+    try:
+        run_app(
+            db_path=db_path,
+            port=port,
+            browser_path=browser_path,
+            profile_dir=profile_dir,
+            no_window=no_window,
+        )
+    except AppError as exc:
+        raise click.ClickException(str(exc)) from exc
+    except KeyboardInterrupt:
+        pass
+
+
 @cli.group()
 def auth() -> None:
     """Hosted-mode user administration (auth DB)."""
