@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>COVER policy capture</title>
+  <style>
+    body { font: 13px/1.45 system-ui, "Segoe UI", sans-serif; margin: 0; padding: 14px; width: 300px; color: #0e1b2a; }
+    h1 { font-size: 15px; margin: 0 0 6px; }
+    p { margin: 0 0 10px; color: #526172; }
+    button { background: #0f766e; color: #fff; border: 0; border-radius: 9px; padding: 9px 13px; font-weight: 650; cursor: pointer; width: 100%; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #status { margin-top: 10px; white-space: pre-wrap; }
+    .ok { color: #067647; }
+    .err { color: #b42318; }
+    small { color: #667688; display: block; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>COVER policy capture</h1>
+  <p>Open a product or policy page, then capture its URL, title, visible text and candidate return/replacement lines. The file downloads locally — nothing is uploaded.</p>
+  <button id="capture">Capture page as JSON</button>
+  <div id="status"></div>
+  <small>Use the downloaded JSON with the COVER AI/operator to create a redacted snapshot + citation. Only public pages; never capture account/OTP pages.</small>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 176 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 178 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -157,6 +157,8 @@ Public self-serve hosting (auth, Postgres, TLS, multi-user data isolation, DPDP 
 - **OCR for paper bills (P4-01)** and **LLM fallback (P4-02)** are optional after real pilot shows the need; they require model packages/API keys and privacy review.
 
 ## 8. Optional: help finish remaining Tier-2 policies (needs human browser)
+**Browser capture extension (P4-10):** load `extension/` unpacked in Chrome (`chrome://extensions` → Developer mode → Load unpacked), open a public product/policy page, click the icon → **Capture page as JSON** to download URL/title/visible text/candidate policy lines locally. Send that JSON/content to the AI — do not commit raw captures; AI re-captures with `scripts/capture_policy_dom.py` for redacted evidence.
+
 Some sites block scripted/headless capture (AJIO, Meesho, Tira, parts of Tata Cliq/JioMart/Zepto/quick-commerce). If you can open them normally:
 1. In Chrome open the official policy page (e.g. AJIO Customer Care, Meesho Return Policy, Tira/Purplle Return Policy, Tata CLiQ Returns Policy, JioMart policy, Zepto/Swiggy Instamart/Flipkart Minutes help pages, brand stores like Apple India/Samsung India).
 2. `Ctrl+S` → **Webpage, Complete** (or HTML only) → save to `P:\projects\cover\verification\snapshots\<name>.html` (or send it to the AI session).
@@ -176,4 +178,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **176 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **178 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

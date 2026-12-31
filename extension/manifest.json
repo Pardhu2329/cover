@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "COVER policy capture",
+  "version": "0.1.0",
+  "description": "Capture the current product/return-policy page (URL, title, visible text, candidate policy lines) as a local JSON evidence file for COVER. No network calls.",
+  "permissions": ["activeTab", "scripting", "downloads"],
+  "action": {
+    "default_title": "Capture page for COVER",
+    "default_popup": "popup.html"
+  }
+}

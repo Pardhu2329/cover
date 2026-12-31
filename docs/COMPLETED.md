@@ -382,6 +382,18 @@ Suite after session 24: **176 tests pass** across 23 test modules.
 
 ---
 
+## 2026-12-31 — Session 25: Phase 4 — P4-10 local browser capture extension
+
+| ID | Item | Evidence |
+|---|---|---|
+| Browser policy-capture extension (P4-10) | New `extension/` Manifest V3 Chrome/Edge extension: `manifest.json` (permissions `activeTab`, `scripting`, `downloads`; popup), `popup.html`, `popup.js` (injects `capturePage()` into active tab, extracts URL/title/captured_at/UA/selection/candidate `policy_lines`/visible text up to 300k chars, downloads local JSON `cover.page_capture/v1`, no network calls), `README.md` (load-unpacked steps + redaction/re-capture workflow warning not to commit raw captures). Static tests validate manifest/files/capture tokens/no network APIs. More merchants/categories still need verified evidence; extension helps capture. | `extension/{manifest.json,popup.html,popup.js,README.md}`, `tests/test_extension.py` (2 tests) |
+| Docs + sync | README, STATUS, TODO, EXPLAINER, DEPLOYMENT, AI_HANDOVER, HUMAN_STEPS, ROADMAP updated; test count **178** across **24 test modules**. | docs |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 178 tests pass, validate OK 34 versions 0 warnings, demos pass. | git log |
+
+Suite after session 25: **178 tests pass** across 24 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

@@ -50,7 +50,7 @@ The **Telugu-community beta** (Telangana & Andhra Pradesh) — operator-assisted
 ### What exists today (honest snapshot)
 | Thing | Status |
 |---|---|
-| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **176 tests** across 23 modules, 5 scripted demos pass |
+| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **178 tests** across 24 modules, 5 scripted demos pass |
 | Verified public policy pack (`fixtures/policy_pack/verified_public.yaml`) | **34 cited rules = 27 product-page tags + 7 merchant-wide rules** across **12 verified merchants**; 15 Tier-2 apps pending in the directory; 22 archived snapshots in `verification/snapshots/manifest.json`; fixtures in `fixtures/policy_snapshots/verified/` |
 | Demo pack (`fixtures/policy_pack/core.yaml`) | **Synthetic** — only for deterministic tests/eval/demos; never mix into a real DB |
 | Real receipts / real-user pilot / claim-impact study | **Not collected yet** (user has no receipts; beta not run yet) |
@@ -197,7 +197,7 @@ This is the question people ask most. Three interpretations answered:
 ### Why no OCR / WhatsApp / browser extension / ISP lookup now?
 - OCR for paper bills (P4-01) needs a heavy model/engine and secure handling of photos; beta uses PDF/screenshot manual entry.
 - WhatsApp notification sender (P4-04) is implemented as a Cloud API adapter (`WhatsAppSender`) with fake-HTTP tests; live delivery requires a Meta Business account, Cloud API phone number, access token and 24h customer-service window/approved template. Beta can still use `.ics`/Telegram/operator copy-paste; WhatsApp receipt-intake bot remains future work.
-- Checkout-snapshot browser extension (P4-10) is an enhancement, not needed to validate the core value. Serial/IMEI verification (P4-07) now has an offline Luhn/format checker + optional configured HTTP lookup adapter (`cover product verify-serial`); live manufacturer ownership lookup needs your provider endpoint/credentials and never invents data.
+- Browser policy-capture extension (P4-10) is implemented in `extension/` (Manifest V3, local JSON download, no network calls; load unpacked in Chrome/Edge). Serial/IMEI verification (P4-07) has an offline Luhn/format checker + optional configured HTTP lookup adapter (`cover product verify-serial`); live manufacturer ownership lookup needs your provider endpoint/credentials and never invents data.
 
 ### Why is the policy monitor not a daemon?
 - The single-pass runner (`cover policy watch --watchlist …`) can run from cron, Windows Task Scheduler or GitHub Actions; a built-in daemon with durable DB/retention is P2-12. No silent background process touching remote pages.
@@ -281,11 +281,11 @@ This is the question people ask most. Three interpretations answered:
 | Pending merchant policy requests | **Workflow real; rules not verified yet** | 15 pending apps in `/merchants` (orange/red) → `/requests/<id>` → pop-up on add; no deadlines guessed |
 | Demo policy pack `core.yaml` | **Synthetic fake data** (7 rules across amazon_in/flipkart/myntra) | Used only for deterministic tests/demos/eval; do not import into a real DB |
 | Evaluation corpus / emails / screenshots | **Synthetic** (8 docs; `reports/eval_report.md`) | Gates correctly report `insufficient_sample`; no accuracy claim from synthetic data |
-| Tests / demos | **Real passing tests** — 176 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
+| Tests / demos | **Real passing tests** — 178 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
 | Real customer receipts / holdout | **None yet** | User has no receipts; pilot/holdout kit in `docs/BETA_PLAN.md`; deferred |
 | Real-user pilot / saved money / claim impact | **Unmeasured** | No claims of improvement; Q29 hypothesis untested |
 | SMTP / Telegram / IMAP live sends | **All three live-verified 2026-12-31**: Telegram reminder delivered; SMTP send ledger shows T-3/T-1 `sent`; IMAP fetch authenticated and fetched 5 emails (non-invoice → `needs_review`). Bounce handling / OAuth not exercised | `SmtpSender`, `TelegramSender`, `ingest_imap`; live smoke done; WhatsApp not built |
-| OCR / LLM extraction / hosted mode / sync / browser extension | **Phase 4 in progress** (WhatsApp Cloud API sender, serial/IMEI adapters, Docker PDF sandbox built/tested) | Listed in `docs/TODO.md` / `STATUS.md`; do not present unbuilt items as implemented |
+| OCR / LLM extraction / hosted mode / sync | **Phase 4 in progress** (WhatsApp Cloud API sender, serial/IMEI adapters, Docker PDF sandbox, community portal, browser capture extension built/tested) | Listed in `docs/TODO.md` / `STATUS.md`; do not present unbuilt items as implemented |
 | Docker image / PyPI | **Docker done** (image `cover:v0.1.0`, container `intelligent_shaw` web HTTP 200, CLI tags/validate verified 2026-12-31); **PyPI not done** (optional) | Sdist/wheel built, fresh-venv smoke passed |
 
 ---
