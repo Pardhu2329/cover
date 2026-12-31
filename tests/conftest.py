@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -15,6 +16,14 @@ from cover.store import Store  # noqa: E402
 PACK = ROOT / "fixtures" / "policy_pack" / "core.yaml"
 FIXTURES = ROOT / "fixtures"
 AS_OF = "2026-12-30"
+
+
+@pytest.fixture(autouse=True)
+def _isolate_cover_env(monkeypatch):
+    """Keep host shell COVER_* vars (SMTP/Telegram/IMAP live-smoke creds) out of tests."""
+    for key in list(os.environ):
+        if key.startswith("COVER_"):
+            monkeypatch.delenv(key, raising=False)
 
 
 @pytest.fixture
