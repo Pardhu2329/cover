@@ -88,7 +88,7 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 
 - No real receipts/holdout corpus (`P2-11`); evaluation is synthetic; accuracy/dollar-savings/claim-approval impact unmeasured (`P2-14`, `P3-06`, `P3-08`, `P3-09`).
 - Telugu community beta not started (`P3-14`): kit ready; needs a human operator to share/onboard (`docs/HUMAN_STEPS.md`).
-- Live SMTP/Telegram/IMAP delivery not exercised (fake-tested only; need user credentials); WhatsApp channel not built.
+- Live SMTP/IMAP delivery not exercised (fake-tested only; need app password); **Telegram live send verified 2026-12-31**; WhatsApp channel not built.
 - Scheduled verified watchlist workflow is in the repo but has not been enabled/run on GitHub yet; rendered/JS pages are not auto-watched (manual recapture cadence); no built-in daemon.
 - No verified rule uses the new seller/fulfilment dimension yet (schema/model/tests ready; needs evidence-backed quotes).
 - Phase 4 not built: OCR, LLM fallback extraction, Gmail API OAuth, WhatsApp, hosted multi-user/auth/Postgres/TLS, multi-device sync, serial lookup, browser extension, OS-level sandbox; PyPI publish optional.
@@ -200,7 +200,7 @@ Search for these strings after any change: `33 rules`, `33 cited`, `27 product-p
 | P2 (AI/ops) | **P2-12** | **Real verified policy watcher** — DONE in code: `watchlist.verified.yaml` (22 static cite-backed rules), citation-mode monitor checks, `.github/workflows/policy-watch.yml` daily with durable cached DB/snapshots/artifact. Remaining human: enable/run workflow on GitHub; rendered product pages need manual recapture cadence | AI done + human enable/ops | `docs/HUMAN_STEPS.md` §4 |
 | P2 (time) | **TTL refresh** | Verified snapshots `verified_on` 2026-12-30/31, `ttl_days 30` → earliest stale **2027-01-29** (new rules 2027-01-30). Re-fetch/re-capture, diff hashes; if text material changed add **new version** (not edit); update docs | AI, live web | See 7.6; `cover policy watch` handles static citation presence, JS pages need rendered capture |
 | P2 (data) | **P2-14** | Usable calibration artifact from real holdout → auto-accept routing | Needs P2-11 | Currently synthetic preview unusable by design |
-| P2 (creds) | **P3-12 / P4-03 / P4-04** | Live SMTP/Telegram/IMAP smoke tests | Needs user secrets/env vars | Adapters fake-tested only |
+| P2 (creds) | **P3-12 / P4-03 / P4-04** | Live SMTP/IMAP smoke tests; live Telegram Bot API send **verified 2026-12-31** (T-3 delivered); WhatsApp not built | Needs user App Password (SMTP/IMAP); Telegram done | Adapters fake-tested; Telegram live done, SMTP/IMAP pending |
 | P3 (human) | **P3-06 / P3-08 / P3-09** | Real pilot metrics, retrospective, claim-workflow outcome study | Human pilot | Don't claim until data exists |
 | P3 (ops) | **P3-10** | **Docker build smoke DONE (2026-12-31)** — image `cover:v0.1.0`, container `intelligent_shaw` serves web HTTP 200, tags + validate pass inside; remaining only optional PyPI publish | Done / optional PyPI | Wheel/sdist built + fresh-venv smoke passed |
 | P4 (deferred) | **P4-01..11** | OCR; LLM fallback; Gmail OAuth; WhatsApp; hosted mode (auth/TLS/Postgres); sync; serial lookup; deep T&C; community portal; browser extension; OS sandbox | Only after Go reset/top-up or user says go; pilot gates | See 7.11 and `STATUS.md` |

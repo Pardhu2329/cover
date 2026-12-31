@@ -294,6 +294,18 @@ Suite after session 17: **161 tests pass** across 20 test modules (docs/.gitigno
 
 ---
 
+## 2026-12-31 — Session 18: Live Telegram delivery verified; SMTP/IMAP test guidance
+
+| ID | Item | Evidence |
+|---|---|---|
+| Telegram live smoke (P4-04 partial) | User created a Telegram bot, sent "Hello" to the bot, got chat id via `getUpdates`, and ran the reminder smoke test. A real **T-3 Telegram reminder was delivered** for the demo Sony WH-1000XM5 order (`VERIFIED-DEMO-1`, deadline 2027-01-14, policy `amazon_in:tag_amazon_replacement_7@v1`, citation + idempotency key included). Adapter + CLI now live-verified end-to-end; no token committed. | User transcript; `cover reminder run --telegram-token-env ... --telegram-chat-id ...`; test DB `telegram_test.db` 1 order/1 deadline/2 pending reminders after T-3 |
+| SMTP / IMAP status | SMTP command returned `claims=0 sent=0 failed=0` because it targeted empty `telugu_beta.db` (0 orders) — **no reminder was due**, so SMTP was not actually exercised. IMAP command failed with `AUTHENTICATIONFAILED Invalid credentials` because literal placeholder `you@gmail.com` was used and no valid Gmail App Password was set (normal password fails; 2FA + App Password required). Not code bugs. Updated `docs/HUMAN_STEPS.md` §6 with corrected test DB + App Password steps and guidance. | `telugu_beta.db status` (0 orders), user output; docs update |
+| Session wrap | Docs updated; committed & pushed to https://github.com/Pardhu2329/cover (`main`). | git log |
+
+Suite after session 18: **161 tests pass** across 20 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

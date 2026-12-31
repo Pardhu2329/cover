@@ -221,7 +221,7 @@ If any is false: launch only the operator-assisted beta on a local verified DB, 
 2. **Start the Telugu beta (Mode A)** — run the commands, send the invite, onboard 5–8 testers, collect feedback + consent for receipts.
 3. **Collect consented anonymised invoices** for the holdout corpus (P2-11) — even 20–50 gives honest directional numbers.
 4. **Enable/run `policy-watch.yml`** once on GitHub (Actions tab) or schedule locally.
-5. **Provide credentials when ready** for live SMTP/Telegram/IMAP smoke tests (env vars; never paste into chat/repo) and optionally run PyPI publish. Docker smoke is already verified.
+5. **Provide credentials when ready** for live SMTP/IMAP smoke tests (env vars; never paste into chat/repo); Telegram live delivery is already verified; optionally run PyPI publish. Docker smoke is already verified.
 6. **Decide when to start Phase 4** — default after Go resets (Jan 1, 2027) or top-up; then follow Stage 3 order.
 
 **AI-only next steps** (see `docs/AI_HANDOVER.md` §7/§9): remaining Myntra descriptors, JioMart/Tata Cliq/quick-commerce mapping from archived/captured pages, TTL refresh before 2027-01-29/30. Commit each verified step.

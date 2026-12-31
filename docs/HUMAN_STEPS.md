@@ -107,41 +107,44 @@ docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0
 - [ ] Optional PyPI: `python -m build`, `twine check dist/*`, `twine upload dist/*` (needs PyPI token; never commit token).
 
 ## 6. Live notification / intake channel smoke tests (P3-12 / P4-03 / P4-04) — needs your credentials
-These adapters exist and are fake-tested, but no live send/login has been exercised in this repo. Use test accounts; never commit tokens/passwords.
+**Telegram live send verified 2026-12-31** (real T-3 reminder delivered). SMTP/IMAP live tests still pending. Use test accounts; never commit tokens/passwords.
 
-**Telegram (5 min)**
+**Telegram (verified)**
 1. In Telegram, message **@BotFather** → `/newbot` → follow prompts → copy the bot token.
-2. Message your new bot (e.g. "hi") from your Telegram account.
-3. Open `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates` in a browser (replace `<YOUR_TOKEN>`) → copy `result[0].message.chat.id`.
-4. In cmd (current window only; not saved):
+2. Message your new bot (e.g. "hi") from your Telegram account, then open `https://api.telegram.org/botYOUR_TOKEN/getUpdates` (replace `YOUR_TOKEN` with your token) → copy `result[0].message.chat.id`. If `result` is `[]`, you have not messaged the bot yet or need `/start`.
+3. In cmd (current window only; not saved), use a DB **with pending reminders** (an empty `telugu_beta.db` gives `claims=0`):
    ```bat
    set COVER_TELEGRAM_TOKEN=your-bot-token
    set COVER_TELEGRAM_CHAT_ID=your-chat-id
-   cover --db telugu_beta.db reminder schedule
-   cover --db telugu_beta.db reminder list --state pending
-   cover --db telugu_beta.db reminder run --telegram-token-env COVER_TELEGRAM_TOKEN --telegram-chat-id %COVER_TELEGRAM_CHAT_ID%
+   set TESTDB=C:\Users\PARDHU\AppData\Local\Temp\opencode\telegram_test.db
+   cover --db %TESTDB% init --pack fixtures\policy_pack\verified_public.yaml
+   cover --db %TESTDB% purchase add --json examples\verified_purchase.json --as-of 2027-01-10
+   cover --db %TESTDB% reminder schedule --now 2027-01-10T10:00:00
+   cover --db %TESTDB% reminder list --state pending
+   cover --db %TESTDB% reminder run --now 2027-01-11T10:00:00 --telegram-token-env COVER_TELEGRAM_TOKEN --telegram-chat-id %COVER_TELEGRAM_CHAT_ID%
    ```
-   Verify the message arrives in Telegram; check `cover --db telugu_beta.db reminder list --state sent`; never commit the token.
+   Verified: one T-3 message delivered to Telegram; check `cover --db %TESTDB% reminder list --state sent`; never commit the token.
 
-**Email SMTP (5–10 min)**
-- Use an app-specific password (Gmail: enable 2FA → Google Account → Security → App passwords; Outlook/other providers: app password).
+**Email SMTP (pending live test)**
+- Use a Gmail **App Password** (requires 2-Step Verification: Google Account → Security → App passwords), not your normal password. Use a DB with pending reminders (`%TESTDB%` above has T-1/DUE pending after the Telegram test; run with `--now 2027-01-13T10:00:00` to send T-1). If there are no pending reminders, output is `claims=0 sent=0 failed=0` — that does **not** mean SMTP worked.
 ```bat
 set COVER_SMTP_HOST=smtp.gmail.com
-set COVER_SMTP_USER=you@gmail.com
-set COVER_SMTP_PASSWORD=your-app-password
-set COVER_SMTP_FROM=you@gmail.com
-set COVER_SMTP_TO=you@gmail.com
-cover --db telugu_beta.db reminder run --smtp-host %COVER_SMTP_HOST% --smtp-port 587 --smtp-user %COVER_SMTP_USER% --smtp-password %COVER_SMTP_PASSWORD% --smtp-from %COVER_SMTP_FROM% --smtp-to %COVER_SMTP_TO%
+set COVER_SMTP_USER=your-gmail@gmail.com
+set COVER_SMTP_PASSWORD=your-16-char-app-password
+set COVER_SMTP_FROM=your-gmail@gmail.com
+set COVER_SMTP_TO=your-gmail@gmail.com
+cover --db %TESTDB% reminder run --now 2027-01-13T10:00:00 --smtp-host %COVER_SMTP_HOST% --smtp-port 587 --smtp-user %COVER_SMTP_USER% --smtp-password %COVER_SMTP_PASSWORD% --smtp-from %COVER_SMTP_FROM% --smtp-to %COVER_SMTP_TO%
 ```
-Verify delivery + Message-ID/idempotency; check `reminder list --state sent`.
+Verify `claims=1 sent=1 failed=0`, email arrives, and `reminder list --state sent` shows sent.
 
-**IMAP (5–10 min)**
-- Same app password; read-only fetch.
+**IMAP (pending live test)**
+- Same Gmail **App Password** (2FA on; Gmail Settings → Forwarding and POP/IMAP → Enable IMAP). Replace `your-gmail@gmail.com` with your real address — **do not use literal `you@gmail.com`**. `AUTHENTICATIONFAILED Invalid credentials` means wrong/missing App Password (normal Gmail password will fail) or wrong username. `COVER_IMAP_PASSWORD` must be set in the same cmd window. Use a separate test DB so smoke-test emails don't pollute beta data.
 ```bat
-set COVER_IMAP_PASSWORD=your-app-password
-cover --db telugu_beta.db ingest-imap --host imap.gmail.com --user you@gmail.com --search "SINCE 01-Dec-2026" --limit 5 --as-of 2026-12-31
+set COVER_IMAP_PASSWORD=your-16-char-app-password
+cover --db C:\Users\PARDHU\AppData\Local\Temp\opencode\imap_test.db init --pack fixtures\policy_pack\verified_public.yaml
+cover --db C:\Users\PARDHU\AppData\Local\Temp\opencode\imap_test.db ingest-imap --host imap.gmail.com --user your-gmail@gmail.com --search "SINCE 01-Dec-2026" --limit 5 --as-of 2026-12-31
 ```
-Check review queue/deadlines; ensure no duplicate docs. If you want the AI to run these, set these env vars in a shell and tell it to run the smoke tests (don't paste secrets in chat; unset after).
+Check review queue/deadlines; ensure no duplicate docs. Never paste tokens/passwords in chat; unset after: `set COVER_IMAP_PASSWORD=` / `set COVER_SMTP_PASSWORD=` / `set COVER_TELEGRAM_TOKEN=`.
 
 ## 7. Decisions needed before hosted self-serve launch (Phase 4 / M2)
 Public self-serve hosting (auth, Postgres, TLS, multi-user data isolation, DPDP consent/export/delete) is **not built**; per `docs/DEPLOYMENT.md` it is Stage 3 and was deferred until the OpenCode Go monthly allowance resets (**Jan 1, 2027**) or a top-up. When you're ready, tell the AI which option you choose:
