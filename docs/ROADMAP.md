@@ -89,7 +89,7 @@ Order of work:
 
 ## Phase 4 — Proposed only (NOT scheduled; do not start before MVP exit gates pass)
 
-- **P4-01** OCR for paper bills (sandboxed, PaddleOCR)
+- **P4-01** OCR for paper bills *(sandboxed OCR adapter + image ingest implemented 2026-12-31; optional PaddleOCR/Tesseract engine install needed for live OCR; always reviewed)*
 - **P4-02** LLM fallback extraction *(optional `--llm-fallback` implemented 2026-12-31 with strict JSON validation, cross-checks, review/audit; live provider credentials needed; default deterministic)*
 - **P4-08** Deep plan T&C understanding *(heuristic + optional validated LLM fallback implemented 2026-12-31; always draft; live provider credentials needed)* (strict schema, prompt-injection defenses, cross-checks)
 - **P4-03** Gmail API OAuth / live IMAP smoke test / forwarding-address integration *(offline `.mbox` archive import and read-only IMAP fetch are implemented; **live Gmail IMAP fetch verified 2026-12-31**; no OAuth flow yet)*

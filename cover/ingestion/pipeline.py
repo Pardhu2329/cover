@@ -27,6 +27,7 @@ from ..orders import _update_order, add_line_item, get_or_create_order
 from ..store import Store
 from ..util import fmt_date, loads, new_id, sha256_bytes, truncate, utcnow
 from .parsers import extract_invoice
+from .ocr import OCRUnavailableError, detect_image_ext, extract_image_bytes
 from ..llm_fallback import apply_invoice_llm_fallback
 from .sandbox import UnsafeDocumentError, extract_pdf_bytes
 
@@ -681,19 +682,116 @@ def ingest_pdf_bytes(
     return summary
 
 
+def ingest_image_bytes(
+    store: Store,
+    data: bytes,
+    *,
+    filename: str = "receipt.png",
+    stored_path: str | None = None,
+    actor: str = "ingest",
+    as_of: Any = None,
+    ocr_engine: Any = None,
+    use_llm: bool = False,
+) -> dict[str, Any]:
+    """OCR a receipt/screenshot image (sandboxed worker), then parse like an invoice.
+
+    OCR output is untrusted extraction input: the pipeline always adds a human
+    review item ``ocr_extraction_used`` (plus normal extraction/deadline reviews),
+    and optional LLM fallback can fill remaining missing fields with review.
+    """
+    ext = detect_image_ext(data)
+    sha = sha256_bytes(data)
+    existing = store.one("SELECT id, order_id FROM documents WHERE sha256=?", (sha,))
+    if existing and existing.get("order_id"):
+        return {
+            "status": "no_changes",
+            "order_id": existing["order_id"],
+            "merchant": None,
+            "email_kind": "invoice",
+            "order_created": False,
+            "line_items_created": [],
+            "delivery_events_added": [],
+            "documents_added": [],
+            "deadlines_created": [],
+            "issues": [],
+            "review_item_ids": [],
+            "extraction": None,
+            "filename": filename,
+            "duplicate_document": True,
+        }
+    ocr = extract_image_bytes(data, filename=filename, engine=ocr_engine)
+    text = ocr.get("text") or ""
+    extraction = extract_invoice(text, from_addr="", subject="", attachment_names=[filename])
+    if use_llm:
+        extraction = apply_invoice_llm_fallback(text, extraction)
+    if extraction["email_kind"] not in ("invoice", "order_confirmation"):
+        extraction["email_kind"] = "invoice"
+    email_kind = extraction["email_kind"]
+    if stored_path is None:
+        stored_path = store.archive_document(data, sha, ext)
+    doc = {
+        "sha256": sha,
+        "filename": filename,
+        "kind": "receipt_image",
+        "source": "image_ocr",
+        "size_bytes": len(data),
+        "stored_path": stored_path,
+    }
+    summary = _persist_extraction(
+        store,
+        extraction,
+        email_kind=email_kind,
+        delivery_source="invoice",
+        pending_documents=[doc],
+        email_document=None,
+        actor=actor,
+        as_of=as_of,
+    )
+    summary["filename"] = filename
+    review_payload = {
+        "filename": filename,
+        "engine": ocr.get("engine"),
+        "confidence": ocr.get("confidence"),
+        "text_length": len(text),
+        "ocr_sandbox": ocr.get("sandbox"),
+    }
+    if not text.strip():
+        rid = store.add_review("extraction", "ocr_no_text", "order", summary.get("order_id"), payload=review_payload)
+        summary["review_item_ids"].append(rid)
+        summary["issues"] = list(summary.get("issues") or []) + ["ocr_no_text"]
+        if summary.get("status") == "ok":
+            summary["status"] = "needs_review"
+    rid = store.add_review("extraction", "ocr_extraction_used", "order", summary.get("order_id"), payload=review_payload)
+    summary["review_item_ids"].append(rid)
+    summary["issues"] = list(summary.get("issues") or []) + ["ocr_extraction_used"]
+    if summary.get("status") == "ok":
+        summary["status"] = "needs_review"
+    store.audit(actor, "ingestion.ocr.used", "order", summary.get("order_id"), review_payload)
+    _record_llm_fallback(store, extraction, summary, actor)
+    return summary
+
+
+def ingest_image_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None, ocr_engine: Any = None, use_llm: bool = False) -> dict[str, Any]:
+    with open(path, "rb") as fh:
+        data = fh.read(10 * 1024 * 1024 + 1)
+    return ingest_image_bytes(store, data, filename=os.path.basename(path), stored_path=os.path.abspath(path), actor=actor, as_of=as_of, ocr_engine=ocr_engine, use_llm=use_llm)
+
+
 def ingest_pdf_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None, llm_fallback: bool = False) -> dict[str, Any]:
     with open(path, "rb") as fh:
         data = fh.read(6 * 1024 * 1024)
     return ingest_pdf_bytes(store, data, filename=os.path.basename(path), stored_path=os.path.abspath(path), actor=actor, as_of=as_of, llm_fallback=llm_fallback)
 
 
-def ingest_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None, llm_fallback: bool = False) -> dict[str, Any]:
+def ingest_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None, llm_fallback: bool = False, ocr_engine: Any = None) -> dict[str, Any]:
     low = path.lower()
     if low.endswith(".eml"):
         return ingest_email_file(store, path, actor=actor, as_of=as_of, llm_fallback=llm_fallback)
     if low.endswith(".pdf"):
         return ingest_pdf_file(store, path, actor=actor, as_of=as_of, llm_fallback=llm_fallback)
-    raise ValueError(f"unsupported file type (expected .eml or .pdf): {path}")
+    if low.endswith((".png", ".jpg", ".jpeg", ".webp")):
+        return ingest_image_file(store, path, actor=actor, as_of=as_of, ocr_engine=ocr_engine, use_llm=llm_fallback)
+    raise ValueError(f"unsupported file type (expected .eml, .pdf or image .png/.jpg/.jpeg/.webp): {path}")
 
 
 def ingest_mbox(
@@ -740,7 +838,7 @@ def ingest_directory(store: Store, directory: str, *, actor: str = "ingest", as_
         path = os.path.join(directory, name)
         if not os.path.isfile(path):
             continue
-        if name.lower().endswith((".eml", ".pdf")):
+        if name.lower().endswith((".eml", ".pdf", ".png", ".jpg", ".jpeg", ".webp")):
             try:
                 results.append(ingest_file(store, path, actor=actor, as_of=as_of, llm_fallback=llm_fallback))
             except (UnsafeDocumentError, ValueError) as exc:

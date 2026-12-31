@@ -19,6 +19,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+ocr = ["Pillow>=10", "pytesseract>=0.3.10"]
+ocr-paddle = ["Pillow>=10", "paddleocr>=2.7"]
 
 [project.scripts]
 cover = "cover.cli:main"

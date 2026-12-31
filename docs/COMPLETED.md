@@ -407,6 +407,18 @@ Suite after session 26: **183 tests pass** across 25 test modules.
 
 ---
 
+## 2026-12-31 — Session 27: Phase 4 — P4-01 sandboxed receipt-image OCR
+
+| ID | Item | Evidence |
+|---|---|---|
+| Receipt-image OCR (P4-01) | New `cover/ingestion/ocr.py` + `_ocr_worker.py`: validates PNG/JPEG/WEBP magic + max 10 MB; OCR runs in isolated subprocess (timeout 45s, stripped env, PYTHONPATH only) with injectable engine test seam; optional engines `paddleocr` or Tesseract/`pytesseract` + Pillow via pyproject extras `.[ocr]` / `.[ocr-paddle]`; clear `OCRUnavailableError` if unavailable. Pipeline `ingest_image_bytes/file` (also `cover ingest receipt.png`), archives image as `receipt_image`/`image_ocr`, parses OCR text with deterministic parser (+ optional LLM fallback), always adds `ocr_extraction_used` review (+ `ocr_no_text` if empty) + audit `ingestion.ocr.used`. **No OCR engine installed/live-verified in repo; engine optional.** | `cover/ingestion/{ocr.py,_ocr_worker.py}`, `cover/ingestion/pipeline.py`, `cover/cli.py`, `pyproject.toml`, `tests/test_ocr.py` (4 tests) |
+| Docs + sync | README, STATUS, TODO, EXPLAINER, DEPLOYMENT, AI_HANDOVER, ROADMAP updated; test count **187** across **26 test modules**. | docs |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 187 tests pass, validate OK 34 versions 0 warnings, demos pass. | git log |
+
+Suite after session 27: **187 tests pass** across 26 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

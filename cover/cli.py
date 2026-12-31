@@ -254,7 +254,7 @@ def purchase_attach_serial(ctx: click.Context, line_item_id: str, serial: str) -
 @click.option("--json", "as_json", is_flag=True, help="Print machine-readable JSON")
 @click.pass_context
 def ingest(ctx: click.Context, paths: tuple[str, ...], as_of: str | None, llm_fallback: bool, as_json: bool) -> None:
-    """Ingest .eml/.pdf files or directories of them."""
+    """Ingest .eml/.pdf files, receipt images (.png/.jpg/.jpeg/.webp via OCR), or directories of them."""
     store = _get_store(ctx)
     results = []
     for p in paths:
