@@ -47,7 +47,7 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 
 ## 3. Current state (what is done)
 
-**Repo state at this handover:** branch `main`, all work through Session 15 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
+**Repo state at this handover:** branch `main`, all work through Session 16 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
 **Verification:** **161 tests pass** across 20 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 33 versions across 33 policies, 0 warnings**; evidence manifest has **21 snapshots**.
 
 ### 3.1 Verified public policy pack (real evidence, verified_on 2026-12-30/31, TTL 30 days)
