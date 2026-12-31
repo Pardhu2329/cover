@@ -346,6 +346,18 @@ Suite after session 21: **164 tests pass** across 20 test modules.
 
 ---
 
+## 2026-12-31 — Session 22: Phase 4 — P4-07 serial/IMEI validation + lookup adapters
+
+| ID | Item | Evidence |
+|---|---|---|
+| Serial/IMEI adapters (P4-07) | New `cover/serial_lookup.py`: offline IMEI 15-digit Luhn check + generic serial format validation (numeric non-IMEI rejected; generic serials only `format_valid`, never ownership); `ChecksumLookupAdapter` explicitly reports no manufacturer/ownership lookup; optional `HttpLookupAdapter` (env `COVER_SERIAL_LOOKUP_URL`, optional token env `COVER_SERIAL_LOOKUP_TOKEN_ENV`/`COVER_SERIAL_LOOKUP_TOKEN`) expects `{found, serial, model, brand}`, returns `verified`/`mismatch`/`not_found`/`unavailable` with error sanitization and no invented data. `verify_line_item_serial` attaches serial with provenance, audits `line_item.serial.lookup`, opens review `serial_verification_failed` on invalid/mismatch/unavailable. CLI `cover product verify-serial --line-item ID --serial ... [--provider checksum|http] [--model ...] [--json]`. **Live manufacturer/ownership lookup needs user's provider endpoint/credentials.** | `cover/serial_lookup.py`, `cover/cli.py`, `tests/test_serial_lookup.py` (4 tests) |
+| Docs + sync | README, STATUS, TODO, EXPLAINER, DEPLOYMENT, AI_HANDOVER, ROADMAP, BETA_PLAN updated; test count **168**; bundled data synced. | docs |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 168 tests pass, validate OK 34 versions 0 warnings, demos pass. | git log |
+
+Suite after session 22: **168 tests pass** across 21 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

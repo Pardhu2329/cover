@@ -95,7 +95,7 @@ Order of work:
 - **P4-04** WhatsApp notification channel + live Telegram Bot API smoke test *(Telegram live-verified 2026-12-31; WhatsApp Cloud API notification adapter `WhatsAppSender` built + fake-tested 2026-12-31; live WhatsApp needs Meta credentials; receipt-intake bot not built)*
 - **P4-05** Hosted multi-user mode (Postgres, auth); SQLite stays local-first
 - **P4-06** Multi-device sync (`Q9`): append-only events, deterministic recompute, single-sender lease
-- **P4-07** Manufacturer serial/IMEI lookup adapters (best-effort)
+- **P4-07** Manufacturer serial/IMEI lookup adapters (best-effort) *(offline Luhn/format validation + generic HTTP lookup adapter implemented 2026-12-31; live provider credentials needed)*
 - **P4-08** Deep plan T&C understanding / LLM extraction *(heuristic draft parser with mandatory human confirmation implemented; unclear documents are refused, not guessed)*
 - **P4-09** Community policy-pack portal / operational review process *(validator CLI + `docs/POLICY_PACKS.md` contribution guide implemented)*
 - **P4-10** Checkout-snapshot browser extension + additional merchants/categories

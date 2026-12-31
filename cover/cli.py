@@ -1181,6 +1181,38 @@ def product_set_fulfilment(ctx: click.Context, line_item_id: str, fulfilment: st
     store.close()
 
 
+@product.command("verify-serial")
+@click.option("--line-item", "line_item_id", required=True)
+@click.option("--serial", required=True)
+@click.option("--provider", type=click.Choice(["checksum", "http"]), default="checksum", show_default=True)
+@click.option("--model", default=None, help="Optional product model for provider cross-check")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def product_verify_serial(ctx: click.Context, line_item_id: str, serial: str, provider: str, model: str | None, as_json: bool) -> None:
+    """Attach a serial/IMEI and run best-effort lookup (checksum offline or configured HTTP)."""
+    from .serial_lookup import verify_line_item_serial
+
+    store = _get_store(ctx)
+    try:
+        res = verify_line_item_serial(store, line_item_id, serial, provider=provider, model=model, actor="cli")
+    except ValueError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    li, lk = res["line_item"], res["lookup"]
+    if as_json:
+        click.echo(json.dumps({"line_item_id": li["id"], "serial": li.get("serial"), "lookup": lk}, ensure_ascii=False, indent=2))
+    else:
+        click.echo(f"serial {li.get('serial')} attached to {li['id']}")
+        click.echo(f"lookup: provider={lk['provider']} status={lk['status']} model={lk.get('model') or '-'}")
+        if lk.get("reason"):
+            click.echo(f"  reason: {lk['reason']}")
+        if lk.get("note"):
+            click.echo(f"  note: {lk['note']}")
+        if lk.get("review_item_id"):
+            click.echo(f"  review: {lk['review_item_id']}")
+    store.close()
+
+
 @product.command("corrections")
 @click.pass_context
 def product_corrections(ctx: click.Context) -> None:

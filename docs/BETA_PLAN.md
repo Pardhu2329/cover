@@ -1,7 +1,7 @@
 # Beta launch plan, pilot/holdout kit, and deferred Phase 4 queue
 
 **Whole-project completion & deployment:** see [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) (gates A–E, ordered stages, operator-assisted beta / self-host / hosted production deployment, CI/CD & rollback).
-**Status agreed 2026-12-30, updated 2026-12-31:** the reference implementation (`v0.1.0`, 164 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
+**Status agreed 2026-12-30, updated 2026-12-31:** the reference implementation (`v0.1.0`, 168 tests) is code-complete for a beta. No real receipts/holdout corpus are available yet, and the user will suggest the app to real users after a beta/full launch. Phase 4 work is deferred until the Go monthly allowance resets (**Jan 1, 2027**) or a top-up adds credits (current credits: $0.00, auto-recharge off).
 
 ## What "beta" still needs (in order)
 
@@ -32,7 +32,7 @@ Pick in this order unless a job target says otherwise:
 3. **OCR for paper bills** in the sandboxed worker (P4-01).
 4. **Live channel smoke tests** — SMTP, Telegram (already adapter-tested), IMAP with a real app password (P3-12, P4-03, P4-04).
 5. **Hosted mode skeleton** — auth + Postgres adapter behind the repository layer (P4-05) if beta users need multi-device/web access.
-6. **Multi-device sync, WhatsApp receipt-intake bot, serial lookup adapters, checkout-snapshot extension, OS-level sandbox** (P4-06, P4-04 intake, P4-07, P4-10, P4-11). *(WhatsApp notification sender adapter implemented 2026-12-31.)*
+6. **Multi-device sync, WhatsApp receipt-intake bot, checkout-snapshot extension, OS-level sandbox** (P4-06, P4-04 intake, P4-10, P4-11). *(WhatsApp notification sender adapter and serial/IMEI lookup adapters implemented 2026-12-31.)*
 
 ## Billing guardrails for the next session
 
