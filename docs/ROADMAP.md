@@ -92,7 +92,7 @@ Order of work:
 - **P4-01** OCR for paper bills *(sandboxed OCR adapter + image ingest implemented 2026-12-31; optional PaddleOCR/Tesseract engine install needed for live OCR; always reviewed)*
 - **P4-02** LLM fallback extraction *(optional `--llm-fallback` implemented 2026-12-31 with strict JSON validation, cross-checks, review/audit; live provider credentials needed; default deterministic)*
 - **P4-08** Deep plan T&C understanding *(heuristic + optional validated LLM fallback implemented 2026-12-31; always draft; live provider credentials needed)* (strict schema, prompt-injection defenses, cross-checks)
-- **P4-03** Gmail API OAuth / live IMAP smoke test / forwarding-address integration *(offline `.mbox` archive import and read-only IMAP fetch are implemented; **live Gmail IMAP fetch verified 2026-12-31**; no OAuth flow yet)*
+- **P4-03** Gmail API OAuth / forwarding-address ingestion *(installed-app OAuth loopback + read-only Gmail API client + `cover gmail-auth`/`cover ingest-gmail` implemented 2026-12-31; live OAuth needs Google Cloud client ID/secret; forwarding-address ingestion not built)*
 - **P4-04** WhatsApp notification channel + live Telegram Bot API smoke test *(Telegram live-verified 2026-12-31; WhatsApp Cloud API notification adapter `WhatsAppSender` built + fake-tested 2026-12-31; live WhatsApp needs Meta credentials; receipt-intake bot not built)*
 - **P4-05** Hosted multi-user mode (Postgres, auth); SQLite stays local-first
 - **P4-06** Multi-device sync (`Q9`): append-only events, deterministic recompute, single-sender lease

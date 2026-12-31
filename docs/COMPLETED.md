@@ -419,6 +419,18 @@ Suite after session 27: **187 tests pass** across 26 test modules.
 
 ---
 
+## 2026-12-31 — Session 28: Phase 4 — P4-03 Gmail API OAuth + read-only ingest
+
+| ID | Item | Evidence |
+|---|---|---|
+| Gmail API OAuth/ingest (P4-03) | New `cover/ingestion/gmail_api.py`: installed-app OAuth loopback server (`build_auth_url` with read-only scope `gmail.readonly`, `access_type=offline`, `prompt=consent`, CSRF state; `exchange_code_for_tokens`; `run_oauth_loopback` saves refresh/access token to gitignored `gmail_token.json`/`COVER_GMAIL_TOKEN_FILE`); `GmailAPIClient` refreshes access token via Google token endpoint, lists messages with query/limit, fetches `format=raw` base64url RFC822, sanitized errors (no tokens/secrets); `ingest_gmail` feeds raw messages through same `.eml` pipeline with per-message error isolation. CLI `cover gmail-auth [--port 8767 --token-file ... --no-browser]` and `cover ingest-gmail --query ... --limit N [--llm-fallback] [--json]`; `.gitignore` adds `gmail_token.json`. 3 fake-HTTP/ingest tests. **Live Google OAuth consent not exercised — needs user's Google Cloud OAuth client ID/secret; forwarding-address ingestion not built.** | `cover/ingestion/gmail_api.py`, `cover/cli.py`, `.gitignore`, `tests/test_gmail_api.py` (3 tests) |
+| Docs + sync | README, STATUS, TODO, EXPLAINER, DEPLOYMENT, AI_HANDOVER, HUMAN_STEPS, ROADMAP updated; test count **190** across **27 test modules**. | docs |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 190 tests pass, validate OK 34 versions 0 warnings, demos pass. | git log |
+
+Suite after session 28: **190 tests pass** across 27 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

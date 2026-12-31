@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 187 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 190 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -149,7 +149,18 @@ set COVER_IMAP_PASSWORD=your-16-char-app-password
 cover --db C:\Users\PARDHU\AppData\Local\Temp\opencode\imap_test.db init --pack fixtures\policy_pack\verified_public.yaml
 cover --db C:\Users\PARDHU\AppData\Local\Temp\opencode\imap_test.db ingest-imap --host imap.gmail.com --user your-gmail@gmail.com --search "SINCE 01-Dec-2026" --limit 5 --as-of 2026-12-31
 ```
-Check review queue/deadlines; ensure no duplicate docs. Never paste tokens/passwords in chat; unset after: `set COVER_IMAP_PASSWORD=` / `set COVER_SMTP_PASSWORD=` / `set COVER_TELEGRAM_TOKEN=`.
+**Gmail API OAuth (optional; code complete, live consent needs your Google Cloud client):**
+1. Google Cloud Console → new project → enable **Gmail API** → OAuth consent screen (Testing, add your email as test user) → **Credentials → Create OAuth client ID → Desktop app**.
+2. Set env in cmd (never commit secrets):
+   ```bat
+   set COVER_GMAIL_CLIENT_ID=your-client-id.apps.googleusercontent.com
+   set COVER_GMAIL_CLIENT_SECRET=your-client-secret
+   cover gmail-auth
+   cover --db telugu_beta.db ingest-gmail --query "from:amazon.in" --limit 5 --as-of 2026-12-31
+   ```
+   Browser opens Google consent (read-only `gmail.readonly`); token saves to gitignored `gmail_token.json` (override `--token-file`/`COVER_GMAIL_TOKEN_FILE`). Never commit the token. Forwarding-address ingestion is not built.
+
+Check review queue/deadlines; ensure no duplicate docs. Never paste tokens/passwords in chat; unset after: `set COVER_IMAP_PASSWORD=` / `set COVER_SMTP_PASSWORD=` / `set COVER_TELEGRAM_TOKEN=` / `set COVER_GMAIL_CLIENT_SECRET=`.
 
 ## 7. Decisions needed before hosted self-serve launch (Phase 4 / M2)
 **Decision 2026-12-31: you chose Option A** — continue operator-assisted local beta until pilot results are in; no hosted build now. Phase 4 work remains deferred until you say go / Go allowance resets (**Jan 1, 2027**).
@@ -182,4 +193,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **187 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **190 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

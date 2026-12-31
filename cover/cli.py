@@ -23,6 +23,7 @@ from .corrections import correct_policy_version, override_deadline
 from .deadlines import add_delivery_event, compute_deadlines_for_order
 from .entitlements import add_entitlement, evaluate_entitlements, list_entitlements
 from .evaluation.harness import run_evaluation
+from .ingestion.gmail_api import GmailAPIClient, GmailAPIError, ingest_gmail, run_oauth_loopback
 from .ingestion.imap import ImapError, ingest_imap
 from .ingestion.pipeline import ingest_directory, ingest_file, ingest_mbox
 from .ingestion.sandbox import UnsafeDocumentError
@@ -351,6 +352,70 @@ def ingest_imap_cmd(ctx: click.Context, host: str, port: int, username: str, pas
             f"deadlines={res['deadlines_created']} review_items={res['review_items']}"
         )
         for r in res["results"]:
+            if r["status"] in ("needs_review", "rejected"):
+                click.echo(f"  FLAG {r.get('filename')}: {r.get('status')} issues={r.get('issues')}")
+    store.close()
+
+
+# ---------------------------------------------------------------------------
+# Gmail API OAuth / ingest (P4-03)
+# ---------------------------------------------------------------------------
+@cli.command("gmail-auth")
+@click.option("--client-id", envvar="COVER_GMAIL_CLIENT_ID", required=True)
+@click.option("--client-secret", envvar="COVER_GMAIL_CLIENT_SECRET", required=True)
+@click.option("--port", type=int, default=8767, show_default=True)
+@click.option("--token-file", default=None, help="Local token JSON path (default gmail_token.json, gitignored)")
+@click.option("--no-browser", is_flag=True, help="Do not auto-open browser; copy the printed URL manually")
+@click.option("--timeout", type=int, default=180, show_default=True)
+def gmail_auth(client_id: str, client_secret: str, port: int, token_file: str | None, no_browser: bool, timeout: int) -> None:
+    """Run local Gmail OAuth loopback flow and save refresh token (read-only scope)."""
+    try:
+        res = run_oauth_loopback(client_id, client_secret, port=port, token_file=token_file, open_browser=not no_browser, timeout_seconds=timeout)
+    except GmailAPIError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(f"Gmail OAuth complete; token saved to {res['token_file']}")
+    click.echo("Read-only scope: gmail.readonly. Never commit the token file.")
+
+
+@cli.command("ingest-gmail")
+@click.option("--query", default="", help="Gmail search query (e.g. 'from:amazon.in has:attachment')")
+@click.option("--limit", type=int, default=10, show_default=True)
+@click.option("--as-of", default=None)
+@click.option("--token-file", default=None, help="Local token JSON path (default gmail_token.json)")
+@click.option("--llm-fallback", is_flag=True, help="Optional validated LLM fallback when deterministic parsing misses fields")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def ingest_gmail_cmd(ctx: click.Context, query: str, limit: int, as_of: str | None, token_file: str | None, llm_fallback: bool, as_json: bool) -> None:
+    """Fetch matching Gmail messages via Gmail API (read-only) and ingest like .eml."""
+    store = _get_store(ctx)
+    try:
+        client = GmailAPIClient(token_file=token_file)
+        results = ingest_gmail(store, client, query=query, limit=limit, actor="cli-gmail", as_of=as_of, llm_fallback=llm_fallback)
+    except GmailAPIError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    summary = {
+        "fetched": len(results),
+        "statuses": counts,
+        "line_items_created": sum(len(r.get("line_items_created") or []) for r in results),
+        "entitlements_created": sum(len(r.get("entitlements_created") or []) for r in results),
+        "documents_added": sum(len(r.get("documents_added") or []) for r in results),
+        "deadlines_created": sum(len(r.get("deadlines_created") or []) for r in results),
+        "review_items": sum(len(r.get("review_item_ids") or []) for r in results),
+        "results": results,
+    }
+    if as_json:
+        _out_json(summary)
+    else:
+        click.echo(f"gmail query={query!r}: fetched={summary['fetched']} statuses={summary['statuses']}")
+        click.echo(
+            f"created: line_items={summary['line_items_created']} entitlements={summary['entitlements_created']} documents={summary['documents_added']} "
+            f"deadlines={summary['deadlines_created']} review_items={summary['review_items']}"
+        )
+        for r in results:
             if r["status"] in ("needs_review", "rejected"):
                 click.echo(f"  FLAG {r.get('filename')}: {r.get('status')} issues={r.get('issues')}")
     store.close()

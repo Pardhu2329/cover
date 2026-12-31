@@ -21,6 +21,7 @@ cover_deadlines.ics
 user_name.ics
 *.ics
 policy_submissions/
+gmail_token.json
 documents/
 .cover_snapshots/
 document_archive/
