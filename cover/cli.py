@@ -250,18 +250,19 @@ def purchase_attach_serial(ctx: click.Context, line_item_id: str, serial: str) -
 @cli.command()
 @click.argument("paths", nargs=-1, required=True, type=click.Path(exists=True))
 @click.option("--as-of", default=None)
+@click.option("--llm-fallback", is_flag=True, help="If deterministic parsing fails, try configured LLM fallback (validated, always reviewed)")
 @click.option("--json", "as_json", is_flag=True, help="Print machine-readable JSON")
 @click.pass_context
-def ingest(ctx: click.Context, paths: tuple[str, ...], as_of: str | None, as_json: bool) -> None:
+def ingest(ctx: click.Context, paths: tuple[str, ...], as_of: str | None, llm_fallback: bool, as_json: bool) -> None:
     """Ingest .eml/.pdf files or directories of them."""
     store = _get_store(ctx)
     results = []
     for p in paths:
         try:
             if os.path.isdir(p):
-                results.extend(ingest_directory(store, p, actor="cli", as_of=as_of))
+                results.extend(ingest_directory(store, p, actor="cli", as_of=as_of, llm_fallback=llm_fallback))
             else:
-                results.append(ingest_file(store, p, actor="cli", as_of=as_of))
+                results.append(ingest_file(store, p, actor="cli", as_of=as_of, llm_fallback=llm_fallback))
         except (UnsafeDocumentError, ValueError) as exc:
             results.append({"filename": os.path.basename(p), "status": "rejected", "error": str(exc), "issues": [str(exc)]})
     if as_json:
@@ -281,13 +282,14 @@ def ingest(ctx: click.Context, paths: tuple[str, ...], as_of: str | None, as_jso
 @click.argument("mbox_path", type=click.Path(exists=True, dir_okay=False))
 @click.option("--as-of", default=None)
 @click.option("--limit", type=int, default=None, help="Process at most N messages (for very large archives)")
+@click.option("--llm-fallback", is_flag=True, help="If deterministic parsing fails, try configured LLM fallback")
 @click.option("--json", "as_json", is_flag=True)
 @click.pass_context
-def ingest_mailbox(ctx: click.Context, mbox_path: str, as_of: str | None, limit: int | None, as_json: bool) -> None:
+def ingest_mailbox(ctx: click.Context, mbox_path: str, as_of: str | None, limit: int | None, llm_fallback: bool, as_json: bool) -> None:
     """Ingest an mbox mailbox archive (e.g. Gmail Takeout export) offline."""
     store = _get_store(ctx)
     try:
-        results = ingest_mbox(store, mbox_path, actor="cli", as_of=as_of, limit=limit)
+        results = ingest_mbox(store, mbox_path, actor="cli", as_of=as_of, limit=limit, llm_fallback=llm_fallback)
     except ValueError as exc:
         store.close()
         raise click.ClickException(str(exc)) from exc
@@ -793,12 +795,13 @@ def entitlement_add(ctx, line_item_id, kind, provider, term_months, start_anchor
 @entitlement.command("add-from-doc")
 @click.option("--line-item", "line_item_id", required=True)
 @click.option("--file", "doc_path", required=True, type=click.Path(exists=True, dir_okay=False), help="Warranty/protection-plan PDF or text file")
+@click.option("--llm-fallback", is_flag=True, help="If heuristic parser misses kind/term, try configured LLM fallback (strict JSON, always draft)")
 @click.pass_context
-def entitlement_add_from_doc(ctx: click.Context, line_item_id: str, doc_path: str) -> None:
+def entitlement_add_from_doc(ctx: click.Context, line_item_id: str, doc_path: str, llm_fallback: bool) -> None:
     """Parse a plan PDF/text into a DRAFT entitlement flagged for human confirmation."""
     store = _get_store(ctx)
     try:
-        res = add_entitlement_from_document(store, line_item_id, source_path=doc_path, actor="cli")
+        res = add_entitlement_from_document(store, line_item_id, source_path=doc_path, actor="cli", use_llm=llm_fallback)
     except (ValueError, UnsafeDocumentError) as exc:
         store.close()
         raise click.ClickException(str(exc)) from exc
@@ -808,6 +811,8 @@ def entitlement_add_from_doc(ctx: click.Context, line_item_id: str, doc_path: st
     click.echo(f"  clause: {p.get('clause')}")
     if p.get("issues"):
         click.echo(f"  notes: {p.get('issues')}")
+    if p.get("llm_fallback_error"):
+        click.echo(f"  llm fallback: {p.get('llm_fallback_error')}")
     click.echo(f"  review item: {res['review_item_id']}")
     click.echo(f"  confirm or correct with: cover entitlement confirm {e['id']} [--kind ... --term-months ... --scope ... --exclusions ... --provider ... --clause ...]")
     store.close()

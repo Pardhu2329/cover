@@ -178,17 +178,20 @@ def parse_plan_text(text: str) -> dict[str, Any]:
     }
 
 
-def parse_plan_file(path: str) -> dict[str, Any]:
+def read_plan_text(path: str) -> str:
     if not os.path.exists(path):
         raise ValueError(f"plan document not found: {path}")
     if path.lower().endswith(".pdf"):
         with open(path, "rb") as fh:
             data = fh.read()
         extracted = extract_pdf_bytes(data, filename=os.path.basename(path))
-        text = "\n".join(extracted["pages"])
-    else:
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
+        return "\n".join(extracted["pages"])
+    with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
+def parse_plan_file(path: str) -> dict[str, Any]:
+    text = read_plan_text(path)
     result = parse_plan_text(text)
     result["source_path"] = os.path.abspath(path)
     result["filename"] = os.path.basename(path)
@@ -202,31 +205,68 @@ def add_entitlement_from_document(
     source_path: str | None = None,
     text: str | None = None,
     actor: str = "user",
+    use_llm: bool = False,
+    llm_config: Any = None,
+    llm_post: Any = None,
 ) -> dict[str, Any]:
     """Parse a plan document and add a draft entitlement flagged needs_review.
 
+    If ``use_llm`` and the heuristic parser misses coverage kind/term, the optional
+    LLM fallback (strict JSON, validated, always draft) may fill the missing fields.
     Raises ValueError when kind or term cannot be determined (never guesses terms);
     the draft must be confirmed with ``confirm_entitlement`` before it can be
     recommended in eligibility results.
     """
     if not store.get_line_item(line_item_id):
         raise ValueError(f"line item not found: {line_item_id}")
+    raw_text: str | None = None
     if source_path:
-        parsed = parse_plan_file(source_path)
+        raw_text = read_plan_text(source_path)
+        parsed = parse_plan_text(raw_text)
+        parsed["source_path"] = os.path.abspath(source_path)
+        parsed["filename"] = os.path.basename(source_path)
     elif text is not None:
-        parsed = parse_plan_text(text)
+        raw_text = text
+        parsed = parse_plan_text(raw_text)
         parsed["source_path"] = None
         parsed["filename"] = None
     else:
         raise ValueError("provide a plan document path or text")
+    if use_llm and not (parsed.get("ok") and parsed.get("kind") and parsed.get("term_months")):
+        from .llm_fallback import LLMFallbackError, parse_plan_text_llm
+
+        try:
+            llm_parsed = parse_plan_text_llm(raw_text or "", config=llm_config, post=llm_post)
+        except LLMFallbackError as exc:
+            parsed["llm_fallback_error"] = str(exc)
+        else:
+            merged = dict(parsed)
+            for field in ("kind", "term_months", "provider", "scope", "scope_source", "exclusions", "clause"):
+                if not merged.get(field) and llm_parsed.get(field):
+                    merged[field] = llm_parsed[field]
+            merged["llm_used"] = True
+            merged["llm_model"] = llm_parsed.get("llm_model")
+            merged["llm_fallback"] = {
+                "filled_fields": [f for f in ("kind", "term_months", "provider", "scope", "exclusions", "clause") if not parsed.get(f) and llm_parsed.get(f)],
+                "issues": llm_parsed.get("issues") or [],
+                "confidence_cap": llm_parsed.get("confidence"),
+            }
+            merged["confidence"] = min(float(merged.get("confidence") or 0.55), float(llm_parsed.get("confidence") or 0.55))
+            merged["issues"] = list(dict.fromkeys(list(merged.get("issues") or []) + ["llm_fallback_used"]))
+            merged["needs_review"] = True
+            merged["ok"] = merged.get("kind") is not None and merged.get("term_months") is not None and merged.get("clause") is not None
+            parsed = merged
     if parsed.get("kind") is None or parsed.get("term_months") is None:
         missing = []
         if parsed.get("kind") is None:
             missing.append("coverage kind")
         if parsed.get("term_months") is None:
             missing.append("term (months)")
+        hint = ""
+        if parsed.get("llm_fallback_error"):
+            hint = f" (LLM fallback failed: {parsed.get('llm_fallback_error')})"
         raise ValueError(
-            "could not determine " + " and ".join(missing) + " from the document; "
+            "could not determine " + " and ".join(missing) + " from the document; " + hint +
             "add the entitlement manually with `cover entitlement add` (no term invented)."
         )
     ent = add_entitlement(

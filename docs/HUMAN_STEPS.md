@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 178 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 183 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -14,7 +14,9 @@ The reported key was **Croma's own Google Maps API key** embedded in Croma's pub
 - [ ] If you ever added a **personal** Google Cloud API key to this repo/project, rotate it in Google Cloud Console → APIs & Services → Credentials (none was found in this repo).
 - [ ] Verify clean: `python -m pytest tests/test_no_secrets.py -q` (2 passed).
 
-## 2. Run the Telugu community beta (P3-14 / P3-06 / P3-08) — you are the operator
+- **Optional LLM fallback (P4-02/P4-08):** configure an OpenAI-compatible endpoint via env `COVER_LLM_API_URL`, `COVER_LLM_MODEL`, optional `COVER_LLM_API_KEY`; run `cover --db telugu_beta.db ingest order.pdf --llm-fallback` or `cover entitlement add-from-doc --line-item ID --file plan.pdf --llm-fallback`. It only fills missing fields, validates JSON/arithmetic/clause quotes, caps confidence at 0.55 and creates a human review; plan drafts still need `cover entitlement confirm`. Default (without flag/config) makes no LLM calls.
+
+## 2. Run the Telugu community beta (P3-14 / P3-06 / P3-08) - you are the operator
 This is the highest-value remaining work: real users + real feedback.
 
 **A. Prepare COVER (5 min)**
@@ -178,4 +180,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **178 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **183 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

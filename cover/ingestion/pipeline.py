@@ -27,6 +27,7 @@ from ..orders import _update_order, add_line_item, get_or_create_order
 from ..store import Store
 from ..util import fmt_date, loads, new_id, sha256_bytes, truncate, utcnow
 from .parsers import extract_invoice
+from ..llm_fallback import apply_invoice_llm_fallback
 from .sandbox import UnsafeDocumentError, extract_pdf_bytes
 
 MAX_EML_BYTES = 10 * 1024 * 1024
@@ -491,6 +492,26 @@ def _persist_extraction(
     return summary
 
 
+def _record_llm_fallback(store: Store, extraction: dict[str, Any], summary: dict[str, Any], actor: str) -> None:
+    if not extraction.get("llm_fallback_used") and not extraction.get("llm_fallback_error"):
+        return
+    used = bool(extraction.get("llm_fallback_used"))
+    reason = "llm_fallback_used" if used else "llm_fallback_failed"
+    payload = {
+        "llm_fallback": extraction.get("llm_fallback"),
+        "error": extraction.get("llm_fallback_error"),
+        "filename": summary.get("filename"),
+    }
+    rid = store.add_review("extraction", reason, "order", summary.get("order_id"), payload=payload)
+    summary["review_item_ids"].append(rid)
+    summary["issues"] = list(summary.get("issues") or [])
+    if reason not in summary["issues"]:
+        summary["issues"].append(reason)
+    if summary.get("status") == "ok":
+        summary["status"] = "needs_review"
+    store.audit(actor, f"ingestion.{reason}", "order", summary.get("order_id"), payload)
+
+
 def ingest_eml_bytes(
     store: Store,
     data: bytes,
@@ -499,6 +520,7 @@ def ingest_eml_bytes(
     stored_path: str | None = None,
     actor: str = "ingest",
     as_of: Any = None,
+    llm_fallback: bool = False,
 ) -> dict[str, Any]:
     if len(data) > MAX_EML_BYTES:
         raise ValueError(f"email too large: {len(data)} bytes")
@@ -557,6 +579,8 @@ def ingest_eml_bytes(
         extraction["email_kind"] = "invoice"
     if extra_issues:
         extraction["issues"] = list(extraction.get("issues") or []) + extra_issues
+    if llm_fallback:
+        extraction = apply_invoice_llm_fallback(combined_text, extraction)
     email_kind = extraction["email_kind"]
     delivery_source = "invoice" if email_kind == "invoice" else "email"
 
@@ -585,13 +609,14 @@ def ingest_eml_bytes(
     if review_ids:
         summary["status"] = "needs_review"
     summary["filename"] = filename
+    _record_llm_fallback(store, extraction, summary, actor)
     return summary
 
 
-def ingest_email_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None) -> dict[str, Any]:
+def ingest_email_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None, llm_fallback: bool = False) -> dict[str, Any]:
     with open(path, "rb") as fh:
         data = fh.read(MAX_EML_BYTES + 1)
-    return ingest_eml_bytes(store, data, filename=os.path.basename(path), stored_path=os.path.abspath(path), actor=actor, as_of=as_of)
+    return ingest_eml_bytes(store, data, filename=os.path.basename(path), stored_path=os.path.abspath(path), actor=actor, as_of=as_of, llm_fallback=llm_fallback)
 
 
 def ingest_pdf_bytes(
@@ -602,6 +627,7 @@ def ingest_pdf_bytes(
     stored_path: str | None = None,
     actor: str = "ingest",
     as_of: Any = None,
+    llm_fallback: bool = False,
 ) -> dict[str, Any]:
     sha = sha256_bytes(data)
     existing = store.one("SELECT id, order_id FROM documents WHERE sha256=?", (sha,))
@@ -625,6 +651,8 @@ def ingest_pdf_bytes(
     extracted = extract_pdf_bytes(data, filename=filename)
     text = "\n".join(extracted["pages"])
     extraction = extract_invoice(text, from_addr="", subject="", attachment_names=[filename])
+    if llm_fallback:
+        extraction = apply_invoice_llm_fallback(text, extraction)
     if extraction["email_kind"] not in ("invoice", "order_confirmation"):
         extraction["email_kind"] = "invoice"
     email_kind = extraction["email_kind"]
@@ -649,21 +677,22 @@ def ingest_pdf_bytes(
         as_of=as_of,
     )
     summary["filename"] = filename
+    _record_llm_fallback(store, extraction, summary, actor)
     return summary
 
 
-def ingest_pdf_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None) -> dict[str, Any]:
+def ingest_pdf_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None, llm_fallback: bool = False) -> dict[str, Any]:
     with open(path, "rb") as fh:
         data = fh.read(6 * 1024 * 1024)
-    return ingest_pdf_bytes(store, data, filename=os.path.basename(path), stored_path=os.path.abspath(path), actor=actor, as_of=as_of)
+    return ingest_pdf_bytes(store, data, filename=os.path.basename(path), stored_path=os.path.abspath(path), actor=actor, as_of=as_of, llm_fallback=llm_fallback)
 
 
-def ingest_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None) -> dict[str, Any]:
+def ingest_file(store: Store, path: str, *, actor: str = "ingest", as_of: Any = None, llm_fallback: bool = False) -> dict[str, Any]:
     low = path.lower()
     if low.endswith(".eml"):
-        return ingest_email_file(store, path, actor=actor, as_of=as_of)
+        return ingest_email_file(store, path, actor=actor, as_of=as_of, llm_fallback=llm_fallback)
     if low.endswith(".pdf"):
-        return ingest_pdf_file(store, path, actor=actor, as_of=as_of)
+        return ingest_pdf_file(store, path, actor=actor, as_of=as_of, llm_fallback=llm_fallback)
     raise ValueError(f"unsupported file type (expected .eml or .pdf): {path}")
 
 
@@ -674,6 +703,7 @@ def ingest_mbox(
     actor: str = "ingest",
     as_of: Any = None,
     limit: int | None = None,
+    llm_fallback: bool = False,
 ) -> list[dict[str, Any]]:
     """Ingest every message in an mbox archive (e.g. a Gmail Takeout mailbox export).
 
@@ -692,7 +722,7 @@ def ingest_mbox(
                 break
             label = f"{os.path.basename(path)}#{idx + 1}"
             try:
-                res = ingest_eml_bytes(store, msg.as_bytes(), filename=label, actor=actor, as_of=as_of)
+                res = ingest_eml_bytes(store, msg.as_bytes(), filename=label, actor=actor, as_of=as_of, llm_fallback=llm_fallback)
                 results.append(res)
             except Exception as exc:  # noqa: BLE001 - one bad message must not abort the mailbox
                 results.append({"status": "rejected", "filename": label, "error": str(exc), "issues": [str(exc)], "review_item_ids": []})
@@ -704,7 +734,7 @@ def ingest_mbox(
     return results
 
 
-def ingest_directory(store: Store, directory: str, *, actor: str = "ingest", as_of: Any = None) -> list[dict[str, Any]]:
+def ingest_directory(store: Store, directory: str, *, actor: str = "ingest", as_of: Any = None, llm_fallback: bool = False) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
     for name in sorted(os.listdir(directory)):
         path = os.path.join(directory, name)
@@ -712,7 +742,7 @@ def ingest_directory(store: Store, directory: str, *, actor: str = "ingest", as_
             continue
         if name.lower().endswith((".eml", ".pdf")):
             try:
-                results.append(ingest_file(store, path, actor=actor, as_of=as_of))
+                results.append(ingest_file(store, path, actor=actor, as_of=as_of, llm_fallback=llm_fallback))
             except (UnsafeDocumentError, ValueError) as exc:
                 results.append({"status": "rejected", "filename": name, "error": str(exc), "issues": [str(exc)], "review_item_ids": []})
     return results

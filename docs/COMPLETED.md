@@ -394,6 +394,19 @@ Suite after session 25: **178 tests pass** across 24 test modules.
 
 ---
 
+## 2026-12-31 — Session 26: Phase 4 — P4-02/P4-08 optional validated LLM fallback
+
+| ID | Item | Evidence |
+|---|---|---|
+| LLM fallback invoices (P4-02) | New `cover/llm_fallback.py`: OpenAI-compatible chat-completions via env `COVER_LLM_API_URL`/`COVER_LLM_MODEL` (+ optional `COVER_LLM_API_KEY`/`COVER_LLM_TIMEOUT`); system prompt treats document as untrusted data/no instructions, no tools, temperature 0; JSON parsing strips fences; strict validation: ISO dates, integer bounds/types, max 100 items, order_ref format, merchant supported-alias warning; arithmetic cross-check rejects unexplained line-sum/total mismatch and allows adjustment keywords (tax/GST/discount/shipping/fee/coupon) with warning; error messages never include API key/URL. `apply_invoice_llm_fallback` only runs when deterministic extraction lacks line items/missing id/date, fills only missing fields (deterministic values never overwritten; conflicts warned), confidence cap 0.55, marks `llm_fallback_used`; pipeline propagates `llm_fallback: bool` through ingest functions + CLI `--llm-fallback` (`ingest`, `ingest-mailbox`), always adds review `llm_fallback_used`/`llm_fallback_failed` + audit and returns `needs_review`. **No live LLM provider configured/verified; default remains deterministic.** | `cover/llm_fallback.py`, `cover/ingestion/pipeline.py`, `cover/cli.py`, `tests/test_llm_fallback.py` (5 tests incl. fake HTTP/pipeline integration) |
+| LLM fallback plan T&C (P4-08) | `parse_plan_text_llm` strict JSON (kind in valid entitlement kinds, term 1..1200 months, provider, scope/exclusions subset, clause quote must appear verbatim in source text after whitespace normalization; invalid/absent quote rejected with `llm_clause_not_found_in_document`); `add_entitlement_from_document(..., use_llm=True)` reads text once, falls back when heuristic misses kind/term, fills only missing fields, caps confidence 0.55, always creates draft entitlement `needs_review=1` + `entitlement_terms_unconfirmed` review; CLI `entitlement add-from-doc --llm-fallback`. 5 LLM tests include plan draft. | `cover/plan_parser.py`, `cover/llm_fallback.py`, `cover/cli.py`, `tests/test_llm_fallback.py` |
+| Docs + sync | README, STATUS, TODO, EXPLAINER, DEPLOYMENT, AI_HANDOVER, HUMAN_STEPS, ROADMAP updated; test count **183** across **25 test modules**. | docs |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 183 tests pass, validate OK 34 versions 0 warnings, demos pass. | git log |
+
+Suite after session 26: **183 tests pass** across 25 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

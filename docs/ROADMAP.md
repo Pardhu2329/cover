@@ -90,7 +90,8 @@ Order of work:
 ## Phase 4 — Proposed only (NOT scheduled; do not start before MVP exit gates pass)
 
 - **P4-01** OCR for paper bills (sandboxed, PaddleOCR)
-- **P4-02** LLM fallback extraction (strict schema, prompt-injection defenses, cross-checks)
+- **P4-02** LLM fallback extraction *(optional `--llm-fallback` implemented 2026-12-31 with strict JSON validation, cross-checks, review/audit; live provider credentials needed; default deterministic)*
+- **P4-08** Deep plan T&C understanding *(heuristic + optional validated LLM fallback implemented 2026-12-31; always draft; live provider credentials needed)* (strict schema, prompt-injection defenses, cross-checks)
 - **P4-03** Gmail API OAuth / live IMAP smoke test / forwarding-address integration *(offline `.mbox` archive import and read-only IMAP fetch are implemented; **live Gmail IMAP fetch verified 2026-12-31**; no OAuth flow yet)*
 - **P4-04** WhatsApp notification channel + live Telegram Bot API smoke test *(Telegram live-verified 2026-12-31; WhatsApp Cloud API notification adapter `WhatsAppSender` built + fake-tested 2026-12-31; live WhatsApp needs Meta credentials; receipt-intake bot not built)*
 - **P4-05** Hosted multi-user mode (Postgres, auth); SQLite stays local-first
@@ -98,7 +99,7 @@ Order of work:
 - **P4-07** Manufacturer serial/IMEI lookup adapters (best-effort) *(offline Luhn/format validation + generic HTTP lookup adapter implemented 2026-12-31; live provider credentials needed)*
 - **P4-08** Deep plan T&C understanding / LLM extraction *(heuristic draft parser with mandatory human confirmation implemented; unclear documents are refused, not guessed)*
 - **P4-09** Community policy-pack portal / operational review process *(local CLI + web `/contribute` submission/review portal implemented 2026-12-31; hosted multi-tenant submission site/SSO not built)*
-- **P4-10** Checkout-snapshot browser extension + additional merchants/categories
+- **P4-10** Checkout-snapshot browser extension + additional merchants/categories *(Manifest V3 local capture extension implemented 2026-12-31 in `extension/`; more merchant/category rules still need evidence capture)*
 - **P4-11** Advanced sandboxing / fraud hardening *(Docker locked-down PDF worker implemented 2026-12-31 via `COVER_SANDBOX_MODE=docker`; full seccomp/VM multi-tenant isolation remains future)*
 
 ---
