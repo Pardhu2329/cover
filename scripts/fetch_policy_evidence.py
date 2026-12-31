@@ -179,11 +179,11 @@ RENDERED = [
         "file": "flipkart_product_no_returns_rendered.html",
     },
     {
-        "slug": "jiomart_cancellation_return_rendered",
-        "url": "https://www.jiomart.com/page/cancellation-return-refund-policy",
-        "merchant": "jiomart",
-        "label": "JioMart Cancellation, Return & Refund Policy (browser-rendered DOM)",
-        "file": "jiomart_cancellation_return_rendered.html",
+        "slug": "nykaa_cancellation_policy_rendered",
+        "url": "https://www.nykaa.com/cancellation-policy",
+        "merchant": "nykaa",
+        "label": "Nykaa Cancellation and Return Policy (browser-rendered DOM)",
+        "file": "nykaa_cancellation_policy_rendered.html",
     },
 ]
 

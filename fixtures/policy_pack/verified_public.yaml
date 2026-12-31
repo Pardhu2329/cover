@@ -72,6 +72,12 @@
 #               duration only, like Myntra; Croma's 48h clause itself phrases delivery).
 #               Defective/wrong-item category-table details and exclusions documented in
 #               docs/POLICY_VERIFICATION.md.
+#   Nykaa             : nykaa:general_return_15d - 15 days from delivery for
+#               return/exchange (Indian orders) for eligible products; page also
+#               mentions "15 business days" in a later clause, encoded 15 calendar
+#               days is conservative (earlier); excludes customized products,
+#               personal care appliances, used/altered, missing packaging/seals,
+#               promotional campaign exceptions - see docs/POLICY_VERIFICATION.md.
 # (Non-returnable product-page tags are intentionally not encoded as deadlines.)
 pack_version: 1
 policies:
@@ -651,4 +657,30 @@ policies:
         citation: "In cases when the product delivered is damaged, a replacement request should be raised within 48 hours of order delivery. Any request raised after the applicable replacement window will be rejected."
         snapshot_path: ../policy_snapshots/verified/croma_cancellation_return.html
         verified_on: "2026-12-30"
+        ttl_days: 30
+
+  # ------------------------------------------------------------------ Nykaa (beauty & personal care; Telugu shoppers)
+  # Merchant-wide policy from Nykaa's official Cancellation and Return Policy
+  # (browser-rendered snapshot 2026-12-31, embedded Google API keys auto-redacted):
+  # headline "Easy return policy" — raise return/exchange request within 15 days
+  # of delivery for Indian orders. Caveat: a later request/exclusion clause says
+  # "15 business days"; the encoded 15 calendar days from delivery is the
+  # conservative earlier deadline. Excludes customized products (lipsticks/
+  # compacts/mascaras), personal care appliances, used/altered/damaged-by-misuse,
+  # missing packaging/seals/bar-codes, tampered serial, defective not under
+  # warranty, free products, international orders and special promo rules;
+  # refund/replacement subject to stock. No warranty duration asserted.
+  - key: nykaa:general_return_15d
+    merchant: nykaa
+    precedence: 95
+    versions:
+      - version: 1
+        effective_from: "2026-12-31"
+        return_days: 15
+        return_type: refund
+        start_anchor: delivery_date
+        source_url: "https://www.nykaa.com/cancellation-policy"
+        citation: "Nykaa offers its customers an ’Easy return policy’, wherein you can raise a return/exchange request of a product within 15 days of its delivery."
+        snapshot_path: ../policy_snapshots/verified/nykaa_cancellation_policy.html
+        verified_on: "2026-12-31"
         ttl_days: 30

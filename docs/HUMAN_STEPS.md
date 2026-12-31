@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (33 verified rules / 27 tags / 11 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 161 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 162 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -31,7 +31,7 @@ Open `http://127.0.0.1:8765` (leave it running). **Do not expose port 8765 to th
 
 **B. Invite 5–8 people (Day 0–1)** (no group required — share the beta page and invite directly one-to-one with friends)
 - Open `docs\beta\index.html` in Chrome → you can share the file, or enable GitHub Pages: repo **Settings → Pages → Deploy from a branch → main / `/docs`** → page becomes `https://pardhu2329.github.io/cover/beta/` (only public marketing copy; no personal data).
-- Share individually with friends (WhatsApp/Telegram DM/SMS) and copy-paste the invite from `docs/BETA_TELUGU_LAUNCH.md` §3 (or a short one: "Send your Amazon/Flipkart/BigBasket/Blinkit/Myntra/Pai/Reliance Digital/Bajaj/DMart Ready/Vijay Sales/Croma order invoice or screenshot + the product-page return line; we'll track your return/warranty deadline and remind you. Reply JOIN."). A WhatsApp/Telegram group is optional — one-to-one sharing works for a 5–8 person beta.
+- Share individually with friends (WhatsApp/Telegram DM/SMS) and copy-paste the invite from `docs/BETA_TELUGU_LAUNCH.md` §3 (or a short one: "Send your Amazon/Flipkart/BigBasket/Blinkit/Myntra/Nykaa/Croma/Pai/Reliance Digital/Bajaj/DMart Ready/Vijay Sales order invoice or screenshot + the product-page return line; we'll track your return/warranty deadline and remind you. Reply JOIN."). A WhatsApp/Telegram group is optional — one-to-one sharing works for a 5–8 person beta.
 - Pick a mix: Amazon/Flipkart phone or earbuds, BigBasket appliance/electronics, Blinkit grocery, Myntra fashion, Pai/Reliance/Bajaj/Croma electronics, DMart grocery, Vijay Sales.
 
 **C. Onboard each user (~3 min; 1–2 orders each)**
@@ -52,7 +52,7 @@ Open `http://127.0.0.1:8765` (leave it running). **Do not expose port 8765 to th
      ]
    }
    ```
-   For DMart Ready add `"invoice_date": "2026-12-21"` inside the order (or top level). Optional `"fulfilment": "amazon_fulfilled"` / `"seller_fulfilled"` / `"flipkart_fulfilled"` (Amazon/Flipkart replacement eligibility). Valid tags: `cover tags --merchant amazon_in|flipkart|bigbasket|blinkit|myntra|croma`; merchant-wide rules need no tag (Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged). For Croma, if the product page says "7 Days Brand Replacement", set `--tag croma_brand_replacement_7`; otherwise the 48h damaged rule applies flagged `NEEDS_CONFIRMATION`. For Amazon non-returnable items set `--tag amazon_non_returnable` (shows NON_RETURNABLE, no due date/reminder). For Flipkart products whose page says "No returns" set `--tag flipkart_no_returns` (shows NON_RETURNABLE; replacement/damaged remedies are not asserted).
+   For DMart Ready add `"invoice_date": "2026-12-21"` inside the order (or top level). Optional `"fulfilment": "amazon_fulfilled"` / `"seller_fulfilled"` / `"flipkart_fulfilled"` (Amazon/Flipkart replacement eligibility). Valid tags: `cover tags --merchant amazon_in|flipkart|bigbasket|blinkit|myntra|croma`; merchant-wide rules need no tag (Pai International, Reliance Digital, Bajaj Electronics, DMart Ready, Vijay Sales, Croma damaged, Nykaa return 15d). For Croma, if the product page says "7 Days Brand Replacement", set `--tag croma_brand_replacement_7`; otherwise the 48h damaged rule applies flagged `NEEDS_CONFIRMATION`. For Amazon non-returnable items set `--tag amazon_non_returnable` (shows NON_RETURNABLE, no due date/reminder). For Flipkart products whose page says "No returns" set `--tag flipkart_no_returns` (shows NON_RETURNABLE; replacement/damaged remedies are not asserted).
    ```bat
    cover --db telugu_beta.db purchase add --json order.json --as-of 2026-12-31
    cover --db telugu_beta.db deadline list
@@ -147,6 +147,7 @@ cover --db C:\Users\PARDHU\AppData\Local\Temp\opencode\imap_test.db ingest-imap 
 Check review queue/deadlines; ensure no duplicate docs. Never paste tokens/passwords in chat; unset after: `set COVER_IMAP_PASSWORD=` / `set COVER_SMTP_PASSWORD=` / `set COVER_TELEGRAM_TOKEN=`.
 
 ## 7. Decisions needed before hosted self-serve launch (Phase 4 / M2)
+**Decision 2026-12-31: you chose Option A** — continue operator-assisted local beta until pilot results are in; no hosted build now. Phase 4 work remains deferred until you say go / Go allowance resets (**Jan 1, 2027**).
 Public self-serve hosting (auth, Postgres, TLS, multi-user data isolation, DPDP consent/export/delete) is **not built**; per `docs/DEPLOYMENT.md` it is Stage 3 and was deferred until the OpenCode Go monthly allowance resets (**Jan 1, 2027**) or a top-up. When you're ready, tell the AI which option you choose:
 - **Option A (cheapest, recommended first):** continue operator-assisted local beta until pilot results are in; no hosting account needed.
 - **Option B (private self-host):** run COVER on your own PC/VPS behind auth/TLS for yourself/friends. Needs: VPS/domain (optional), auth setup, and implementing P4-05 basics. (Current web UI has no auth — never expose it publicly.)
@@ -155,12 +156,12 @@ Public self-serve hosting (auth, Postgres, TLS, multi-user data isolation, DPDP 
 - **OCR for paper bills (P4-01)** and **LLM fallback (P4-02)** are optional after real pilot shows the need; they require model packages/API keys and privacy review.
 
 ## 8. Optional: help finish remaining Tier-2 policies (needs human browser)
-Some sites block scripted/headless capture (AJIO, Meesho, Nykaa, parts of Tata Cliq/JioMart/Zepto). If you can open them normally:
-1. In Chrome open the official policy page (e.g. AJIO Customer Care, Meesho Return Policy, Nykaa Return Policy, Tata CLiQ Returns Policy, JioMart policy, Zepto/Swiggy Instamart/Flipkart Minutes help pages, brand stores like Apple India/Samsung India).
+Some sites block scripted/headless capture (AJIO, Meesho, Tira, parts of Tata Cliq/JioMart/Zepto/quick-commerce). If you can open them normally:
+1. In Chrome open the official policy page (e.g. AJIO Customer Care, Meesho Return Policy, Tira/Purplle Return Policy, Tata CLiQ Returns Policy, JioMart policy, Zepto/Swiggy Instamart/Flipkart Minutes help pages, brand stores like Apple India/Samsung India).
 2. `Ctrl+S` → **Webpage, Complete** (or HTML only) → save to `P:\projects\cover\verification\snapshots\<name>.html` (or send it to the AI session).
 3. Also open one or two **product pages** for each category and save screenshots/DOM if they show return wording (e.g. "7 days return", "Non-returnable"). Tell the AI the URL + exact visible wording.
 4. AI will redact keys, update manifest, write the rule with verbatim citation + tests, or document it as pending if no explicit policy/anchor exists. Do not bypass logins/captchas.
-- Also useful: **JioMart product-page return label** (policy rendered snapshot already archived; needs product-page tag/anchor mapping) and quick-commerce policy pages (Zepto / Swiggy Instamart / Flipkart Minutes / Tata Cliq product pages) if you can open them normally. (Amazon non-returnable and Flipkart "No returns" product-page tags are already encoded.)
+- Also useful: **JioMart product-page return label** (policy rendered snapshot already archived; needs product-page tag/anchor mapping) and quick-commerce product pages (Zepto / Swiggy Instamart / Flipkart Minutes) or Tata Cliq product pages if you can open them normally. (Nykaa is now encoded via a clean rendered capture; raw browser-saved pages you placed in `verification/snapshots/` were moved to temp quarantine because they contained embedded third-party keys — don't commit raw Save-Complete files; let the AI re-capture with `scripts/capture_policy_dom.py` and redaction instead.)
 
 ## 9. Calendar reminders (put these on your phone)
 - **2027-01-01** — OpenCode Go monthly allowance resets; if you want Phase 4 hosted/OCR/WhatsApp work, start it then.
@@ -174,4 +175,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **161 passed**; `OK: 33 versions across 33 policies (0 warning(s))`; all 5 demos pass.
+Expected: **162 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

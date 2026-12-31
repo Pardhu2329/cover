@@ -308,7 +308,22 @@
       "note": "Browser-rendered DOM (headless Chrome/Playwright); scripted requests fetch may return a JS shell or be blocked. Evidence only — quote verbatim from this snapshot. Secrets embedded in the page are redacted.",
       "rendered_html": "verification/snapshots/flipkart_product_no_returns_rendered.html",
       "text": "verification/snapshots/flipkart_product_no_returns_rendered.txt"
+    },
+    {
+      "slug": "nykaa_cancellation_policy_rendered",
+      "url": "https://www.nykaa.com/cancellation-policy",
+      "merchant": "nykaa",
+      "label": "Nykaa Cancellation and Return Policy (browser-rendered DOM)",
+      "http_status": 200,
+      "bytes": 1060091,
+      "sha256": "c91e77b66469b9d29a4c494c46d046d5824b2bbb1dd06313c5f275956f81ea59",
+      "title": "Cancellation Policy",
+      "text_lines": 5854,
+      "keyword_lines": 49,
+      "note": "Browser-rendered DOM (headless Chrome/Playwright); scripted requests fetch may return a JS shell or be blocked. Evidence only — quote verbatim from this snapshot. Secrets embedded in the page are redacted. Redacted embedded page secrets: {'GOOGLE_API_KEY': 2}.",
+      "rendered_html": "verification/snapshots/nykaa_cancellation_policy_rendered.html",
+      "text": "verification/snapshots/nykaa_cancellation_policy_rendered.txt"
     }
   ],
-  "fetched_at": "2026-12-31T09:51:01+00:00"
+  "fetched_at": "2026-12-31T14:22:21+00:00"
 }
