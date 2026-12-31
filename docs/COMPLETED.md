@@ -443,6 +443,18 @@ Suite after session 29: **193 tests pass** across 28 test modules.
 
 ---
 
+## 2026-12-31 — Session 30: Phase 4 — P4-06 append-only multi-device sync + final Phase 4 docs sync
+
+| ID | Item | Evidence |
+|---|---|---|
+| Multi-device sync (P4-06) | New `cover/sync.py`: content-addressed append-only events (`order`, `line_item`, `delivery`, `entitlement`, `deadline_override`) with event ids sha256-derived from payload; `export_sync_bundle` merges local facts + previously imported events sorted order-before-children (`cover.sync/v1`); `import_sync_bundle` validates schema and recomputes event ids (reject tampered), skips known event ids via sidecar `<db>.sync_events.jsonl`, applies facts idempotently, deterministically recomputes deadlines for affected orders (`recompute=True`, old versions kept), applies user overrides after recompute, relays events in later exports; single-sender lease `<db>.sync.lock` with TTL/expiry takeover (`acquire/release/sync_lease`, `SyncLeaseError`) + in-memory fallback. CLI `cover sync export --out ... [--owner --device-id]` / `cover sync import --in ... [--owner --as-of --json]`; `.gitignore` adds `*.sync_events.jsonl`, `*.sync.lock`. 4 tests (roundtrip/idempotence/deterministic deadlines, bidirectional override+history, lease conflict/expiry, CLI roundtrip/corruption/tamper). **File-bundle transport only (no cloud relay/server); peers must share policy pack.** | `cover/sync.py`, `cover/cli.py`, `.gitignore`, `tests/test_sync.py` (4 tests) |
+| Docs + EXPLAINER final Phase 4 sync | README, STATUS, TODO (all Phase 4 code items marked implemented with external-credential residuals noted), EXPLAINER, DEPLOYMENT, AI_HANDOVER, HUMAN_STEPS, ROADMAP updated; test count **197** across **29 test modules**. User asked whether the what/why/architecture doc was updated — `docs/EXPLAINER.md` updated after every Phase 4 step and now reflects optional LLM/OCR/Gmail/WhatsApp/hosted auth/per-user SQLite/sync/serial/extension/Docker sandbox/portal. | docs |
+| Session wrap | Committed & pushed to https://github.com/Pardhu2329/cover (`main`). DoD: 197 tests pass, validate OK 34 versions 0 warnings, demos pass. | git log |
+
+Suite after session 30: **197 tests pass** across 29 test modules.
+
+---
+
 ## Implementation decisions vs original plan (2026-12-30)
 
 | Plan said | Built | Reason |

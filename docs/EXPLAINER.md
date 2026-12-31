@@ -50,11 +50,11 @@ The **Telugu-community beta** (Telangana & Andhra Pradesh) — operator-assisted
 ### What exists today (honest snapshot)
 | Thing | Status |
 |---|---|
-| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **193 tests** across 28 modules, 5 scripted demos pass |
+| Reference implementation `v0.1.0`, Python 3.11+ (tested 3.13), CLI + local web UI | **Working, tested** — **197 tests** across 29 modules, 5 scripted demos pass |
 | Verified public policy pack (`fixtures/policy_pack/verified_public.yaml`) | **34 cited rules = 27 product-page tags + 7 merchant-wide rules** across **12 verified merchants**; 15 Tier-2 apps pending in the directory; 22 archived snapshots in `verification/snapshots/manifest.json`; fixtures in `fixtures/policy_snapshots/verified/` |
 | Demo pack (`fixtures/policy_pack/core.yaml`) | **Synthetic** — only for deterministic tests/eval/demos; never mix into a real DB |
 | Real receipts / real-user pilot / claim-impact study | **Not collected yet** (user has no receipts; beta not run yet) |
-| Live SMTP / Telegram / IMAP / WhatsApp / OCR / hosted login | **SMTP, Telegram and IMAP live-verified 2026-12-31** (Telegram T-3 delivered; SMTP T-3/T-1 `sent`; IMAP 5 messages fetched, non-invoice emails flagged); **WhatsApp notification adapter built** (`WhatsAppSender`, fake-tested; live needs Meta Business/Cloud API creds); OCR/hosted not built yet (Phase 4 in progress) |
+| Live SMTP / Telegram / IMAP / WhatsApp / OCR / hosted login | **SMTP, Telegram and IMAP live-verified 2026-12-31**; **WhatsApp Cloud API sender adapter built** (fake-tested; live needs Meta credentials); **sandboxed OCR adapter built** (optional PaddleOCR/Tesseract engine extra needed for live OCR); **hosted multi-user auth/sessions/per-user SQLite/TLS implemented** (optionally HTTPS) | Live OCR engine/WhatsApp Meta credentials still external; hosted shared Postgres adapter not built |
 
 ---
 
@@ -193,7 +193,7 @@ This is the question people ask most. Three interpretations answered:
 - **Hosted multi-user mode implemented (P4-05):** `cover web --hosted --auth-db cover_auth.db --users-dir cover_users` adds register/login/logout, PBKDF2 password hashing, hashed session tokens with expiry, HttpOnly/SameSite cookies, same-origin POST check, and one isolated SQLite DB per user initialized with the verified pack; optional HTTPS `--tls-cert/--tls-key` or reverse-proxy `--secure-cookies`; admin `cover auth create-user/list-users/delete-user`.
 - Storage is **per-user SQLite**, not a shared Postgres cluster; DPDP export/delete is manual per-user DB removal (`auth delete-user --delete-db`) + backups; legal/privacy review still operator responsibility.
 - Beta is **operator-assisted** on a local DB: the operator runs COVER on their machine; local UI binds `127.0.0.1`, no network exposure. This keeps the beta honest and zero-ops.
-- Multi-device sync (P4-06) is proposed as append-only event sync + deterministic recompute + single-sender lease.
+- Multi-device sync (P4-06) is implemented as append-only content-addressed fact bundles (`cover sync export/import`) with idempotent sidecar event log, deterministic deadline recompute for affected orders, override propagation and a single-sender TTL lease; transport is file bundles, not a cloud relay/server.
 
 ### Why no OCR / WhatsApp / browser extension / ISP lookup now?
 - OCR for paper bills (P4-01) needs a heavy model/engine and secure handling of photos; beta uses PDF/screenshot manual entry.
@@ -282,11 +282,11 @@ This is the question people ask most. Three interpretations answered:
 | Pending merchant policy requests | **Workflow real; rules not verified yet** | 15 pending apps in `/merchants` (orange/red) → `/requests/<id>` → pop-up on add; no deadlines guessed |
 | Demo policy pack `core.yaml` | **Synthetic fake data** (7 rules across amazon_in/flipkart/myntra) | Used only for deterministic tests/demos/eval; do not import into a real DB |
 | Evaluation corpus / emails / screenshots | **Synthetic** (8 docs; `reports/eval_report.md`) | Gates correctly report `insufficient_sample`; no accuracy claim from synthetic data |
-| Tests / demos | **Real passing tests** — 193 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
+| Tests / demos | **Real passing tests** — 197 tests, 5 demos | `python -m pytest -q`; `cover demo all` |
 | Real customer receipts / holdout | **None yet** | User has no receipts; pilot/holdout kit in `docs/BETA_PLAN.md`; deferred |
 | Real-user pilot / saved money / claim impact | **Unmeasured** | No claims of improvement; Q29 hypothesis untested |
 | SMTP / Telegram / IMAP live sends | **All three live-verified 2026-12-31**: Telegram reminder delivered; SMTP send ledger shows T-3/T-1 `sent`; IMAP fetch authenticated and fetched 5 emails (non-invoice → `needs_review`). Bounce handling / OAuth not exercised | `SmtpSender`, `TelegramSender`, `ingest_imap`; live smoke done; WhatsApp not built |
-| Hosted mode / sync | **Phase 4 in progress**: hosted multi-user auth/sessions/per-user SQLite/TLS implemented; multi-device sync still open; WhatsApp Cloud API sender, serial/IMEI adapters, Docker PDF sandbox, community portal, browser capture extension, optional validated LLM fallback, sandboxed receipt OCR adapter, Gmail API OAuth ingest built/tested | OCR engine and live Gmail OAuth need user install/credentials; shared Postgres adapter/sync remain open |
+| Hosted mode / sync / Phase 4 adapters | **All Phase 4 code items implemented 2026-12-31**: hosted multi-user auth/sessions/per-user SQLite/TLS, file-bundle multi-device sync, WhatsApp Cloud API sender, serial/IMEI validation + HTTP lookup, Docker PDF sandbox, community policy portal, browser capture extension, optional validated LLM fallback, sandboxed OCR adapter, Gmail API OAuth ingest | Live external credentials/engines (Meta, Google OAuth, LLM provider, OCR engine, serial provider) and shared Postgres adapter remain external/future |
 | Docker image / PyPI | **Docker done** (image `cover:v0.1.0`, container `intelligent_shaw` web HTTP 200, CLI tags/validate verified 2026-12-31); **PyPI not done** (optional) | Sdist/wheel built, fresh-venv smoke passed |
 
 ---
@@ -359,7 +359,7 @@ This is the question people ask most. Three interpretations answered:
 - **"What if two documents disagree?"** → Delivery conflicts use earliest + flag; order/invoice date conflict raises review; duplicate invoices flagged; nothing overwritten.
 - **"Why an earliest date on conflict?"** → Being reminded a bit early is safer than missing the window; the review flag tells a human to confirm.
 - **"Why are old deadline versions kept?"** → Audit: you can see what was believed at each point, which policy version was used, and what reminders were sent before a correction.
-- **"Why not cloud sync across devices?"** → Proposed P4-06 (append-only events, deterministic recompute, single-sender lease); local-first is the current design.
+- **"Why not cloud sync across devices?"** → Multi-device sync is implemented as local append-only file bundles (`cover sync export/import`) with deterministic recompute, idempotent event log and single-sender lease; no cloud relay/server is built, so you transfer the bundle file yourself. Local-first stays the default.
 - **"What's the biggest risk?"** → Merchant policies changing / checkout terms differing from help pages; mitigated by snapshots, TTL, stale-abstain, per-purchase pinning, citations on every deadline, and reviews.
 - **"What's unproven today?"** → Real accuracy on real receipts, real-user saved money, claim approval improvement, live channel delivery, hosted usability. All listed as open items in `docs/TODO.md`.
 

@@ -21,6 +21,9 @@ cover_deadlines.ics
 user_name.ics
 *.ics
 policy_submissions/
+sync_events.jsonl
+*.sync_events.jsonl
+*.sync.lock
 gmail_token.json
 documents/
 .cover_snapshots/

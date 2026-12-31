@@ -1,7 +1,7 @@
 # COVER — what YOU need to do (complete step-by-step checklist)
 
 **Repo:** https://github.com/Pardhu2329/cover · **Updated:** 2026-12-31 · **Version:** `v0.1.0` reference implementation
-This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 193 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
+This file lists everything that **only you (the human)** can do right now, with exact steps and commands. Everything else that AI can do without your accounts/data has been completed (34 verified rules / 27 tags / 12 verified merchants; schema v6 seller/fulfilment dimension; real verified policy watchlist + scheduled workflow; secret redaction + scan; 197 tests). See `STATUS.md`, `docs/TODO.md`, `docs/DEPLOYMENT.md` for the full gap list.
 
 Run commands in **cmd.exe** (or copy into PowerShell; replace `C:\path\...` with your own folder). **Never paste real OTPs, passwords, card numbers, API keys or full bank statements into chat, git or docs.**
 
@@ -13,6 +13,13 @@ The reported key was **Croma's own Google Maps API key** embedded in Croma's pub
 - [ ] Optional (immediate full purge of GitHub's cached old commit): GitHub Support → "Remove cached view of sensitive data" for `Pardhu2329/cover` old commit `c80ae45f` (do **not** include the key itself). GitHub keeps unreachable objects accessible by exact SHA for a while.
 - [ ] If you ever added a **personal** Google Cloud API key to this repo/project, rotate it in Google Cloud Console → APIs & Services → Credentials (none was found in this repo).
 - [ ] Verify clean: `python -m pytest tests/test_no_secrets.py -q` (2 passed).
+
+- **Multi-device sync (P4-06):** append-only content-addressed fact bundles:
+  ```bat
+  cover --db device_a.db sync export --out sync_a.json --owner device-a
+  cover --db device_b.db sync import --in sync_a.json --owner device-b --as-of 2026-12-31
+  ```
+  Import is idempotent, recomputes deadlines deterministically, preserves deadline history, propagates overrides; a `<db>.sync.lock` lease prevents concurrent senders (TTL takeover). File-bundle transport only (no cloud relay); both devices need the same policy pack. Sync bundles/event logs are gitignored.
 
 - **Optional LLM fallback (P4-02/P4-08):** configure an OpenAI-compatible endpoint via env `COVER_LLM_API_URL`, `COVER_LLM_MODEL`, optional `COVER_LLM_API_KEY`; run `cover --db telugu_beta.db ingest order.pdf --llm-fallback` or `cover entitlement add-from-doc --line-item ID --file plan.pdf --llm-fallback`. It only fills missing fields, validates JSON/arithmetic/clause quotes, caps confidence at 0.55 and creates a human review; plan drafts still need `cover entitlement confirm`. Default (without flag/config) makes no LLM calls.
 
@@ -164,7 +171,7 @@ Check review queue/deadlines; ensure no duplicate docs. Never paste tokens/passw
 
 ## 7. Decisions needed before hosted self-serve launch (Phase 4 / M2)
 **Decision 2026-12-31: you chose Option A** — continue operator-assisted local beta until pilot results are in; no hosted build now. Phase 4 work remains deferred until you say go / Go allowance resets (**Jan 1, 2027**).
-Public self-serve hosting (auth, Postgres, TLS, multi-user data isolation, DPDP consent/export/delete) is **not built**; per `docs/DEPLOYMENT.md` it is Stage 3 and was deferred until the OpenCode Go monthly allowance resets (**Jan 1, 2027**) or a top-up. When you're ready, tell the AI which option you choose:
+Public self-serve **production deployment** (domain/TLS operations, shared Postgres scale adapter, automated backups/restore test, DPDP export/delete UI, monitoring, support) is **not built**; hosted mode code exists (`cover web --hosted` with auth/sessions/per-user isolated SQLite/TLS), and full production operations remain Stage 3 / per `docs/DEPLOYMENT.md`. Phase 4 code items were implemented 2026-12-31 per your request. When you're ready to go hosted, pick an option:
 - **Option A (cheapest, recommended first):** continue operator-assisted local beta until pilot results are in; no hosting account needed.
 - **Option B (private self-host, hosted mode implemented):** run COVER on your PC/VPS with auth per-user accounts and isolated DBs:
   ```bat
@@ -197,4 +204,4 @@ python -m pytest -q
 cover policy validate fixtures/policy_pack/verified_public.yaml
 cover demo all --out C:\Users\PARDHU\AppData\Local\Temp\opencode\cover_demo_check
 ```
-Expected: **193 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.
+Expected: **197 passed**; `OK: 34 versions across 34 policies (0 warning(s))`; all 5 demos pass.

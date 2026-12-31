@@ -67,6 +67,7 @@ from .reminders import (
 from .serial_lookup import verify_line_item_serial
 from .auth import AuthError, AuthStore
 from .store import Store
+from .sync import SyncError, export_sync_bundle, import_sync_bundle, read_sync_bundle, sync_lease, write_sync_bundle
 from .util import pretty_json
 
 try:  # Windows consoles may default to cp1252; COVER prints arrows/dashes.
@@ -1654,6 +1655,63 @@ def auth_delete_user(email: str, auth_db: str, delete_db: bool, users_dir: str) 
         except Exception:  # noqa: BLE001
             pass
     click.echo(f"deleted user {row['id']} {row['email']}" if ok else "user not found")
+
+
+# ---------------------------------------------------------------------------
+# Multi-device sync (P4-06)
+# ---------------------------------------------------------------------------
+@cli.group()
+def sync() -> None:
+    """Append-only fact export/import for multi-device sync (single-sender lease)."""
+
+
+@sync.command("export")
+@click.option("--out", "out_path", required=True, type=click.Path(dir_okay=False), help="Output bundle JSON path")
+@click.option("--owner", default=None, help="Lease owner id (default hostname+pid)")
+@click.option("--device-id", default=None, help="Device id stored in bundle")
+@click.pass_context
+def sync_export(ctx: click.Context, out_path: str, owner: str | None, device_id: str | None) -> None:
+    """Export facts + previously imported events to a portable sync bundle."""
+    store = _get_store(ctx)
+    lease_owner = (owner or f"{os.environ.get('COMPUTERNAME') or 'device'}-{os.getpid()}").strip()
+    try:
+        with sync_lease(store, lease_owner):
+            bundle = export_sync_bundle(store, device_id=device_id)
+            path = write_sync_bundle(bundle, out_path)
+    except SyncError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    store.close()
+    click.echo(f"sync export: {len(bundle['events'])} events -> {os.path.abspath(path)} (device={bundle['device_id']})")
+
+
+@sync.command("import")
+@click.option("--in", "in_path", required=True, type=click.Path(exists=True, dir_okay=False), help="Bundle JSON path")
+@click.option("--owner", default=None, help="Lease owner id (default hostname+pid)")
+@click.option("--as-of", default=None, help="Reference date for deterministic deadline recompute")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_context
+def sync_import(ctx: click.Context, in_path: str, owner: str | None, as_of: str | None, as_json: bool) -> None:
+    """Import a sync bundle idempotently; recompute deadlines for affected orders."""
+    store = _get_store(ctx)
+    lease_owner = (owner or f"{os.environ.get('COMPUTERNAME') or 'device'}-{os.getpid()}").strip()
+    try:
+        bundle = read_sync_bundle(in_path)
+        with sync_lease(store, lease_owner):
+            res = import_sync_bundle(store, bundle, actor="cli-sync", as_of=as_of)
+    except SyncError as exc:
+        store.close()
+        raise click.ClickException(str(exc)) from exc
+    store.close()
+    if as_json:
+        _out_json(res)
+    else:
+        click.echo(
+            f"sync import: applied={res['events_applied']} skipped={res['events_skipped']} ignored={len(res['ignored'])} "
+            f"orders+{res['orders_created']} items+{res['line_items_created']} updated={res['line_items_updated']} "
+            f"deliveries+{res['deliveries_created']} entitlements+{res['entitlements_created']} overrides+{res['overrides_applied']} "
+            f"deadlines+{res['deadlines_created']}"
+        )
 
 
 def main() -> None:

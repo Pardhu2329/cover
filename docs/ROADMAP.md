@@ -87,7 +87,7 @@ Order of work:
 
 ---
 
-## Phase 4 — Proposed only (NOT scheduled; do not start before MVP exit gates pass)
+## Phase 4 — Implemented 2026-12-31 (external-credential/live-engine/future-scale notes)
 
 - **P4-01** OCR for paper bills *(sandboxed OCR adapter + image ingest implemented 2026-12-31; optional PaddleOCR/Tesseract engine install needed for live OCR; always reviewed)*
 - **P4-02** LLM fallback extraction *(optional `--llm-fallback` implemented 2026-12-31 with strict JSON validation, cross-checks, review/audit; live provider credentials needed; default deterministic)*
@@ -95,9 +95,9 @@ Order of work:
 - **P4-03** Gmail API OAuth / forwarding-address ingestion *(installed-app OAuth loopback + read-only Gmail API client + `cover gmail-auth`/`cover ingest-gmail` implemented 2026-12-31; live OAuth needs Google Cloud client ID/secret; forwarding-address ingestion not built)*
 - **P4-04** WhatsApp notification channel + live Telegram Bot API smoke test *(Telegram live-verified 2026-12-31; WhatsApp Cloud API notification adapter `WhatsAppSender` built + fake-tested 2026-12-31; live WhatsApp needs Meta credentials; receipt-intake bot not built)*
 - **P4-05** Hosted multi-user mode (Postgres, auth, TLS) — SQLite stays local-first *(2026-12-31: `cover web --hosted` auth/PBKDF2 sessions/per-user isolated SQLite DBs/TLS `--tls-cert/--tls-key`/same-origin check/admin `cover auth` CLI implemented; shared Postgres adapter not built)*
-- **P4-06** Multi-device sync (`Q9`): append-only events, deterministic recompute, single-sender lease
+- **P4-06** Multi-device sync (`Q9`): append-only content-addressed file bundles, deterministic recompute, single-sender lease *(implemented 2026-12-31: `cover sync export/import`; file-bundle transport only, no cloud relay; peers need same policy pack)*
 - **P4-07** Manufacturer serial/IMEI lookup adapters (best-effort) *(offline Luhn/format validation + generic HTTP lookup adapter implemented 2026-12-31; live provider credentials needed)*
-- **P4-08** Deep plan T&C understanding / LLM extraction *(heuristic draft parser with mandatory human confirmation implemented; unclear documents are refused, not guessed)*
+- **P4-08** Deep plan T&C understanding / LLM extraction *(heuristic draft parser + optional validated LLM fallback implemented 2026-12-31; always draft/needs_review; live provider credentials needed)*
 - **P4-09** Community policy-pack portal / operational review process *(local CLI + web `/contribute` submission/review portal implemented 2026-12-31; hosted multi-tenant submission site/SSO not built)*
 - **P4-10** Checkout-snapshot browser extension + additional merchants/categories *(Manifest V3 local capture extension implemented 2026-12-31 in `extension/`; more merchant/category rules still need evidence capture)*
 - **P4-11** Advanced sandboxing / fraud hardening *(Docker locked-down PDF worker implemented 2026-12-31 via `COVER_SANDBOX_MODE=docker`; full seccomp/VM multi-tenant isolation remains future)*

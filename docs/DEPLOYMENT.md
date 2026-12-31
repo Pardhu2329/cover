@@ -12,7 +12,7 @@
 
 | Milestone | Meaning | Required gates | Status today |
 |---|---|---|---|
-| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit + `docs/HUMAN_STEPS.md` exist, verified pack 34 rules / 27 tags / 12 verified merchants / 15 pending, schema v6 fulfilment, verified watchlist workflow, 193 tests) |
+| **M1 — Operator-assisted beta** | You run COVER locally on your machine; users send invoices by WhatsApp/Telegram; you set tags, send reminders/`.ics`, collect feedback | Verified pack loaded; 5–8 testers onboarded; reminders delivered; feedback + waitlist demand collected; real receipts/holdout started | **Ready to start now** (beta kit + `docs/HUMAN_STEPS.md` exist, verified pack 34 rules / 27 tags / 12 verified merchants / 15 pending, schema v6 fulfilment, verified watchlist workflow, 197 tests) |
 | **M2 — Public self-serve launch** | Users sign up themselves on a hosted or installable app, ingest their own receipts, receive automatic reminders | All gates A–E below | **Not ready** — Phase 4 items open |
 
 ### Launch gates for M2 (all must be green before public self-serve)
@@ -30,13 +30,13 @@
 
 ## 1. What is done today (one-screen recap)
 
-- **Reference implementation v0.1.0**, 193 tests / 28 modules, 5 self-asserting demos, `cover policy validate` OK (34 rules, 0 warnings), 22 archived evidence snapshots.
+- **Reference implementation v0.1.0**, 197 tests / 29 modules, 5 self-asserting demos, `cover policy validate` OK (34 rules, 0 warnings), 22 archived evidence snapshots.
 - **Verified public pack** (real snapshots/citations, verified_on 2026-12-30/31, TTL 30d, schema v6): Amazon.in (6 tags incl. explicit non-returnable), Flipkart (9 tags incl. explicit no-returns), BigBasket (2), Blinkit (4 complaint windows), Myntra (5 product-page descriptors incl. 30-day), Croma (1 product-page 7-day brand replacement tag + 48h damaged merchant-wide rule), Pai International, Reliance Digital, Bajaj Electronics, DMart Ready (invoice-date anchor), Vijay Sales (explicit `NON_RETURNABLE`), Nykaa (15-day return/exchange merchant-wide; caveats) = **34 rules (27 tags + 7 merchant-wide) across 12 verified merchants**; 15 Tier-2 merchants pending in the 27-app directory.
 - **Kernel:** versioned policies (incl. `product_policy_tag` + `fulfilment` dimensions), resolver with abstention/conflicts, immutable deadline versions/traces, overrides, bitemporal corrections, entitlements + eligibility matrix, claim packets, reminders outbox (crash-safe), ICS/SMTP/Telegram adapters (fake-tested), semantic policy monitor runner with citation-mode checks + real verified watchlist workflow, evaluation harness + gates, sandboxed PDF ingestion, deterministic parsers, catalogue/corrections, plan T&C draft parser.
 - **Web UI:** dashboard, review queue, deadline detail + override, policy library, audit, `/merchants` directory, `/requests`, dedicated wait pages (orange/red → green), added-merchant pop-up.
 - **Beta kit:** market brief, bilingual launch kit, shareable `docs/beta/index.html`, pilot/holdout kit, explainer, AI handover, rendered-capture helper, **`docs/HUMAN_STEPS.md`** human-only checklist.
 
-**Not done:** real receipts/pilot, claim impact, shared Postgres adapter/multi-device sync, WhatsApp receipt-intake bot/live WhatsApp credentials, serial provider live ownership lookup, live LLM provider verification (optional fallback code complete), live OCR engine installation/verification, live Gmail OAuth consent/forwarding-address ingestion, scheduled workflow enablement on GitHub, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**). **Docker build smoke done 2026-12-31** (image `cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200). **Live SMTP, Telegram and IMAP fetch verified 2026-12-31**; **WhatsApp Cloud API notification sender adapter built** (fake-tested; live needs Meta credentials).
+**Not done:** real receipts/pilot, claim impact, shared Postgres adapter, WhatsApp receipt-intake bot/live WhatsApp credentials, serial provider live ownership lookup, live LLM provider verification (optional fallback code complete), live OCR engine installation/verification, live Gmail OAuth consent/forwarding-address ingestion, scheduled workflow enablement on GitHub, residual Tier-2 rules, TTL refresh (earliest stale after **2027-01-29/30**). **Docker build smoke done 2026-12-31** (image `cover:v0.1.0`, container `intelligent_shaw`, web HTTP 200). **Live SMTP, Telegram and IMAP fetch verified 2026-12-31**; **WhatsApp Cloud API notification sender adapter built** (fake-tested; live needs Meta credentials).
 
 ---
 
@@ -102,12 +102,13 @@ cover --db telugu_beta.db web --host 127.0.0.1 --port 8765
 
 ### Mode B — Single-user self-host (available today, tech-savvy testers)
 - `python -m venv .venv && .venv\Scripts\activate` (cmd) → `pip install -e .` → `cover init --pack fixtures/policy_pack/verified_public.yaml` → `cover web` (127.0.0.1).
-- **Remote access?** Not built-in auth. If absolutely needed, put it behind a TLS reverse proxy with strong auth (Caddy/Nginx + OAuth/basic auth/mTLS), bind app to 127.0.0.1 still, limit uploads, and understand this is your own perimeter — not a supported multi-user service.
+- **Remote access?** Local mode has no auth and is loopback-only. For multi-user self-host use `cover web --hosted` with auth/per-user isolated SQLite DBs and either native TLS (`--tls-cert/--tls-key`) or a TLS reverse proxy (`--secure-cookies`); change defaults, restrict registration or disable it, back up auth DB + users dir, and do not expose local mode. Shared Postgres/backups/DPDP UI/monitoring production hardening still needs an operator deployment.
 - Environment variables (built today): `COVER_DB` (DB path), `COVER_IMAP_HOST`, `COVER_IMAP_USER`, `COVER_IMAP_PASSWORD` (for `cover ingest-imap`), `COVER_SMTP_HOST`, `COVER_SMTP_USER`, `COVER_SMTP_PASSWORD`, `COVER_SMTP_FROM`, `COVER_SMTP_TO` (for `cover reminder run --smtp-*`), `COVER_TELEGRAM_CHAT_ID` + any env var named by `--telegram-token-env` (e.g. `COVER_TELEGRAM_TOKEN`) for `cover reminder run --telegram-*`; `COVER_CHROME_PATH` for `scripts/capture_policy_dom.py`.
 - **Docker (smoke verified 2026-12-31):** `docker build -t cover:v0.1.0 .`; `docker run --rm -v cover-data:/data cover:v0.1.0 init --pack fixtures/policy_pack/verified_public.yaml`; `docker run --rm -v cover-data:/data -v "%CD%\fixtures:/app/fixtures:ro" -p 127.0.0.1:8765:8765 cover:v0.1.0 web --host 0.0.0.0 --port 8765` (0.0.0.0 inside container; host publish restricted to loopback). Verified: container `intelligent_shaw` serving HTTP 200, tags + validate pass inside; container includes repo `fixtures/`/`scripts/` and mounted fixtures.
 - **Wind-down / data export:** copy DB + `documents/`; no telemetry is sent anywhere.
 
-### Mode C — Hosted multi-user production (future; Gate D — not built)
+### Mode C — Hosted multi-user production (hosted mode code exists; prod deploy + shared Postgres/DPDP UI not built)
+> Implemented 2026-12-31: `cover web --hosted` with PBKDF2 auth/sessions, per-user isolated SQLite DBs, TLS/reverse-proxy support, same-origin POST protection; multi-device file-bundle sync. Still future/operator: shared Postgres adapter, managed domain/TLS certificates, automated backups/restore test, DPDP consent/export/delete UI, monitoring/alerts, rate limiting/WAF.
 **Target topology (proposal):**
 ```
 Internet ──► reverse proxy (TLS/HSTS, WAF/rate limits, auth at edge optional)
@@ -190,7 +191,7 @@ python -m pytest tests/test_packaging.py -q
 - [x] Docker PDF sandbox mode implemented (P4-11) 2026-12-31: `COVER_SANDBOX_MODE=docker`, locked-down container flags, live test on `cover:v0.1.0`
 - [x] Community policy-pack review portal implemented (P4-09) 2026-12-31: CLI `policy submit/submissions/review-submission` + web `/contribute` approve/import/reject with audit (local workflow, never auto-approved)
 - [x] Browser policy-capture extension implemented (P4-10) 2026-12-31 in `extension/` (MV3 local JSON capture; manual load unpacked)
-- [ ] Launch go/no-go review signed; post-launch roadmap (sync P4-06)
+- [ ] Launch go/no-go review signed; post-launch roadmap (shared Postgres adapter/scale hardening, DPDP UI)
 
 ---
 

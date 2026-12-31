@@ -48,7 +48,7 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 ## 3. Current state (what is done)
 
 **Repo state at this handover:** branch `main`, all work through Session 16 committed & pushed to `origin/main`; tag `v0.1.0` at `e7c0be7`; clean tree.
-**Verification:** **193 tests pass** across 28 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
+**Verification:** **197 tests pass** across 29 modules; **5 scripted demos pass** (`cover demo all`); `cover policy validate fixtures/policy_pack/verified_public.yaml` → **OK: 34 versions across 34 policies, 0 warnings**; evidence manifest has **22 snapshots**.
 
 ### 3.1 Verified public policy pack (real evidence, verified_on 2026-12-30/31, TTL 30 days)
 
@@ -92,7 +92,7 @@ Then tell it the target task (e.g. "Do 7.2 sample more Myntra descriptors" or "D
 - Live SMTP/Telegram/IMAP delivery: **SMTP send, Telegram delivery and IMAP fetch all live-verified 2026-12-31**; bounce handling and invoice-specific IMAP search confirmation remain untested; WhatsApp channel not built.
 - Scheduled verified watchlist workflow is in the repo but has not been enabled/run on GitHub yet; rendered/JS pages are not auto-watched (manual recapture cadence); no built-in daemon.
 - No verified rule uses the new seller/fulfilment dimension yet (schema/model/tests ready; needs evidence-backed quotes).
-- Phase 4 in progress: multi-device sync not built yet; WhatsApp Cloud API notification adapter + serial/IMEI validation/HTTP lookup adapters + Docker locked-down PDF sandbox mode + community policy portal + browser capture extension + optional validated LLM fallback + sandboxed receipt-image OCR adapter + Gmail API OAuth/read-only ingest + hosted multi-user auth/session/per-user isolated SQLite/TLS built/tested 2026-12-31 (live Meta/provider/LLM/OCR/Google OAuth credentials/engines pending; LLM disabled unless configured; OCR engine optional extra; shared Postgres adapter not built); PyPI publish optional.
+- Phase 4 code items implemented 2026-12-31: OCR, LLM fallback, Gmail API OAuth/ingest, WhatsApp Cloud API notification adapter, hosted multi-user auth/sessions/per-user isolated SQLite/TLS, multi-device file-bundle sync, serial/IMEI validation + HTTP lookup adapter, community policy portal, browser capture extension, Docker locked-down PDF sandbox (live Meta/Google/provider/LLM/OCR credentials/engines pending; shared Postgres adapter not built; PyPI publish optional).
 - No auth on local web UI; binds 127.0.0.1 by default.
 
 ---
@@ -110,7 +110,7 @@ python -m pytest tests/test_packaging.py -q
 ```
 
 Checklist:
-- [ ] All tests pass (currently **193**); update counts if you added tests.
+- [ ] All tests pass (currently **197**); update counts if you added tests.
 - [ ] `cover policy validate` → **OK: 34 versions across 34 policies, 0 warnings** (your change may raise counts; update).
 - [ ] Bundled data synced; packaging test passes.
 - [ ] All 5 demos still pass.
@@ -138,6 +138,7 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 | `cover/ingestion/ocr.py` + `_ocr_worker.py` | Sandboxed receipt-image OCR (P4-01; PNG/JPEG/WEBP validation, isolated subprocess timeout/stripped env, optional PaddleOCR/Tesseract engines, injectable engine for tests) |
 | `cover/ingestion/gmail_api.py` | Gmail API OAuth loopback + refresh-token read-only client + `ingest_gmail` (raw messages through .eml pipeline; token file gitignored) |
 | `cover/auth.py` | Hosted auth store: PBKDF2 password hashing, hashed session tokens/expiry, user CRUD (separate SQLite auth DB) |
+| `cover/sync.py` | Append-only fact sync bundles (export/import, idempotence/tamper checks), deterministic deadline recompute, override propagation, single-sender TTL lease |
 | `cover/policy_portal.py` | Policy-pack submission validation/copy, pending-review queue, human approve/reject + optional import/audit |
 | `extension/` | Manifest V3 Chrome/Edge policy-page capture extension (local JSON download; no network calls) |
 | `cover/merchants.py` | Registry (TIER1/TIER2 lists), request waitlist, sync to `added`, unseen added notifications, coverage summary |
@@ -166,12 +167,12 @@ Test count command (PowerShell): `python -m pytest --collect-only -q` (or `pytho
 - `docs/` — `EXPLAINER.md`, `AI_HANDOVER.md`, `DEPLOYMENT.md`, `SECURITY.md`, `HUMAN_STEPS.md`, `STATUS.md` (root), `TODO.md`, `COMPLETED.md`, `POLICY_VERIFICATION.md`, `POLICY_PACKS.md`, `MARKET_TELUGU.md`, `BETA_TELUGU_LAUNCH.md`, `BETA_PLAN.md`, `DESIGN_QA.md`, `ROADMAP.md`, `beta/index.html`, `screenshots/`.
 - `fixtures/policy_pack/watchlist.verified.yaml` — real static verified watchlist (22 rules; citation mode); `watchlist.example.yaml` remains the synthetic example.
 - `scripts/redaction.py` — auto-redacts embedded keys/tokens in captured HTML; used by capture/fetch scripts; `tests/test_no_secrets.py` scans repo for secrets (2 tests).
-- Tests: `tests/` 20 files, 193 tests. Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
+- Tests: `tests/` 20 files, 197 tests. Counts are hardcoded in `tests/test_verified_pack.py` (rows 34, validate 34, tagged 27, generic 7, Myntra 5-tag dict incl. 30-day, Flipkart no-returns, Nykaa generic rule, CLI tags 27, "Imported 34 policy versions") and `tests/test_merchants.py` (verified dict counts: amazon 6, flipkart 9, bigbasket 2, blinkit 4, myntra 5, pai/reliance/bajaj/dmart/vijay/nykaa 1 each, croma 2; 12 verified / 15 pending).
 - Scripts: `build_fixtures.py`, `fetch_policy_evidence.py`, `capture_policy_dom.py`, `make_demo_gif.py`, `sync_bundled_data.py`.
 - Workflows: `.github/workflows/ci.yml` (tests/demos/eval), `.github/workflows/policy-watch.yml` (real verified watchlist, citation mode, durable cached DB/snapshots + artifact).
 
 ### 5.3 Where the numbers must be updated
-Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `193 tests` (or `193 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
+Search for these strings after any change: `34 rules`, `34 cited`, `27 product-page`, `27 tags`, `12 verified`, `15 pending`, `197 tests` (or `197 passed`), `22 snapshots`, `schema v6`, and specific counts in tests.
 
 | File | What mentions current state |
 |---|---|
@@ -211,7 +212,7 @@ Search for these strings after any change: `34 rules`, `34 cited`, `27 product-p
 | P2 (creds) | **P3-12 / P4-03 / P4-04** | Live **SMTP** (T-3/T-1 sent ledger, 2026-12-31), **Telegram** (T-3 delivered, 2026-12-31) and **IMAP fetch** (5 emails; non-invoice flagged `needs_review`, 2026-12-31) **verified**; WhatsApp not built; Gmail OAuth not built; bounce handling untested | Done except WhatsApp/OAuth/bounce | SMTP/IMAP/Telegram adapters live-smoke done |
 | P3 (human) | **P3-06 / P3-08 / P3-09** | Real pilot metrics, retrospective, claim-workflow outcome study | Human pilot | Don't claim until data exists |
 | P3 (ops) | **P3-10** | **Docker build smoke DONE (2026-12-31)** — image `cover:v0.1.0`, container `intelligent_shaw` serves web HTTP 200, tags + validate pass inside; remaining only optional PyPI publish | Done / optional PyPI | Wheel/sdist built + fresh-venv smoke passed |
-| P4 (now in progress) | **P4-01..11** | **P4-01 OCR adapter, P4-02/08 LLM fallback, P4-03 Gmail OAuth/ingest, P4-04 WhatsApp adapter, P4-05 hosted auth/per-user SQLite/TLS, P4-07 serial lookup adapters, P4-09 community portal, P4-10 browser extension, P4-11 Docker PDF sandbox DONE**; sync (P4-06); shared Postgres adapter | User requested Phase 4 complete 2026-12-31; external-credential/engine items need accounts/deps | See 7.11 and `STATUS.md` |
+| P4 (now in progress) | **P4-01..11** | **ALL P4 code items implemented 2026-12-31: P4-01 OCR adapter, P4-02/08 LLM fallback, P4-03 Gmail OAuth/ingest, P4-04 WhatsApp adapter, P4-05 hosted auth/per-user SQLite/TLS, P4-06 file-bundle sync, P4-07 serial lookup adapters, P4-09 community portal, P4-10 browser extension, P4-11 Docker PDF sandbox** | Live Meta/Google/provider/LLM/OCR credentials/engines and shared Postgres adapter remain external/future | See 7.11 and `STATUS.md` |
 
 Also unclaimed small UX task from earlier planning: product-page screenshot → tag suggestion/capture UI; Telugu UI labels (UI English today); bilingual reminder templates.
 
@@ -345,7 +346,7 @@ Order in `docs/BETA_PLAN.md` / `TODO.md`:
 3. **P4-01 OCR** — sandboxed worker (PaddleOCR), page/size limits, review/confidence; no direct trust of OCR numbers.
 4. **Live channel tests** (SMTP/Telegram/IMAP) — user credentials.
 5. **P4-05 hosted mode** — auth, TLS, **per-user isolated SQLite DBs** implemented 2026-12-31 (`cover web --hosted` + `/login`/`/register`/`/logout`, `cover auth` admin CLI, optional `--tls-cert/--tls-key` or reverse-proxy `--secure-cookies`, same-origin POST check); local mode remains no-auth on loopback. Shared Postgres adapter behind `Store`/repository layer, DPDP export/delete UI and hosted backups/production deploy remain future.
-6. **P4-06 sync** (append-only events, deterministic recompute, single-sender lease), **P4-04 WhatsApp notification adapter DONE (live needs Meta credentials; receipt-intake bot not built)**, **P4-07 serial/IMEI lookup**, **P4-09 community policy portal**, **P4-10 browser extension/checkout snapshot + more merchants**, **P4-11 OS-level sandbox**, **P4-03 Gmail OAuth**.
+6. **P4-06 sync** (append-only events, deterministic recompute, single-sender lease) **DONE 2026-12-31** as file-bundle sync (`cover sync export/import`; content-addressed idempotent events + lease; no cloud relay/server), **P4-04 WhatsApp notification adapter DONE (live needs Meta credentials; receipt-intake bot not built)**, **P4-07 serial/IMEI lookup DONE**, **P4-09 community portal DONE**, **P4-10 browser extension DONE**, **P4-11 Docker PDF sandbox DONE**, **P4-03 Gmail OAuth/ingest DONE (live Google creds needed)**.
 
 ---
 
